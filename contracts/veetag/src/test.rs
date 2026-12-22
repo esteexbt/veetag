@@ -1,0 +1,479 @@
+use super::*;
+use ed25519_dalek::{Signer, SigningKey};
+use soroban_sdk::{
+    testutils::{Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke},
+    token::StellarAssetClient,
+    IntoVal,
+};
+extern crate std;
+
+pub struct World {
+    pub env: Env,
+    pub app: VeetagClient<'static>,
+    pub money: TokenClient<'static>,
+    pub owner: Address,
+    pub finder: Address,
+    pub secret: SigningKey,
+    pub tag: BytesN<32>,
+}
+
+impl World {
+    /// A deployed contract, an owner with 100 and a finder with nothing.
+    pub fn new() -> Self {
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().set_timestamp(1_000_000);
+        let issuer = Address::generate(&env);
+        let asset = env.register_stellar_asset_contract_v2(issuer).address();
+        let app = VeetagClient::new(&env, &env.register(Veetag, (asset.clone(),)));
+        let (owner, finder) = (Address::generate(&env), Address::generate(&env));
+        StellarAssetClient::new(&env, &asset).mint(&owner, &100);
+        let secret = SigningKey::from_bytes(&[7; 32]);
+        World {
+            tag: BytesN::from_array(&env, &secret.verifying_key().to_bytes()),
+            money: TokenClient::new(&env, &asset),
+            env,
+            app,
+            owner,
+            finder,
+            secret,
+        }
+    }
+
+    pub fn tagged() -> Self {
+        let w = Self::new();
+        w.app
+            .register(&w.owner, &w.tag, &w.proof("register", &w.owner));
+        w
+    }
+
+    pub fn proof(&self, action: &str, who: &Address) -> BytesN<64> {
+        let message = (
+            Symbol::new(&self.env, action),
+            self.app.address.clone(),
+            who.clone(),
+        )
+            .to_xdr(&self.env);
+        let bytes: std::vec::Vec<u8> = message.iter().collect();
+        BytesN::from_array(&self.env, &self.secret.sign(&bytes).to_bytes())
+    }
+
+    pub fn scan(&self, who: &Address) -> u64 {
+        self.app.found(&self.tag, who, &self.proof("found", who))
+    }
+
+    pub fn wait(&self, seconds: u64) {
+        let now = self.env.ledger().timestamp();
+        self.env.ledger().set_timestamp(now + seconds);
+    }
+
+    pub fn state(&self) -> Tag {
+        self.app.get(&self.tag).unwrap()
+    }
+
+    pub fn held(&self) -> i128 {
+        self.money.balance(&self.app.address)
+    }
+}
+
+// The four promises on the front page.
+
+#[test]
+fn making_a_tag_costs_nothing() {
+    let w = World::tagged();
+    assert_eq!(w.money.balance(&w.owner), 100);
+    assert_eq!(w.state().reward, 0);
+    assert_eq!(w.app.tags_of(&w.owner), vec![&w.env, w.tag.clone()]);
+}
+
+#[test]
+fn returned_item_pays_the_finder_everything() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    assert_eq!(w.app.pay(&w.tag, &w.finder), 40);
+    assert_eq!(w.money.balance(&w.finder), 40);
+    assert_eq!(w.money.balance(&w.owner), 60);
+    assert_eq!(w.held(), 0);
+    assert_eq!(w.state().returns, 1);
+    assert_eq!(w.state().finder, None);
+}
+
+#[test]
+fn never_found_means_all_the_money_back() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    assert_eq!(w.app.take_back(&w.tag), TakeBack::Done(40));
+    assert_eq!(w.money.balance(&w.owner), 100);
+    assert_eq!(w.held(), 0);
+}
+
+#[test]
+fn owner_cannot_take_the_money_while_a_finder_is_on_the_way() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    let until = w.scan(&w.finder);
+    assert_eq!(w.app.take_back(&w.tag), TakeBack::WaitUntil(until));
+    w.wait(CLAIM_WINDOW - 1);
+    assert_eq!(w.app.take_back(&w.tag), TakeBack::WaitUntil(until));
+    assert_eq!(w.held(), 40);
+    // The finder still gets paid, even after the owner asked for it back.
+    w.app.pay(&w.tag, &w.finder);
+    assert_eq!(w.money.balance(&w.finder), 40);
+}
+
+// Claims.
+
+#[test]
+fn abandoned_claim_ends_after_three_days() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    w.wait(CLAIM_WINDOW);
+    assert_eq!(w.app.take_back(&w.tag), TakeBack::Done(40));
+    assert_eq!(w.money.balance(&w.owner), 100);
+}
+
+#[test]
+fn a_chain_of_fake_finders_cannot_hold_the_money() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    w.app.take_back(&w.tag);
+    w.wait(CLAIM_WINDOW);
+    let next = Address::generate(&w.env);
+    assert_eq!(
+        w.app.try_found(&w.tag, &next, &w.proof("found", &next)),
+        Err(Ok(Error::RewardClosing))
+    );
+    assert_eq!(w.app.take_back(&w.tag), TakeBack::Done(40));
+}
+
+#[test]
+fn only_one_finder_at_a_time() {
+    let w = World::tagged();
+    w.scan(&w.finder);
+    let other = Address::generate(&w.env);
+    assert_eq!(
+        w.app.try_found(&w.tag, &other, &w.proof("found", &other)),
+        Err(Ok(Error::ClaimOpen))
+    );
+    w.wait(CLAIM_WINDOW);
+    w.scan(&other);
+    assert_eq!(w.state().finder, Some(other));
+}
+
+#[test]
+fn found_before_the_owner_noticed() {
+    let w = World::tagged();
+    let first = w.scan(&w.finder);
+    w.wait(CLAIM_WINDOW - 60);
+    w.app.add_reward(&w.tag, &40);
+    let now = w.env.ledger().timestamp();
+    assert_eq!(w.state().claim_ends, now + CLAIM_WINDOW);
+    assert!(now + CLAIM_WINDOW > first);
+    w.app.pay(&w.tag, &w.finder);
+    assert_eq!(w.money.balance(&w.finder), 40);
+}
+
+#[test]
+fn adding_a_reward_does_not_revive_an_old_claim() {
+    let w = World::tagged();
+    w.scan(&w.finder);
+    w.wait(CLAIM_WINDOW);
+    w.app.add_reward(&w.tag, &40);
+    let other = Address::generate(&w.env);
+    w.scan(&other);
+    assert_eq!(w.state().finder, Some(other));
+}
+
+#[test]
+fn a_late_finder_can_still_be_paid() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    w.wait(CLAIM_WINDOW * 2);
+    w.app.pay(&w.tag, &w.finder);
+    assert_eq!(w.money.balance(&w.finder), 40);
+}
+
+#[test]
+fn finder_can_give_up() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    w.app.drop_claim(&w.tag);
+    assert_eq!(w.app.take_back(&w.tag), TakeBack::Done(40));
+    assert_eq!(w.app.try_drop_claim(&w.tag), Err(Ok(Error::NoClaim)));
+}
+
+#[test]
+fn adding_more_reopens_a_closing_reward() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    w.app.take_back(&w.tag);
+    assert!(w.state().closing);
+    assert_eq!(w.app.add_reward(&w.tag, &10), 50);
+    assert!(!w.state().closing);
+}
+
+// Cheating.
+
+#[test]
+fn pay_names_the_finder_so_it_cannot_go_to_someone_else() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    let stranger = Address::generate(&w.env);
+    assert_eq!(
+        w.app.try_pay(&w.tag, &stranger),
+        Err(Ok(Error::WrongFinder))
+    );
+    assert_eq!(w.held(), 40);
+    assert_eq!(w.state().finder, Some(w.finder.clone()));
+}
+
+#[test]
+fn cannot_be_paid_twice() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    w.app.pay(&w.tag, &w.finder);
+    assert_eq!(w.app.try_pay(&w.tag, &w.finder), Err(Ok(Error::NoClaim)));
+    assert_eq!(w.app.try_take_back(&w.tag), Err(Ok(Error::NoReward)));
+}
+
+#[test]
+fn paying_with_no_reward_keeps_the_claim() {
+    let w = World::tagged();
+    w.scan(&w.finder);
+    assert_eq!(w.app.try_pay(&w.tag, &w.finder), Err(Ok(Error::NoReward)));
+    assert!(w.state().finder.is_some());
+}
+
+#[test]
+fn owner_cannot_claim_their_own_reward() {
+    let w = World::tagged();
+    assert_eq!(
+        w.app
+            .try_found(&w.tag, &w.owner, &w.proof("found", &w.owner)),
+        Err(Ok(Error::OwnerCannotClaim))
+    );
+}
+
+#[test]
+fn a_claim_needs_the_sticker() {
+    let w = World::tagged();
+    let forged = BytesN::from_array(&w.env, &[1; 64]);
+    assert!(w.app.try_found(&w.tag, &w.finder, &forged).is_err());
+}
+
+#[test]
+fn a_proof_is_useless_to_anyone_else_or_for_anything_else() {
+    let w = World::tagged();
+    let thief = Address::generate(&w.env);
+    let seen = w.proof("found", &w.finder);
+    assert!(w.app.try_found(&w.tag, &thief, &seen).is_err());
+    let wrong_action = w.proof("register", &thief);
+    assert!(w.app.try_found(&w.tag, &thief, &wrong_action).is_err());
+}
+
+#[test]
+fn nobody_can_register_a_tag_twice_or_without_the_sticker() {
+    let w = World::new();
+    let forged = BytesN::from_array(&w.env, &[1; 64]);
+    assert!(w.app.try_register(&w.finder, &w.tag, &forged).is_err());
+    let proof = w.proof("register", &w.owner);
+    w.app.register(&w.owner, &w.tag, &proof);
+    assert_eq!(
+        w.app
+            .try_register(&w.finder, &w.tag, &w.proof("register", &w.finder)),
+        Err(Ok(Error::TagExists))
+    );
+}
+
+/// Every call that moves money or changes a claim, signed by the wrong person.
+#[test]
+fn strangers_cannot_do_anything() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    let stranger = Address::generate(&w.env);
+    let try_as_stranger = |name: &'static str, args: Vec<soroban_sdk::Val>| {
+        w.env.mock_auths(&[MockAuth {
+            address: &stranger,
+            invoke: &MockAuthInvoke {
+                contract: &w.app.address,
+                fn_name: name,
+                args,
+                sub_invokes: &[],
+            },
+        }]);
+    };
+    let (tag, finder) = (w.tag.clone(), w.finder.clone());
+
+    try_as_stranger("pay", (tag.clone(), finder.clone()).into_val(&w.env));
+    assert!(w.app.try_pay(&tag, &finder).is_err());
+    try_as_stranger("take_back", (tag.clone(),).into_val(&w.env));
+    assert!(w.app.try_take_back(&tag).is_err());
+    try_as_stranger("drop_claim", (tag.clone(),).into_val(&w.env));
+    assert!(w.app.try_drop_claim(&tag).is_err());
+    try_as_stranger("retire", (tag.clone(),).into_val(&w.env));
+    assert!(w.app.try_retire(&tag).is_err());
+    try_as_stranger("add_reward", (tag.clone(), 5i128).into_val(&w.env));
+    assert!(w.app.try_add_reward(&tag, &5).is_err());
+
+    assert_eq!(w.held(), 40);
+    assert_eq!(w.state().finder, Some(w.finder.clone()));
+}
+
+/// An empty tag has nothing else protecting it, so check the signature alone.
+#[test]
+fn strangers_cannot_delete_an_empty_tag() {
+    let w = World::tagged();
+    let stranger = Address::generate(&w.env);
+    w.env.mock_auths(&[MockAuth {
+        address: &stranger,
+        invoke: &MockAuthInvoke {
+            contract: &w.app.address,
+            fn_name: "retire",
+            args: (w.tag.clone(),).into_val(&w.env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(w.app.try_retire(&w.tag).is_err());
+    assert!(w.app.get(&w.tag).is_some());
+}
+
+/// The finder is a real person too, but still cannot pay themselves.
+#[test]
+fn the_finder_cannot_pay_themselves() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    w.env.mock_auths(&[MockAuth {
+        address: &w.finder,
+        invoke: &MockAuthInvoke {
+            contract: &w.app.address,
+            fn_name: "pay",
+            args: (w.tag.clone(), w.finder.clone()).into_val(&w.env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(w.app.try_pay(&w.tag, &w.finder).is_err());
+    assert_eq!(w.money.balance(&w.finder), 0);
+}
+
+// Amounts, notes and housekeeping.
+
+#[test]
+fn rejects_bad_amounts() {
+    let w = World::tagged();
+    assert_eq!(w.app.try_add_reward(&w.tag, &0), Err(Ok(Error::BadAmount)));
+    assert_eq!(w.app.try_add_reward(&w.tag, &-5), Err(Ok(Error::BadAmount)));
+    // More than the owner has: nothing changes.
+    assert!(w.app.try_add_reward(&w.tag, &101).is_err());
+    assert_eq!(w.state().reward, 0);
+}
+
+#[test]
+fn notes_are_for_the_owner_and_the_finder_only() {
+    let w = World::tagged();
+    let body = Bytes::from_slice(&w.env, b"sealed");
+    assert_eq!(
+        w.app.try_leave_note(&w.tag, &w.owner, &body),
+        Err(Ok(Error::NoClaim))
+    );
+    w.scan(&w.finder);
+    w.app.leave_note(&w.tag, &w.finder, &body);
+    w.app.leave_note(&w.tag, &w.owner, &body);
+    let stranger = Address::generate(&w.env);
+    assert_eq!(
+        w.app.try_leave_note(&w.tag, &stranger, &body),
+        Err(Ok(Error::WrongFinder))
+    );
+    let notes = w.app.notes(&w.tag);
+    assert_eq!(notes.len(), 2);
+    assert!(!notes.get_unchecked(0).from_owner);
+    assert!(notes.get_unchecked(1).from_owner);
+}
+
+#[test]
+fn notes_have_limits_and_do_not_reach_the_next_finder() {
+    let w = World::tagged();
+    w.scan(&w.finder);
+    let long = Bytes::from_slice(&w.env, &[0; MAX_NOTE_BYTES as usize + 1]);
+    assert_eq!(
+        w.app.try_leave_note(&w.tag, &w.finder, &long),
+        Err(Ok(Error::BadNote))
+    );
+    assert_eq!(
+        w.app.try_leave_note(&w.tag, &w.finder, &Bytes::new(&w.env)),
+        Err(Ok(Error::BadNote))
+    );
+    for i in 0..=MAX_NOTES as u8 {
+        w.app
+            .leave_note(&w.tag, &w.finder, &Bytes::from_slice(&w.env, &[i + 1]));
+    }
+    let notes = w.app.notes(&w.tag);
+    assert_eq!(notes.len(), MAX_NOTES);
+    assert_eq!(notes.get_unchecked(0).body.get_unchecked(0), 2);
+    w.wait(CLAIM_WINDOW);
+    w.scan(&Address::generate(&w.env));
+    assert_eq!(w.app.notes(&w.tag).len(), 0);
+}
+
+#[test]
+fn retire_only_when_nothing_is_at_stake() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    assert_eq!(w.app.try_retire(&w.tag), Err(Ok(Error::RewardLocked)));
+    w.app.take_back(&w.tag);
+    w.scan(&w.finder);
+    assert_eq!(w.app.try_retire(&w.tag), Err(Ok(Error::ClaimOpen)));
+    w.app.drop_claim(&w.tag);
+    w.app.retire(&w.tag);
+    assert_eq!(w.app.get(&w.tag), None);
+    assert_eq!(w.app.tags_of(&w.owner).len(), 0);
+}
+
+#[test]
+fn unknown_tag() {
+    let w = World::new();
+    assert_eq!(w.app.get(&w.tag), None);
+    assert_eq!(
+        w.app.try_add_reward(&w.tag, &5),
+        Err(Ok(Error::TagNotFound))
+    );
+}
+
+#[test]
+fn one_person_cannot_hold_endless_tags() {
+    let mut w = World::new();
+    w.env.cost_estimate().budget().reset_unlimited();
+    for i in 0..=MAX_TAGS {
+        let mut seed = [9; 32];
+        seed[0] = i as u8;
+        w.secret = SigningKey::from_bytes(&seed);
+        w.tag = BytesN::from_array(&w.env, &w.secret.verifying_key().to_bytes());
+        let result = w
+            .app
+            .try_register(&w.owner, &w.tag, &w.proof("register", &w.owner));
+        if i < MAX_TAGS {
+            assert_eq!(result, Ok(Ok(())));
+        } else {
+            assert_eq!(result, Err(Ok(Error::TooManyTags)));
+        }
+    }
+}
+
+#[test]
+fn paying_leaves_a_public_record() {
+    let w = World::tagged();
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    w.app.pay(&w.tag, &w.finder);
+    let events = w.env.events().all().filter_by_contract(&w.app.address);
+    assert_eq!(events.events().len(), 1);
+}
