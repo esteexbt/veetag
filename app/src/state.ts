@@ -127,12 +127,15 @@ const problems: Record<number, string> = {
   14: 'That name is too long.',
 };
 
+/** Changing your mind isn't an error, so it isn't red and it doesn't stay. */
+export const CANCELLED = 'Cancelled. Nothing happened.';
+
 export function explain(error: unknown): string {
   // Some errors carry the useful part inside, as an object rather than words.
   const inside = (error as { originalError?: unknown; cause?: unknown })?.originalError ?? (error as { cause?: unknown })?.cause;
   const text = `${(error as Error)?.message ?? error} ${inside ? ((inside as Error).message ?? JSON.stringify(inside)) : ''}`;
   const cause = String((error as Error)?.name ?? '');
-  if (/NotAllowed|abort|cancel/i.test(cause + text)) return "That was cancelled, so nothing happened.";
+  if (/NotAllowed|abort|cancel/i.test(cause + text)) return CANCELLED;
   if (/balance is not sufficient|resulting balance|Contract, #10\)/i.test(text)) return "You don't have enough money for that.";
   const code = Number(/Contract, #(\d+)/.exec(text)?.[1] ?? (error as { contractCode?: number })?.contractCode);
   if (problems[code]) return problems[code];
@@ -149,6 +152,11 @@ export function explain(error: unknown): string {
 export function useDo() {
   const [busy, setBusy] = useState('');
   const [problem, setProblem] = useState('');
+  useEffect(() => {
+    if (problem !== CANCELLED) return;
+    const gone = setTimeout(() => setProblem(''), 4000);
+    return () => clearTimeout(gone);
+  }, [problem]);
   const run = async (words: string, action: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(words);

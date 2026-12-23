@@ -107,7 +107,8 @@ a.button { text-decoration: none; }
 .button[aria-pressed='true'] { outline: 2px solid var(--blue); outline-offset: -2px; }
 .spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.35); border-top-color: #fff; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { rotate: 1turn; } }
-.problem { background: #fff; color: #8d1f14; border-radius: 16px; padding: 14px 16px; font-size: 15px; }
+.problem { width: fit-content; max-width: 100%; margin-inline: auto; align-self: center; justify-self: center; background: #fff; color: #8d1f14; border-radius: 18px; padding: 8px 16px; font-size: 14px; line-height: 20px; text-align: center; text-wrap: balance; }
+.problem.calm { color: var(--ink); }
 .locked { display: flex; gap: 9px; font-size: 15px; }
 .locked svg { flex: none; margin-top: 1px; }
 .locked.line { border-top: 1px solid rgb(255 255 255 / 0.8); padding-top: 16px; }
@@ -313,3 +314,6 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   @supports selector(::-webkit-scrollbar) { .flow { scrollbar-gutter: stable; padding-right: 6px; } }
 }
+
+/* A short phone has no room for the small print and a message at once. */
+@media (max-height: 660px) { .hero .problem ~ .soft { display: none; } }

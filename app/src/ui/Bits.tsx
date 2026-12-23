@@ -1,6 +1,6 @@
 import { ArrowLeft, UserRound } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { depth, go, goBack } from '../state';
+import { CANCELLED, depth, go, goBack } from '../state';
 import { Logo } from './Logo';
 
 const thin = { size: 20, strokeWidth: 1.6 };
@@ -44,4 +44,4 @@ export function Main({ busy, onClick, children, disabled }: { busy?: string; onC
 }
 
 export const Problem = ({ children }: { children?: string }) =>
-  children ? <p className="problem" role="alert">{children}</p> : null;
+  children ? <p className={`problem${children === CANCELLED ? ' calm' : ''}`} role="alert">{children}</p> : null;

@@ -73,7 +73,9 @@ void main() {
     g = mix(g, vec3(1.), look[i].y * (1. - lens * .75));
     float shine = pow(abs(dot(n, normalize(vec2(-.55, -.83)))), 2.);
     float rim = smoothstep(-1.7, -.7, d) * smoothstep(.4, -.3, d);
-    g = mix(g, vec3(1.), rim * (.30 + .70 * shine));
+    // On pale blue the edge needs to be bright. On dark blue the same edge is a hard white line.
+    float day = smoothstep(.30, .85, dot(g, vec3(.30, .59, .11)));
+    g = mix(g, vec3(1.), rim * (.30 + .70 * shine) * mix(.36, 1., day));
     g += lens * lens * .10 * shine;
     g = clamp(g, 0., 1.);
     float cover = smoothstep(.5, -.5, d);
