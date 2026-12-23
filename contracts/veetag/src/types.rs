@@ -6,6 +6,8 @@ pub const CLAIM_WINDOW: u64 = 3 * 24 * 60 * 60;
 pub const MAX_TAGS: u32 = 100;
 /// Most notes kept for one claim. The oldest is dropped after that.
 pub const MAX_NOTES: u32 = 20;
+/// Longest private label, in bytes. It arrives already encrypted.
+pub const MAX_LABEL_BYTES: u32 = 256;
 /// Longest note, in bytes. Notes arrive already encrypted.
 pub const MAX_NOTE_BYTES: u32 = 512;
 
@@ -13,6 +15,9 @@ pub const MAX_NOTE_BYTES: u32 = 512;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Tag {
     pub owner: Address,
+    /// What the owner calls the item, encrypted so only they can read it. It
+    /// lives here so a new phone can show their tags after they sign in.
+    pub label: Bytes,
     /// Locked reward in the token's smallest unit. Zero until the owner adds one.
     pub reward: i128,
     /// Who says they have the item. Kept after the claim ends, so the owner can
@@ -70,6 +75,7 @@ pub enum Error {
     TooManyTags = 11,
     BadNote = 12,
     RewardLocked = 13,
+    BadLabel = 14,
 }
 
 #[contractevent]

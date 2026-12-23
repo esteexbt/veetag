@@ -1,0 +1,125 @@
+@import '@fontsource-variable/geist';
+
+/* Flat colour and clear glass. The glass itself is drawn in ui/liquid.ts, once
+   per layout. Only transform and opacity ever animate. */
+:root {
+  --ink: #14223d;
+  --soft: #43526e;
+  --navy: #14275c;
+  --blue: #1c4fd0;
+  --orange: #ff6b1f;
+  --glass: rgb(255 255 255 / 0.46);
+  --glass-strong: rgb(255 255 255 / 0.66);
+  --edge: rgb(255 255 255 / 0.78);
+  --good: #155f40;
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+body { background: #dfe8f3; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+
+.screen { position: relative; isolation: isolate; min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: 16px 20px 28px; display: flex; flex-direction: column; background: linear-gradient(#0e2566, #2154db 210px, #eef4fd 320px); }
+.screen > canvas { position: absolute; z-index: -1; inset: 0; width: 100%; }
+.screen.deep { color: #fff; background: linear-gradient(#0e2566, #2154db); }
+.screen h1 { color: #fff; }
+.screen .below { color: var(--ink); }
+
+.bar { display: flex; align-items: center; gap: 10px; height: 44px; }
+.word { display: flex; align-items: center; gap: 7px; color: #fff; font-size: 21px; font-weight: 500; letter-spacing: -0.03em; margin-right: auto; }
+.round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgb(255 255 255 / 0.55); }
+.word svg { color: var(--orange); }
+.round[data-glass] { background: none; color: #fff; }
+
+h1 { font-weight: 400; font-size: 31px; line-height: 1.14; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-weight: 500; font-size: 17px; letter-spacing: -0.015em; }
+p { line-height: 1.45; }
+.soft { color: var(--soft); }
+.money { font-weight: 300; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; line-height: 1; }
+
+/* Nested corners share one centre: inner radius = 36 minus the gap between them. */
+.glass { border-radius: 36px; }
+.note { background: var(--glass-strong); border-radius: 18px; padding: 13px 15px; margin: 6px 0 16px; font-size: 15px; }
+.button { height: 54px; border-radius: 27px; padding: 0 22px; font-weight: 500; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: 1; white-space: nowrap; background: var(--glass-strong); border: 1px solid var(--edge); color: var(--ink); }
+.button[data-glass] { background: none; border-color: transparent; }
+/* On a white card the second button needs a soft fill to be seen. */
+.glass .button:not(.main) { background: #c3d7f9; border-color: #c3d7f9; }
+.button.main { background: var(--navy); border-color: var(--navy); color: #fff; }
+.deep .button.main { background: #fff; border-color: #fff; color: var(--ink); }
+.pair { display: flex; gap: 10px; }
+.link { color: var(--blue); font-weight: 500; font-size: 15px; min-height: 44px; display: inline-flex; gap: 5px; align-items: center; justify-content: center; white-space: nowrap; }
+.chip { font-size: 13px; font-weight: 500; padding: 5px 11px; border-radius: 20px; white-space: nowrap; }
+.chip.good { color: var(--good); background: rgb(196 236 215 / 0.8); }
+
+.row { display: flex; align-items: center; gap: 13px; padding: 8px 0; width: 100%; text-align: left; }
+.row b { font-weight: 500; font-size: 16px; display: block; letter-spacing: -0.01em; }
+.row small { font-size: 14px; }
+.row > span:nth-child(2) { flex: 1; min-width: 0; }
+
+.nav { position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; display: flex; gap: 2px; padding: 6px; border-radius: 32px; background: rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(3px) saturate(1.5); backdrop-filter: blur(3px) saturate(1.5); }
+.nav.bend { backdrop-filter: url(#lens) saturate(1.35); }
+/* The rim: bright where light lands, top left and bottom right. */
+.nav::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.3px; background: linear-gradient(118deg, #fff 6%, rgb(255 255 255 / 0.25) 34%, rgb(255 255 255 / 0.25) 66%, #fff 94%); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+.nav button { height: 48px; min-width: 52px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 15px; font-weight: 500; font-size: 15px; }
+.nav button[aria-current] { background: var(--navy); color: #fff; }
+
+/* The sticker. The white around the code is the clear space a scanner needs. */
+.sticker { background: #fff; border-radius: 18px; padding: 34px 34px 22px; margin: 0; }
+.sticker figcaption { font-size: 20px; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; text-align: center; padding-top: 18px; }
+.code { display: block; width: 100%; fill: #14223d; }
+.small { font-size: 14px; text-align: center; text-wrap: balance; }
+.button:disabled { opacity: 0.6; cursor: default; }
+.button.main[aria-live]:disabled:has(.spin) { opacity: 1; }
+a.button { text-decoration: none; padding: 0 14px; }
+.button[aria-pressed='true'] { outline: 2px solid var(--blue); outline-offset: -2px; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.35); border-top-color: #fff; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { rotate: 1turn; } }
+.problem { background: #fff; color: #8d1f14; border-radius: 18px; padding: 12px 15px; font-size: 15px; }
+.locked { display: flex; gap: 9px; font-size: 15px; }
+.locked svg { flex: none; margin-top: 1px; }
+.locked.line { border-top: 1px solid rgb(255 255 255 / 0.8); padding-top: 16px; }
+.steps { list-style: none; padding: 24px 4px 22px; display: grid; gap: 14px; }
+.steps li { display: flex; gap: 13px; align-items: center; }
+.steps .round { width: 32px; height: 32px; font-size: 14px; font-weight: 500; }
+
+input, textarea { font: inherit; color: inherit; border: 0; background: none; padding: 0; min-width: 0; outline-offset: 6px; }
+::placeholder { color: #5d6b86; opacity: 1; }
+.field { display: grid; gap: 7px; margin-bottom: 12px; font-size: 15px; }
+.field input { height: 54px; border-radius: 27px; padding: 0 20px; background: #fff; font-size: 16px; width: 100%; }
+.field textarea { border-radius: 24px; padding: 15px 20px; background: #fff; font-size: 16px; line-height: 1.4; resize: none; field-sizing: content; width: 100%; }
+.field input:focus-visible, .field textarea:focus-visible, .write textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
+.kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 4px; margin-bottom: 20px; }
+.kinds button { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; padding: 0; white-space: nowrap; }
+.kinds [aria-checked='true'] .round { background: var(--navy); color: #fff; }
+.amount { display: flex; align-items: baseline; font-size: 72px; margin: 8px 0 18px -2px; }
+.amount input { height: 1em; line-height: 1; letter-spacing: inherit; outline: none; caret-color: var(--blue); }
+
+.chat { display: grid; gap: 8px; margin-bottom: 12px; }
+.said { justify-self: start; max-width: 84%; background: #fff; border-radius: 20px; padding: 10px 15px; font-size: 15px; overflow-wrap: anywhere; }
+.said.mine { justify-self: end; background: var(--navy); color: #fff; }
+.said small { display: block; font-size: 12px; opacity: 0.75; margin-top: 2px; }
+.write { display: flex; gap: 8px; align-items: flex-end; }
+.write textarea { flex: 1; min-height: 48px; border-radius: 24px; background: #fff; padding: 13px 18px; font-size: 16px; line-height: 22px; resize: none; field-sizing: content; }
+.write .round { width: 48px; height: 48px; background: var(--navy); color: #fff; }
+.write .round:disabled { opacity: 0.45; }
+.eye { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 22px; background: #0e1b3d; }
+
+.sheet { display: none; }
+@page { size: A4; margin: 12mm; }
+@media print {
+  body { background: #fff; }
+  .screen { display: none; }
+  .sheet { display: grid; grid-template-columns: repeat(3, 50mm); gap: 8mm; justify-content: center; }
+  .sheet .sticker { width: 50mm; padding: 5.4mm 5.4mm 3.5mm; border-radius: 2.9mm; border: 0.2mm solid #c3cad6; break-inside: avoid; margin: 0; }
+  .sheet .sticker figcaption { font-size: 9.6pt; padding-top: 2.9mm; }
+}
+.stack { margin-top: auto; display: grid; gap: 10px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .button, .round, .nav button { transition: transform 0.1s ease-out; }
+  .button:active, .round:active, .nav button:active { transform: scale(0.97); }
+}
+@media (prefers-reduced-transparency: reduce) { .nav, .nav.bend { background: #eef3fa; backdrop-filter: none; } }

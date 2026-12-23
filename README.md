@@ -36,22 +36,22 @@ The reward contract is live on Stellar's test network, using pretend dollars. Th
 
 | What happened | Proof |
 |---|---|
-| Ada tags her bag, for free | [Tag](https://stellar.expert/explorer/testnet/tx/568bf72443a82015e39b3fff5bb087ba59cfbdf3e601f9b09aea8b7334831d47) |
-| She loses it and locks $10 | [Reward](https://stellar.expert/explorer/testnet/tx/b480ded6c3c716014434b3422fe3d10f54f750f572eacb47d60df411581ade9d) |
-| Bola scans it and says "I found it" | [Found](https://stellar.expert/explorer/testnet/tx/64fe5d0de2014698d1db60b1658c8c6ad6f91f010a7438579909bf66d409eab3) |
-| Ada tries to take the money back too early and has to wait | [Not yet](https://stellar.expert/explorer/testnet/tx/13fa19a6227c6d382267cd62cc515f395784b35db4ee69b6e2bc4805e55f1724) |
-| They meet and Bola is paid $10 | [Paid](https://stellar.expert/explorer/testnet/tx/54e4ed1c7ebd1b3b71a12d8d7c194bf37a6145ee4ef9ec3097b9b1018b1717d2) |
-| Lost again, never found, all the money returns | [Money back](https://stellar.expert/explorer/testnet/tx/2aefcc191a739d59d8353b18307e9e69b49085f2e36ac68da127bba303ceb865) |
+| Ada tags her bag, for free | [Tag](https://stellar.expert/explorer/testnet/tx/c1561ac5bfb57ac63fec120816ebec2a273a48460f8f31f8492fc56f4c96e0f1) |
+| She loses it and locks $10 | [Reward](https://stellar.expert/explorer/testnet/tx/ecc6d550db2e4cd6cccdcc8bd58cdbae049f4c58419ea49e2ca41306a1211ba0) |
+| Bola scans it and says "I found it" | [Found](https://stellar.expert/explorer/testnet/tx/3f5a825517997074b59f764e0371defceb45757c2b0fa0fe268338d3b959984d) |
+| Ada tries to take the money back too early and has to wait | [Not yet](https://stellar.expert/explorer/testnet/tx/edc1882062f18a8c5d115af79c56f6e67db9f02543f6a67761620cd0d5092006) |
+| They meet and Bola is paid $10 | [Paid](https://stellar.expert/explorer/testnet/tx/d2724f7943cc570c6dab102a5f30fbc3475f69bfbd141f7a45179259c88657e5) |
+| Lost again, never found, all the money returns | [Money back](https://stellar.expert/explorer/testnet/tx/e3aaaac7bb406ea8c76840b2feb7dde94a6edd3953eaabe8323d89ec4f2a5dba) |
 
-A script played both people here. [See the contract](https://stellar.expert/explorer/testnet/contract/CDHYA4UJJHHYSV5ANQ277RETFEBDOVMLF4EIMS4KSJ6PR3LJVNKHM243).
+A script played both people here. [See the contract](https://stellar.expert/explorer/testnet/contract/CBG6U6QFLHS5CV24N4SA7YAAPHLEWYQ22X6ON4FJQ65W4EICN3XZTGY4).
 
 ## Where it stands
 
 | Part | Status |
 |---|---|
-| Reward contract | Working, with 31 tests. Not audited. |
+| Reward contract | Working, with 34 tests. Not audited. |
 | Stellar's test network | Live |
-| Web app and stickers | Being built |
+| Web app and stickers | Working on the test network. Not hosted yet. |
 
 ## How it compares
 

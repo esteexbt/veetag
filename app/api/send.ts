@@ -1,0 +1,109 @@
+// Pays the network fee, so nobody using Veetag has to hold XLM. It never holds
+// anyone's money: every call it sends was already signed by the person's own
+// passkey, and Stellar checks that signature, not this service.
+import {
+  Account,
+  Address,
+  hash,
+  Keypair,
+  Networks,
+  Operation,
+  rpc,
+  TransactionBuilder,
+  xdr,
+} from '@stellar/stellar-sdk';
+import live from '../src/chain/testnet.json' with { type: 'json' };
+
+const server = new rpc.Server('https://soroban-testnet.stellar.org');
+const networkPassphrase = Networks.TESTNET;
+const accountCode = 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1';
+const MAX_FEE = 20_000_000n; // 2 test XLM, far above what any of these calls cost.
+const TIP = '20000'; // Offer more than the minimum, so a busy network doesn't leave people waiting.
+const LANES = 8; // One account can only send one transaction at a time.
+
+/** The only things this service pays for. */
+const allowed: Record<string, string[]> = {
+  [live.veetag]: ['register', 'add_reward', 'found', 'drop_claim', 'pay', 'take_back', 'leave_note', 'retire'],
+  [live.testDollars]: ['collect'],
+  [live.token]: ['transfer'],
+};
+
+function allows(func: xdr.HostFunction): boolean {
+  if (func.type === 'hostFunctionTypeInvokeContract') {
+    const { contractAddress, functionName } = func.invokeContract;
+    return !!allowed[Address.fromScAddress(contractAddress).toString()]?.includes(functionName.toString());
+  }
+  if (func.type === 'hostFunctionTypeCreateContractV2') {
+    const { executable } = func.createContractV2;
+    return (
+      executable.type === 'contractExecutableWasm' &&
+      Buffer.from(executable.wasmHash.toBytes()).toString('hex') === accountCode
+    );
+  }
+  return false;
+}
+
+const seed = process.env.SPONSOR_SEED;
+const lane = (n: number) => Keypair.fromRawEd25519Seed(hash(new TextEncoder().encode(`${seed}:${n}`)));
+
+/** The lane's account, opened with free test XLM the first time it is used. */
+async function open(key: Keypair): Promise<Account> {
+  try {
+    return await server.getAccount(key.publicKey());
+  } catch {
+    await fetch(`https://friendbot.stellar.org?addr=${key.publicKey()}`);
+    return server.getAccount(key.publicKey());
+  }
+}
+
+/** How long the host lets one request run, in seconds. */
+export const maxDuration = 60;
+
+const reply = (status: number, body: object) => Response.json(body, { status });
+const refuse = (status: number, error: string) => reply(status, { success: false, error });
+
+export async function POST(request: Request): Promise<Response> {
+  if (!seed || seed.length < 32) return refuse(500, 'SPONSOR_SEED is not set.');
+  let func: xdr.HostFunction;
+  let auth: xdr.SorobanAuthorizationEntry[];
+  try {
+    const text = await request.text();
+    if (text.length > 40_000) return refuse(413, 'That request is too big.');
+    const body = JSON.parse(text);
+    func = xdr.HostFunction.fromXdr(body.func, 'base64');
+    auth = body.auth.map((entry: string) => xdr.SorobanAuthorizationEntry.fromXdr(entry, 'base64'));
+  } catch {
+    return refuse(400, 'That request could not be read.');
+  }
+  if (!allows(func)) return refuse(403, 'Veetag only pays for its own actions.');
+  // Never let a caller borrow the sponsor's own signature.
+  if (auth.some((entry) => entry.credentials.type === 'sorobanCredentialsSourceAccount'))
+    return refuse(403, 'Every action needs its own signature.');
+
+  const first = Math.floor(Math.random() * LANES);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const key = lane((first + attempt) % LANES);
+    try {
+      const draft = new TransactionBuilder(await open(key), { fee: TIP, networkPassphrase })
+        .addOperation(Operation.invokeHostFunction({ func, auth }))
+        .setTimeout(60)
+        .build();
+      const check = await server.simulateTransaction(draft);
+      if (rpc.Api.isSimulationError(check)) return refuse(422, check.error);
+      const tx = rpc.assembleTransaction(draft, check).build();
+      if (BigInt(tx.fee) > MAX_FEE) return refuse(422, 'That action costs too much to send.');
+      tx.sign(key);
+      const sent = await server.sendTransaction(tx);
+      if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') {
+        // Wait here, so the phone hears back once it is really done.
+        const done = await server.pollTransaction(sent.hash, { attempts: 45 });
+        if (done.status === 'FAILED') return refuse(422, 'Stellar turned that down.');
+        return reply(200, { success: true, hash: sent.hash });
+      }
+      // Another request took this lane's turn. Use the next lane.
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  return refuse(503, 'Stellar is busy. Try again.');
+}

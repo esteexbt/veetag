@@ -47,4 +47,4 @@ If you change a rule, change its test first. Before finishing, run `cargo fmt`, 
 
 ## Not true yet
 
-The contract is not audited and is not on the main network. The web app has not been built. Don't describe either as done.
+The contract is not audited and is not on the main network. The web app in `app/` works on the test network only. Don't describe either as ready for real money.

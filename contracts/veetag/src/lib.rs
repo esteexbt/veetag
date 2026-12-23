@@ -43,9 +43,13 @@ impl Veetag {
         env: Env,
         owner: Address,
         tag: BytesN<32>,
+        label: Bytes,
         proof: BytesN<64>,
     ) -> Result<(), Error> {
         owner.require_auth();
+        if label.len() > MAX_LABEL_BYTES {
+            return Err(Error::BadLabel);
+        }
         let key = DataKey::Tag(tag.clone());
         if env.storage().persistent().has(&key) {
             return Err(Error::TagExists);
@@ -63,6 +67,7 @@ impl Veetag {
             &key,
             &Tag {
                 owner: owner.clone(),
+                label,
                 reward: 0,
                 finder: None,
                 claim_ends: 0,
@@ -101,11 +106,13 @@ impl Veetag {
     }
 
     /// Say "I found it". Works before there is a reward, so an owner who has
-    /// not noticed yet can still be told. Returns when the claim ends.
+    /// not noticed yet can still be told. `note` is the first note, or empty.
+    /// Returns when the claim ends.
     pub fn found(
         env: Env,
         tag: BytesN<32>,
         finder: Address,
+        note: Bytes,
         proof: BytesN<64>,
     ) -> Result<u64, Error> {
         finder.require_auth();
@@ -126,6 +133,9 @@ impl Veetag {
         state.claim_ends = claim_ends;
         save(&env, &DataKey::Tag(tag.clone()), &state);
         clear_notes(&env, &tag);
+        if !note.is_empty() {
+            add_note(&env, &tag, false, note)?;
+        }
         Found {
             tag,
             finder,
@@ -219,21 +229,7 @@ impl Veetag {
         if !from_owner && author != finder {
             return Err(Error::WrongFinder);
         }
-        if body.is_empty() || body.len() > MAX_NOTE_BYTES {
-            return Err(Error::BadNote);
-        }
-        let mut notes = Self::notes(env.clone(), tag.clone());
-        if notes.len() >= MAX_NOTES {
-            notes.pop_front();
-        }
-        notes.push_back(Note {
-            from_owner,
-            at: env.ledger().timestamp(),
-            body,
-        });
-        save(&env, &DataKey::Notes(tag.clone()), &notes);
-        NoteLeft { tag, from_owner }.publish(&env);
-        Ok(())
+        add_note(&env, &tag, from_owner, body)
     }
 
     /// Delete a tag the owner no longer uses. Not while it holds a reward or
@@ -302,6 +298,28 @@ where
     store.set(key, value);
     store.extend_ttl(key, life / 2, life);
     env.storage().instance().extend_ttl(life / 2, life);
+}
+
+fn add_note(env: &Env, tag: &BytesN<32>, from_owner: bool, body: Bytes) -> Result<(), Error> {
+    if body.is_empty() || body.len() > MAX_NOTE_BYTES {
+        return Err(Error::BadNote);
+    }
+    let mut notes = Veetag::notes(env.clone(), tag.clone());
+    if notes.len() >= MAX_NOTES {
+        notes.pop_front();
+    }
+    notes.push_back(Note {
+        from_owner,
+        at: env.ledger().timestamp(),
+        body,
+    });
+    save(env, &DataKey::Notes(tag.clone()), &notes);
+    NoteLeft {
+        tag: tag.clone(),
+        from_owner,
+    }
+    .publish(env);
+    Ok(())
 }
 
 fn clear_notes(env: &Env, tag: &BytesN<32>) {

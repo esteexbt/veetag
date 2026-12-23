@@ -1,0 +1,44 @@
+import { useState } from 'preact/hooks';
+import { chain, go, useDo } from '../state';
+import { Back, Main, Problem } from '../ui/Bits';
+import { kinds } from '../ui/kinds';
+import { Screen } from '../ui/Screen';
+import { forget } from './Home';
+
+export function Add({ me }: { me: string }) {
+  const [kind, setKind] = useState('');
+  const [name, setName] = useState('');
+  const { busy, problem, run } = useDo();
+  const chosen = kinds.find((k) => k.kind === kind);
+  const make = () =>
+    run('Making your tag…', async () => {
+      const secret = await (await chain()).makeTag(me, { name: name.trim() || chosen!.name, kind });
+      forget();
+      go({ name: 'tag', secret, fresh: true }, true);
+    });
+  return (
+    <Screen>
+      <Back />
+      <h1 style={{ margin: '24px 0 20px' }}>What are you tagging?</h1>
+      <section className="glass" data-glass="0.5" style={{ padding: '18px' }}>
+        <div className="kinds" role="radiogroup" aria-label="Kind of item">
+          {kinds.map(({ kind: k, name: label, Icon }) => (
+            <button key={k} role="radio" aria-checked={k === kind} onClick={() => setKind(k)}>
+              <span className="round"><Icon size={20} strokeWidth={1.6} /></span>
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="field">
+          <span>Name it</span>
+          <input value={name} maxLength={40} placeholder={chosen ? `My ${chosen.name.toLowerCase().replace('id', 'ID')}` : 'Black backpack'} onInput={(e) => setName(e.currentTarget.value)} />
+        </label>
+        <p style={{ fontSize: '14px' }}>Only you can see this name.</p>
+      </section>
+      <div className="stack">
+        <Problem>{problem}</Problem>
+        <Main busy={busy} disabled={!kind} onClick={make}>Make my tag</Main>
+      </div>
+    </Screen>
+  );
+}

@@ -1,0 +1,29 @@
+{
+  "name": "veetag-app",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "jsqr": "^1.4.0",
+    "lucide-preact": "^1.96.0",
+    "preact": "^11.3.0",
+    "qrcode-generator": "^2.0.4",
+    "smart-account-kit": "^0.11.1"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

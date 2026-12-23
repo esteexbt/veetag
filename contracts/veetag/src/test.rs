@@ -43,8 +43,12 @@ impl World {
 
     pub fn tagged() -> Self {
         let w = Self::new();
-        w.app
-            .register(&w.owner, &w.tag, &w.proof("register", &w.owner));
+        w.app.register(
+            &w.owner,
+            &w.tag,
+            &Bytes::new(&w.env),
+            &w.proof("register", &w.owner),
+        );
         w
     }
 
@@ -60,7 +64,12 @@ impl World {
     }
 
     pub fn scan(&self, who: &Address) -> u64 {
-        self.app.found(&self.tag, who, &self.proof("found", who))
+        self.app.found(
+            &self.tag,
+            who,
+            &Bytes::new(&self.env),
+            &self.proof("found", who),
+        )
     }
 
     pub fn wait(&self, seconds: u64) {
@@ -144,7 +153,8 @@ fn a_chain_of_fake_finders_cannot_hold_the_money() {
     w.wait(CLAIM_WINDOW);
     let next = Address::generate(&w.env);
     assert_eq!(
-        w.app.try_found(&w.tag, &next, &w.proof("found", &next)),
+        w.app
+            .try_found(&w.tag, &next, &Bytes::new(&w.env), &w.proof("found", &next)),
         Err(Ok(Error::RewardClosing))
     );
     assert_eq!(w.app.take_back(&w.tag), TakeBack::Done(40));
@@ -156,7 +166,12 @@ fn only_one_finder_at_a_time() {
     w.scan(&w.finder);
     let other = Address::generate(&w.env);
     assert_eq!(
-        w.app.try_found(&w.tag, &other, &w.proof("found", &other)),
+        w.app.try_found(
+            &w.tag,
+            &other,
+            &Bytes::new(&w.env),
+            &w.proof("found", &other)
+        ),
         Err(Ok(Error::ClaimOpen))
     );
     w.wait(CLAIM_WINDOW);
@@ -257,8 +272,12 @@ fn paying_with_no_reward_keeps_the_claim() {
 fn owner_cannot_claim_their_own_reward() {
     let w = World::tagged();
     assert_eq!(
-        w.app
-            .try_found(&w.tag, &w.owner, &w.proof("found", &w.owner)),
+        w.app.try_found(
+            &w.tag,
+            &w.owner,
+            &Bytes::new(&w.env),
+            &w.proof("found", &w.owner)
+        ),
         Err(Ok(Error::OwnerCannotClaim))
     );
 }
@@ -267,7 +286,10 @@ fn owner_cannot_claim_their_own_reward() {
 fn a_claim_needs_the_sticker() {
     let w = World::tagged();
     let forged = BytesN::from_array(&w.env, &[1; 64]);
-    assert!(w.app.try_found(&w.tag, &w.finder, &forged).is_err());
+    assert!(w
+        .app
+        .try_found(&w.tag, &w.finder, &Bytes::new(&w.env), &forged)
+        .is_err());
 }
 
 /// The app signs in JavaScript and the contract checks in Rust. `live/tag.test.js`
@@ -300,21 +322,35 @@ fn a_proof_is_useless_to_anyone_else_or_for_anything_else() {
     let w = World::tagged();
     let thief = Address::generate(&w.env);
     let seen = w.proof("found", &w.finder);
-    assert!(w.app.try_found(&w.tag, &thief, &seen).is_err());
+    assert!(w
+        .app
+        .try_found(&w.tag, &thief, &Bytes::new(&w.env), &seen)
+        .is_err());
     let wrong_action = w.proof("register", &thief);
-    assert!(w.app.try_found(&w.tag, &thief, &wrong_action).is_err());
+    assert!(w
+        .app
+        .try_found(&w.tag, &thief, &Bytes::new(&w.env), &wrong_action)
+        .is_err());
 }
 
 #[test]
 fn nobody_can_register_a_tag_twice_or_without_the_sticker() {
     let w = World::new();
     let forged = BytesN::from_array(&w.env, &[1; 64]);
-    assert!(w.app.try_register(&w.finder, &w.tag, &forged).is_err());
+    assert!(w
+        .app
+        .try_register(&w.finder, &w.tag, &Bytes::new(&w.env), &forged)
+        .is_err());
     let proof = w.proof("register", &w.owner);
-    w.app.register(&w.owner, &w.tag, &proof);
+    w.app
+        .register(&w.owner, &w.tag, &Bytes::new(&w.env), &proof);
     assert_eq!(
-        w.app
-            .try_register(&w.finder, &w.tag, &w.proof("register", &w.finder)),
+        w.app.try_register(
+            &w.finder,
+            &w.tag,
+            &Bytes::new(&w.env),
+            &w.proof("register", &w.finder)
+        ),
         Err(Ok(Error::TagExists))
     );
 }
@@ -426,6 +462,47 @@ fn notes_are_for_the_owner_and_the_finder_only() {
 }
 
 #[test]
+fn a_finder_can_leave_a_note_with_the_claim() {
+    let w = World::tagged();
+    let note = Bytes::from_slice(&w.env, b"sealed");
+    let proof = w.proof("found", &w.finder);
+    w.app.found(&w.tag, &w.finder, &note, &proof);
+    let notes = w.app.notes(&w.tag);
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes.get_unchecked(0).body, note);
+    assert!(!notes.get_unchecked(0).from_owner);
+}
+
+#[test]
+fn a_note_that_is_too_long_stops_the_claim() {
+    let w = World::tagged();
+    let long = Bytes::from_slice(&w.env, &[0; MAX_NOTE_BYTES as usize + 1]);
+    let proof = w.proof("found", &w.finder);
+    assert_eq!(
+        w.app.try_found(&w.tag, &w.finder, &long, &proof),
+        Err(Ok(Error::BadNote))
+    );
+    assert_eq!(w.state().finder, None);
+}
+
+#[test]
+fn the_private_label_is_kept_and_has_a_limit() {
+    let w = World::new();
+    let proof = w.proof("register", &w.owner);
+    let long = Bytes::from_slice(&w.env, &[0; MAX_LABEL_BYTES as usize + 1]);
+    assert_eq!(
+        w.app.try_register(&w.owner, &w.tag, &long, &proof),
+        Err(Ok(Error::BadLabel))
+    );
+    let label = Bytes::from_slice(&w.env, b"sealed");
+    w.app.register(&w.owner, &w.tag, &label, &proof);
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    w.app.pay(&w.tag, &w.finder);
+    assert_eq!(w.state().label, label);
+}
+
+#[test]
 fn notes_have_limits_and_do_not_reach_the_next_finder() {
     let w = World::tagged();
     w.scan(&w.finder);
@@ -483,9 +560,12 @@ fn one_person_cannot_hold_endless_tags() {
         seed[0] = i as u8;
         w.secret = SigningKey::from_bytes(&seed);
         w.tag = BytesN::from_array(&w.env, &w.secret.verifying_key().to_bytes());
-        let result = w
-            .app
-            .try_register(&w.owner, &w.tag, &w.proof("register", &w.owner));
+        let result = w.app.try_register(
+            &w.owner,
+            &w.tag,
+            &Bytes::new(&w.env),
+            &w.proof("register", &w.owner),
+        );
         if i < MAX_TAGS {
             assert_eq!(result, Ok(Ok(())));
         } else {
