@@ -1,20 +1,31 @@
-import preact from '@preact/preset-vite';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { defineConfig, type Connect, type Plugin } from 'vite';
+import preact from '@preact/preset-vite';
+import { type Connect, defineConfig, type Plugin } from 'vite';
 
 /** Runs the api folder locally, the way the host does. */
 function sponsor(): Plugin {
   // On your own computer, new throwaway test accounts pay the fees each time you start.
   process.env.SPONSOR_SEED ||= randomBytes(32).toString('hex');
+  const services: Record<
+    string,
+    () => Promise<{ GET: () => Response; POST: (request: Request) => Promise<Response> }>
+  > = {
+    '/api/send': () => import('./api/send.ts'),
+    '/api/ring': () => import('./api/ring.ts'),
+  };
   const handle: Connect.NextHandleFunction = async (req, res, next) => {
-    if (!req.url || !['/api/send', '/api/ring'].includes(req.url)) return next();
-    const { GET, POST } = await (req.url === '/api/ring' ? import('./api/ring.ts') : import('./api/send.ts'));
+    const service = services[req.url ?? ''];
+    if (!service) return next();
+    const { GET, POST } = await service();
     let body = '';
     for await (const part of req) body += part;
-    const headers = { ...(req.headers.origin && { origin: req.headers.origin }), host: req.headers.host ?? '' };
-    const answer = req.method === 'POST' ? await POST(new Request(`http://localhost${req.url}`, { method: 'POST', body, headers })) : GET();
-    res.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? 'text/plain' }).end(await answer.text());
+    const { origin, host = '' } = req.headers;
+    const headers = { host, ...(origin && { origin }) };
+    const ask = () => new Request(`http://localhost${req.url}`, { method: 'POST', body, headers });
+    const answer = req.method === 'POST' ? await POST(ask()) : GET();
+    res.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? 'text/plain' });
+    res.end(await answer.text());
   };
   return {
     name: 'sponsor',

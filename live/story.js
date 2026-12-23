@@ -2,8 +2,8 @@
 // new people, checks every balance, and links to every transaction.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { UNIT, as, dollars, hold, network, newPerson, run, txLink } from './stellar.js';
 import { Keypair } from '@stellar/stellar-sdk';
+import { as, dollars, hold, network, newPerson, run, txLink, UNIT } from './stellar.js';
 import { newTag, prove, signNote } from './tag.js';
 
 const live = JSON.parse(await readFile(new URL('./testnet.json', import.meta.url), 'utf8'));
@@ -41,7 +41,20 @@ const [adaChat, bolaChat] = [Keypair.random(), Keypair.random()];
 const keys = (chat) => ({ sign: chat.rawPublicKey(), seal: new Uint8Array(32).fill(9) });
 
 say('1. Ada makes a tag. It costs her nothing.');
-link('Tag', (await run(asAda.register({ owner: Ada, tag, label: new Uint8Array(), keys: keys(adaChat), proof: sticker('register', Ada) }))).hash);
+link(
+  'Tag',
+  (
+    await run(
+      asAda.register({
+        owner: Ada,
+        tag,
+        label: new Uint8Array(),
+        keys: keys(adaChat),
+        proof: sticker('register', Ada),
+      }),
+    )
+  ).hash,
+);
 await expect(Ada, 'Ada', 50n * UNIT);
 
 say('2. She loses the bag and locks a $10 reward.');
@@ -49,7 +62,14 @@ link('Reward', (await run(asAda.add_reward({ tag, amount: 10n * UNIT }))).hash);
 await expect(Ada, 'Ada', 40n * UNIT);
 
 say('3. Bola scans the sticker and says "I found it".');
-link('Found', (await run(asBola.found({ tag, finder: Bola, keys: keys(bolaChat), note: new Uint8Array(), proof: sticker('found', Bola) }))).hash);
+link(
+  'Found',
+  (
+    await run(
+      asBola.found({ tag, finder: Bola, keys: keys(bolaChat), note: new Uint8Array(), proof: sticker('found', Bola) }),
+    )
+  ).hash,
+);
 
 say('4. Ada writes back. Her chat key signs, so her wallet is never asked.');
 const body = new TextEncoder().encode('The app locks this first');

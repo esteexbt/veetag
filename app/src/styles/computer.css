@@ -1,0 +1,65 @@
+/* A computer: the headline, header and light stay put. The part on the right scrolls
+   by itself, and its buttons stay under it. */
+@media screen and (min-width: 900px) {
+  .page { height: 100dvh; min-height: 0; }
+  .screen { --side: max(48px, (100vw - 1080px) / 2); --air: clamp(18px, 6dvh, 84px); height: 100dvh; min-height: 0; overflow: clip; padding: 24px var(--side) 0; }
+  .backdrop { background: linear-gradient(100deg, #0e2566, #2154db 45%, #eef4fd 62%); }
+  .screen:not(.deep) { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto minmax(0, 1fr); column-gap: 88px; }
+  .screen:not(.deep) > .bar { grid-column: 1 / -1; }
+  .screen:not(.deep) > h1:not(canvas) { grid-column: 1; grid-row: 2; align-self: start; margin: var(--air) 0 0; font-size: clamp(42px, min(4.6vw, 9dvh), 64px); line-height: 1.04; letter-spacing: -0.045em; max-width: 470px; }
+  .side { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding-bottom: 28px; }
+  .flow { position: relative; display: block; flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; margin: calc(var(--air) - 18px) -18px 0; padding: 18px 18px 14px; -webkit-mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+  .flow > canvas { display: block; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; }
+  .flow { isolation: isolate; }
+  .flow:has(.chat) { display: flex; flex-direction: column; }
+  .flow:has(> .none) { flex: 1; display: flex; flex-direction: column; }
+  .flow:has(.chat) > :not(.glass) { flex: none; }
+  .stack { margin-top: 8px; }
+  .code { width: min(100dvh - 392px, 300px); }
+  .side:has(> .stack .link) .code { width: min(100dvh - 470px, 300px); }
+  .worn { width: min(100dvh - 400px, 320px); }
+  .side:has(> .stack .link) .worn { width: min(100dvh - 478px, 320px); }
+  .screen > .phone { grid-column: 1; grid-row: 2; justify-self: center; height: min(100dvh - 116px, 720px); margin: 20px 0 0; }
+  .screen > .phone.laptop { width: min(100%, (100dvh - 200px) * 1.6); height: auto; justify-self: start; margin-top: var(--air); }
+  .flow > .button { width: 100%; }
+  .top { padding: 24px max(48px, (100vw - 1080px) / 2) 0; height: 68px; }
+  .corner .round { color: var(--ink); }
+  .room { display: none; }
+  .nav { top: 14px; bottom: auto; left: auto; right: calc(max(48px, (100vw - 1080px) / 2) + 58px); translate: none; }
+  .nav.away { transform: translateY(-150%); }
+  .notice { --edge: max(48px, (100vw - 1080px) / 2); top: 26px; }
+  .notice.by-nothing { top: 26px; }
+  .notice.by-menu { right: calc(var(--edge) + 346px); } /* The menu is up here on a computer. */
+  .hero > .glass { grid-column: 2; grid-row: 2; align-self: start; margin-top: var(--air); }
+  .screen.hero { grid-template-rows: auto auto minmax(0, 1fr); }
+  .screen.hero > .stack:not(canvas) { grid-column: 1; grid-row: 3; max-width: 380px; margin-top: 32px; align-self: start; }
+  .hero > .glass { grid-row: 2 / span 2; }
+  .hero .button.main { background: #fff; border-color: #fff; color: var(--ink); }
+  .hero .spin { border-color: rgb(20 34 61 / 0.25); border-top-color: var(--ink); }
+  .hero .button[data-glass], .hero .stack :is(.soft, .link, .inline) { color: #fff; }
+  .deep { padding-bottom: 32px; }
+  .deep > div { max-width: 640px; }
+  .deep .button[data-glass] { color: #fff; }
+  .deep > div:last-child { width: 380px; }
+  .ask { inset: 0; width: 400px; height: fit-content; margin: auto; animation: rise 0.35s var(--settle); }
+  .ask.leaving { transform: scale(0.97); opacity: 0; transition: transform 0.18s, opacity 0.18s; }
+  .button:hover:not(:disabled), .round:hover, .link:hover { filter: brightness(1.08); }
+}
+
+/* A mouse gets a slim scroll bar that shows only while the list moves. */
+@property --bar { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  html, .flow { --bar: transparent; transition: --bar .45s; }
+  html[data-moving], .flow[data-moving] { --bar: rgb(20 38 92 / .34); transition-duration: .12s; }
+  ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+  ::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--bar) content-box; }
+  ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: rgb(20 38 92 / .5); }
+  @supports not selector(::-webkit-scrollbar) { html, .flow { scrollbar-width: thin; scrollbar-color: var(--bar) transparent; } }
+}
+
+/* The bar sits in the gap beside the cards, so they stay as wide as the buttons under them. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) { .flow { scrollbar-gutter: stable; padding-right: 6px; } }
+}

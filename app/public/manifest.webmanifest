@@ -12,8 +12,23 @@
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icon-maskable-332.png", "sizes": "166x166 174x174 176x176 185x185 187x187 194x194 197x197 203x203 208x208 212x212 218x218 228x228 233x233 239x239 247x247 249x249 259x259 265x265 270x270 280x280 290x290 311x311 317x317 332x332", "type": "image/png", "purpose": "maskable" },
-    { "src": "/splash-tile.png", "sizes": "224x224 240x240 245x245 256x256 269x269 272x272 285x285 288x288 299x299", "type": "image/png", "purpose": "maskable" },
-    { "src": "/splash-round.png", "sizes": "304x304 314x314 320x320 326x326 512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon-maskable-332.png",
+      "sizes": "166x166 174x174 176x176 185x185 187x187 194x194 197x197 203x203 208x208 212x212 218x218 228x228 233x233 239x239 247x247 249x249 259x259 265x265 270x270 280x280 290x290 311x311 317x317 332x332",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/splash-tile.png",
+      "sizes": "224x224 240x240 245x245 256x256 269x269 272x272 285x285 288x288 299x299",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/splash-round.png",
+      "sizes": "304x304 314x314 320x320 326x326 512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

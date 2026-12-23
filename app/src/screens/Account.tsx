@@ -1,40 +1,44 @@
 import { Bell, BellOff, Check, ChevronRight, Copy, ExternalLink, LogOut } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import { forgetAll, setMe, useDo, wallet } from '../state';
-import { turnOff, turnOn, useBell } from '../ring/bell';
-import { Ask } from '../ui/Ask';
-import { Privacy, Problem, Terms } from '../ui/Bits';
-import { Screen } from '../ui/Screen';
-import { Gap } from '../ui/Top';
+import { forgetAll } from '../kept.ts';
+import { setMe } from '../nav.ts';
+import { useDo } from '../problems.ts';
+import { type Bell as BellState, turnOff, turnOn, useBell } from '../ring/bell.ts';
+import { chain } from '../things.ts';
+import { Ask } from '../ui/Ask.tsx';
+import { PrivacyLink, Problem, TermsLink } from '../ui/Bits.tsx';
+import { beside, thin } from '../ui/icons.ts';
+import { Screen } from '../ui/Screen.tsx';
+import { Gap } from '../ui/Top.tsx';
 
-const said = {
+const bellWords: Record<BellState, string> = {
   on: 'On. Tap to turn them off',
   off: "Off. Tap to know when it's found",
   blocked: 'Blocked. Allow them in your browser settings',
   install: 'Add Veetag to your Home Screen first',
   no: "This browser can't show them",
 };
-const thin = { size: 20, strokeWidth: 1.6 };
+
+async function leave() {
+  await turnOff().catch(console.error); // Signing out matters more than this.
+  await (await chain()).signOut();
+  forgetAll();
+  setMe(null);
+}
 
 export function Account({ me }: { me: string }) {
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState(false);
   const { busy, problem, run } = useDo();
   const bell = useBell();
-  const toggle = () => run('One moment…', () => (bell === 'on' ? turnOff(me) : turnOn(me)));
+  const canRing = bell === 'on' || bell === 'off';
+  const toggle = () => run(() => (bell === 'on' ? turnOff(me) : turnOn(me)), 'One moment…');
   const copy = () =>
-    run('', async () => {
+    run(async () => {
       await navigator.clipboard.writeText(me);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
-    });
-  const leave = () =>
-    run('Signing out…', async () => {
-      await turnOff().catch(console.error);
-      await (await wallet()).signOut();
-      forgetAll();
-      setMe(null);
-    });
+    }, '');
   return (
     <Screen>
       <Gap />
@@ -42,29 +46,64 @@ export function Account({ me }: { me: string }) {
       <section className="glass rows" data-glass="0.64">
         <button className="row" onClick={copy}>
           <span className="round">{copied ? <Check {...thin} /> : <Copy {...thin} />}</span>
-          <span><b>{copied ? 'Copied' : 'Copy my address'}</b><small>{me.slice(0, 6)}…{me.slice(-6)}</small></span>
+          <span>
+            <b>{copied ? 'Copied' : 'Copy my address'}</b>
+            <small>
+              {me.slice(0, 6)}…{me.slice(-6)}
+            </small>
+          </span>
         </button>
-        <button className="row" onClick={toggle} disabled={!!busy || (bell !== 'on' && bell !== 'off')}>
+        <button className="row" onClick={toggle} disabled={!!busy || !canRing}>
           <span className="round">{bell === 'on' ? <Bell {...thin} /> : <BellOff {...thin} />}</span>
-          <span><b>Notifications</b><small>{said[bell]}</small></span>
+          <span>
+            <b>Notifications</b>
+            <small>{bellWords[bell]}</small>
+          </span>
         </button>
-        <a className="row" href={`https://stellar.expert/explorer/testnet/contract/${me}`} target="_blank" rel="noreferrer">
-          <span className="round"><ExternalLink {...thin} /></span>
-          <span><b>See it on Stellar</b><small>Every payment, in public</small></span>
-          <ChevronRight size={18} strokeWidth={1.7} />
+        <a
+          className="row"
+          href={`https://stellar.expert/explorer/testnet/contract/${me}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span className="round">
+            <ExternalLink {...thin} />
+          </span>
+          <span>
+            <b>See it on Stellar</b>
+            <small>Every payment, in public</small>
+          </span>
+          <ChevronRight {...beside} />
         </a>
       </section>
-      <p className="soft tiny" style={{ margin: '16px 0' }}>Only your fingerprint, face or screen lock can open this wallet. Veetag can't.</p>
+      <p className="soft tiny under">Only your fingerprint, face or screen lock can open this wallet. Veetag can't.</p>
       <section className="glass rows" data-glass="0.64">
         <button className="row danger" onClick={() => setAsking(true)} disabled={!!busy}>
-          <span className="round"><LogOut {...thin} /></span>
-          <span><b>{busy || 'Sign out'}</b><small>The same passkey lets you back in</small></span>
+          <span className="round">
+            <LogOut {...thin} />
+          </span>
+          <span>
+            <b>{busy || 'Sign out'}</b>
+            <small>The same passkey lets you back in</small>
+          </span>
         </button>
       </section>
-      <p className="soft tiny" style={{ marginTop: '14px' }}>Our <Terms /> and <Privacy /></p>
+      <p className="soft tiny under">
+        Our <TermsLink /> and <PrivacyLink />
+      </p>
       <Problem>{problem}</Problem>
       {asking && (
-        <Ask title="Sign out?" yes="Sign out" no="Stay" danger onNo={() => setAsking(false)} onYes={() => { setAsking(false); leave(); }}>
+        <Ask
+          title="Sign out?"
+          yes="Sign out"
+          no="Stay"
+          danger
+          onNo={() => setAsking(false)}
+          onYes={() => {
+            setAsking(false);
+            run(leave, 'Signing out…');
+          }}
+        >
           Your tags and money stay safe. You'll need the same passkey to get back in.
         </Ask>
       )}

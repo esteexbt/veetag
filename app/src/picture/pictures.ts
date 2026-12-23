@@ -1,16 +1,19 @@
 // The picture a tag wears instead of a plain code. Pictures never leave this phone:
 // they are changed here, kept here, and only ever printed or saved by their owner.
-import { useEffect, useReducer } from 'preact/hooks';
-import { Told } from '../state';
-import type { Pixels } from './hidden';
-import type { Job, Seen } from './worker';
+import { Told } from '../errors.ts';
+import { watched } from '../watched.ts';
+import type { Pixels } from './listen.ts';
+import type { Job, Seen } from './worker.ts';
 
 let worker: Worker | undefined;
 let count = 0;
 const waiting = new Map<number, (answer: unknown) => void>();
 function ask<T>(job: Job, moved: Transferable[]): Promise<T> {
   worker ??= Object.assign(new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), {
-    onmessage: ({ data }: MessageEvent<{ id: number; answer: unknown }>) => { waiting.get(data.id)?.(data.answer); waiting.delete(data.id); },
+    onmessage: ({ data }: MessageEvent<{ id: number; answer: unknown }>) => {
+      waiting.get(data.id)?.(data.answer);
+      waiting.delete(data.id);
+    },
   });
   const id = ++count;
   worker.postMessage({ id, job }, moved);
@@ -30,12 +33,15 @@ async function open(file: File): Promise<HTMLImageElement> {
   } catch {
     URL.revokeObjectURL(image.src);
     throw new Told(
-      /\.hei[cf]$/i.test(file.name) ? "This browser can't open that kind of photo. Take a screenshot of it and use that."
-      : file.type.startsWith('image/') ? "That picture is damaged or can't be opened here. Try another."
-      : "That isn't a picture. Choose a photo or an image.",
+      /\.hei[cf]$/i.test(file.name)
+        ? "This browser can't open that kind of photo. Take a screenshot of it and use that."
+        : file.type.startsWith('image/')
+          ? "That picture is damaged or can't be opened here. Try another."
+          : "That isn't a picture. Choose a photo or an image.",
     );
   }
-  if (file.type !== 'image/svg+xml' && Math.min(image.naturalWidth, image.naturalHeight) < 160) throw new Told('That picture is too small. Choose a bigger one.');
+  if (file.type !== 'image/svg+xml' && Math.min(image.naturalWidth, image.naturalHeight) < 160)
+    throw new Told('That picture is too small. Choose a bigger one.');
   return image;
 }
 
@@ -47,7 +53,8 @@ const canvasOf = (width: number, height: number) => {
   ctx.imageSmoothingQuality = 'high';
   return { canvas, ctx };
 };
-const blobOf = (canvas: HTMLCanvasElement, type: string) => new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!), type, 0.9));
+const blobOf = (canvas: HTMLCanvasElement, type: string) =>
+  new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!), type, 0.9));
 
 /** `square` has the code in it. `whole` is the photo for a lock screen. */
 export type Worn = { square: string; whole: string };
@@ -57,11 +64,10 @@ caches.delete('veetag.pictures').catch(() => {}); // The first ones had their co
 const place = (id: string, part: string) => `/pictures/${id}/${part}`;
 
 const worn = new Map<string, Worn>();
-const watching = new Set<() => void>();
-const tell = () => watching.forEach((look) => look());
+const { changed, useChanges } = watched();
 function show(id: string, square: Blob, whole: Blob) {
   worn.set(id, { square: URL.createObjectURL(square), whole: URL.createObjectURL(whole) });
-  tell();
+  changed();
 }
 
 // Bring back the ones made before.
@@ -69,15 +75,16 @@ function show(id: string, square: Blob, whole: Blob) {
   const shelf = await caches.open(SHELF);
   for (const { url } of await shelf.keys()) {
     const [, id] = /\/pictures\/([\w-]+)\/square$/.exec(url) ?? [];
-    const [square, whole] = id ? await Promise.all(['square', 'whole'].map((part) => shelf.match(place(id, part)))) : [];
+    const [square, whole] = id
+      ? await Promise.all(['square', 'whole'].map((part) => shelf.match(place(id, part))))
+      : [];
     if (square && whole) show(id, await square.blob(), await whole.blob());
   }
 })().catch(console.error);
 
 /** The picture this tag wears, if it wears one. */
 export function useWorn(id?: string): Worn | undefined {
-  const [, again] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => { const look = () => again(0); watching.add(look); return () => { watching.delete(look); }; }, []);
+  useChanges();
   return id ? worn.get(id) : undefined;
 }
 
@@ -103,12 +110,23 @@ export async function wear(id: string, code: Uint8Array, file: File) {
   const [square, whole] = await Promise.all([blobOf(canvas, 'image/png'), blobOf(photo.canvas, 'image/jpeg')]);
   show(id, square, whole);
   // Kept for next time. If the phone has no room, it still works until the page closes.
-  caches.open(SHELF).then((shelf) => Promise.all([shelf.put(place(id, 'square'), new Response(square)), shelf.put(place(id, 'whole'), new Response(whole))])).catch(console.error);
+  caches
+    .open(SHELF)
+    .then((shelf) =>
+      Promise.all([
+        shelf.put(place(id, 'square'), new Response(square)),
+        shelf.put(place(id, 'whole'), new Response(whole)),
+      ]),
+    )
+    .catch(console.error);
 }
 
 /** Back to the plain code. Stickers already printed with the picture still work. */
 export function takeOff(id: string) {
   worn.delete(id);
-  tell();
-  caches.open(SHELF).then((shelf) => Promise.all(['square', 'whole'].map((part) => shelf.delete(place(id, part))))).catch(console.error);
+  changed();
+  caches
+    .open(SHELF)
+    .then((shelf) => Promise.all(['square', 'whole'].map((part) => shelf.delete(place(id, part)))))
+    .catch(console.error);
 }

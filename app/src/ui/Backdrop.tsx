@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { paintBackdrop } from './liquid';
+import { paintBackdrop } from './liquid.ts';
 
 /** The light behind the whole app. Pages change on top of it, and it stays where it is. */
 export function Backdrop({ page, top }: { page: number; top: number }) {
@@ -23,12 +23,22 @@ export function Backdrop({ page, top }: { page: number; top: number }) {
   // The last page was scrolled and this one isn't: glide between the two, don't jump.
   useLayoutEffect(() => {
     const gap = Math.max(-240, Math.min(240, top - before.current));
-    if (gap) canvas.current?.animate([{ transform: `translateY(${gap}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (gap)
+      canvas.current?.animate([{ transform: `translateY(${gap}px)` }, { transform: 'none' }], {
+        duration: 420,
+        easing: 'cubic-bezier(.2,.8,.2,1)',
+      });
   }, [page]);
   useLayoutEffect(() => {
-    const keep = () => { before.current = scrollY; };
+    const keep = () => {
+      before.current = scrollY;
+    };
     addEventListener('scroll', keep, { passive: true });
     return () => removeEventListener('scroll', keep);
   }, []);
-  return <div ref={box} className="backdrop" aria-hidden="true"><canvas ref={canvas} /></div>;
+  return (
+    <div ref={box} className="backdrop" aria-hidden="true">
+      <canvas ref={canvas} />
+    </div>
+  );
 }

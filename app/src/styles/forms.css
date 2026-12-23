@@ -1,0 +1,16 @@
+input, textarea { font: inherit; color: inherit; border: 0; background: none; padding: 0; min-width: 0; outline-offset: 6px; }
+::placeholder { color: #596680; opacity: 1; }
+.field input, .field textarea, .write textarea { border: 1px solid rgb(20 34 61 / 0.2); }
+.field { display: grid; gap: 7px; margin-bottom: 12px; font-size: 15px; }
+/* Words above or under a round box start where the words inside it start. */
+.field > span, .field > small, .hint { padding: 0 21px; }
+.hint { font-size: 14px; }
+.field.below-card { margin-top: 18px; }
+.field input { height: 54px; border-radius: 27px; padding: 0 20px; background: #fff; font-size: 16px; width: 100%; }
+.field textarea { border-radius: 27px; padding: 16px 20px; background: #fff; font-size: 16px; line-height: 22px; min-height: 54px; max-height: 120px; resize: none; field-sizing: content; width: 100%; } /* One line, growing to four. */
+.field input:focus-visible, .field textarea:focus-visible, .write textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
+.kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 0; margin-bottom: 38px; }
+.kinds button { display: grid; justify-items: center; gap: 7px; font-size: 13px; letter-spacing: -0.01em; padding: 0; white-space: nowrap; }
+.kinds [aria-checked='true'] .round { background: var(--navy); color: #fff; }
+.amount { display: flex; align-items: baseline; font-size: 72px; margin: 8px 0 18px -2px; }
+.amount input { height: 1em; line-height: 1; letter-spacing: inherit; outline: none; caret-color: var(--blue); }

@@ -1,0 +1,56 @@
+/* Nested corners share one centre: inner radius = 36 minus the 20 between them. */
+.glass { border-radius: 36px; padding: 20px; }
+.glass + .glass { margin-top: 12px; }
+.glass.waiting { height: 200px; }
+.glass > .problem { margin-bottom: 14px; }
+.also { margin-top: 10px; font-size: 14px; }
+.hug { padding: 10px; width: fit-content; max-width: 100%; align-self: center; margin-inline: auto; }
+.button { height: 54px; border-radius: 27px; padding: 0 20px; font-weight: 500; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: 1; white-space: nowrap; background: var(--glass-strong); border: 1px solid var(--edge); color: var(--ink); }
+.button[data-glass] { background: none; border-color: transparent; }
+/* On a white card the second button needs a soft fill to be seen. */
+.glass .button.main:disabled:not(:has(.spin)) { opacity: 1; background: #717b9d; border-color: #717b9d; } /* Solid, so nothing shows through as a card grows. */
+.glass .button:not(.main) { background: #c3d7f9; border-color: #c3d7f9; }
+.button.main { background: var(--navy); border-color: var(--navy); color: #fff; }
+.deep .button.main { background: #fff; border-color: #fff; color: var(--ink); }
+.pair { display: flex; gap: 10px; }
+.pair.amounts { margin-bottom: 16px; }
+.button.full { width: 100%; }
+.button.after { flex: none; margin-top: 12px; }
+/* A title over a card lines up with what is inside the card, not with its round corners. */
+.over { display: flex; align-items: center; margin-top: 6px; padding: 0 20px; }
+.over h2 { flex: 1; }
+/* One under the other, where there is room for both. */
+@media (max-width: 899px) and (min-height: 661px) { .pair.tall { flex-direction: column; } .pair.tall .button { flex: none; width: 100%; } }
+.link { color: var(--blue); font-weight: 500; font-size: 15px; min-height: 44px; display: inline-flex; gap: 5px; align-items: center; justify-content: center; white-space: nowrap; }
+/* A link inside a sentence. */
+.inline { display: inline; padding: 0; font: inherit; letter-spacing: inherit; color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
+/* Pages made to be read. Plain white, so nothing sits behind the words. */
+.paper { background: rgb(255 255 255 / 0.92); border-radius: 36px; padding: 26px 24px 30px; margin-bottom: 20px; font-size: 16px; line-height: 1.55; }
+.paper h2 { font-size: 18px; margin: 28px 0 8px; }
+.paper p + p, .paper ul + p { margin-top: 10px; }
+.paper b { font-weight: 500; }
+.paper ul { margin: 0; padding-left: 20px; display: grid; gap: 7px; }
+.paper a { color: var(--blue); overflow-wrap: anywhere; }
+.chip { font-size: 13px; font-weight: 500; padding: 5px 11px; border-radius: 20px; white-space: nowrap; }
+.chip.good { color: var(--good); background: rgb(196 236 215 / 0.8); }
+
+.row { display: flex; align-items: center; gap: 13px; padding: 8px 0; width: 100%; text-align: left; }
+.row b { font-weight: 500; font-size: 16px; display: block; letter-spacing: -0.01em; }
+.row small { font-size: 14px; }
+.row.head { padding: 0 0 12px; }
+.row > span:nth-child(2) { flex: 1; min-width: 0; }
+
+.lens { position: absolute; }
+.nav { position: fixed; z-index: 5; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; display: grid; grid-template-columns: repeat(4, 66px); padding: 6px; border-radius: 32px; background: rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(3px) saturate(1.5); backdrop-filter: blur(3px) saturate(1.5); transition: transform 0.5s var(--settle), opacity 0.25s; }
+.nav.away { transform: translateY(150%); opacity: 0; }
+.nav .marker { position: absolute; left: 6px; top: 6px; width: 66px; height: 52px; transition: transform 0.55s var(--give), opacity 0.2s; }
+/* Where you are is a lens, not a block: tinted clear glass with a lit rim. It
+   stretches while it travels, like a drop. */
+.nav .marker i { position: absolute; inset: 0; border-radius: 26px; background: linear-gradient(rgb(28 79 208 / 0.1), rgb(28 79 208 / 0.2)); animation: drop 0.55s var(--settle); }
+.nav .marker i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; background: linear-gradient(118deg, #fff 8%, rgb(255 255 255 / 0.35) 38%, rgb(255 255 255 / 0.35) 62%, #fff 92%); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+@keyframes drop { 35% { transform: scale(1.22, 0.9); } }
+.nav.bend { backdrop-filter: url(#lens) saturate(1.35); }
+/* The rim: bright where light lands, top left and bottom right. */
+.nav::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.3px; background: linear-gradient(118deg, #fff 6%, rgb(255 255 255 / 0.25) 34%, rgb(255 255 255 / 0.25) 66%, #fff 94%); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+.nav button { position: relative; height: 52px; border-radius: 26px; display: grid; place-items: center; padding: 0; transition: color 0.25s, scale 0.35s var(--give); }
+.nav button[aria-current] { color: var(--blue); }

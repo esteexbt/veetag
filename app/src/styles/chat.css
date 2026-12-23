@@ -1,0 +1,28 @@
+.private { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 16px; font-size: 13px; line-height: 17px; }
+.private svg { flex: none; }
+/* The card grows with the chat until the page is full. After that the messages scroll
+   inside it, so the box to write in and what's under the card are always on screen. */
+.screen:has(.chat) { height: 100dvh; }
+.glass:has(.chat) { display: flex; flex-direction: column; min-height: 0; }
+.chat { display: grid; gap: 10px; margin: 0 -8px 12px; padding: 2px 8px 4px; min-height: 84px; overflow: hidden auto; overscroll-behavior: contain; }
+.chat ~ * { flex: none; }
+.chat[data-more] { mask-image: linear-gradient(transparent, #000 22px); }
+.chat.over-now { margin-bottom: 0; }
+/* The keyboard is up, so only the messages and the box stay. */
+@media (max-height: 470px) and (max-width: 899px) { .screen:has(.chat) :is(h1, .private, .soft.small), .owed > p { display: none; } .screen:has(.chat) .bar { margin-bottom: 12px; } }
+.said { justify-self: start; max-width: 86%; padding-left: 6px; }
+.said.first { margin: 0 0 18px 6px; }
+.said small { display: block; font-size: 12px; margin: 6px 6px 0; }
+.said.mine { justify-self: end; padding: 0 6px 0 0; }
+.said.mine small { text-align: right; }
+/* The bubble: one line makes a pill, and more lines keep the same corners. The tail
+   leaves the side at half a line's height, sweeps out, and tucks back under. */
+.bubble { position: relative; width: fit-content; min-width: 48px; padding: 10.5px 17px; border-radius: 24px / 21px; background: #d3e2fc; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; text-wrap: pretty; white-space: pre-line; }
+.bubble::after { content: ''; position: absolute; bottom: -3px; left: -8px; width: 24px; height: 24px; background: inherit; transform: scaleX(-1); clip-path: path('M16 1.2C16 10.1 18.56 19.5 22.9 22.9C18.7 21.97 11 20.45 6.8 17.05L4 17L2 6L15 1.2Z'); }
+.mine .bubble { margin-left: auto; background: var(--blue); color: #fff; }
+.mine .bubble::after { left: auto; right: -8px; transform: none; }
+.write { display: flex; gap: 8px; align-items: flex-end; }
+.write textarea { flex: 1; min-height: 54px; border-radius: 27px; background: #fff; padding: 16px 20px; font-size: 16px; line-height: 22px; max-height: 120px; resize: none; field-sizing: content; }
+.write .round { width: 54px; height: 54px; background: var(--navy); color: #fff; }
+.write .round:disabled { opacity: 0.45; }
+.eye { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: #0e1b3d; }

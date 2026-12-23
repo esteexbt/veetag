@@ -1,67 +1,83 @@
 // Carries a notification from one phone to another. It arrives already locked for the
 // phone it's going to, so this only signs for the postage. It keeps nothing.
-import { createECDH, createHash, createPrivateKey, sign } from 'node:crypto';
+import { createECDH, createHash, createPrivateKey, type KeyObject, sign } from 'node:crypto';
+import { addressOf, fromVeetag, hasSeed, limiter, NO_SEED, seed } from './_guard.ts';
 
-const seed = process.env.SPONSOR_SEED;
-/** The key push services know us by. It follows from the one secret this app already has. */
-function identity() {
+const SITE = 'https://myveetag.vercel.app';
+const HOUR = 60 * 60;
+
+/** The key push services know us by. `open` is the half they may see. */
+function identity(): { open: string; key: KeyObject } {
   const half = createECDH('prime256v1');
   half.setPrivateKey(createHash('sha256').update(`${seed}:ring`).digest());
   const open = half.getPublicKey();
   const part = (from: number) => open.subarray(from, from + 32).toString('base64url');
-  const key = createPrivateKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', d: half.getPrivateKey().toString('base64url'), x: part(1), y: part(33) } });
-  return { open: open.toString('base64url'), key };
+  const jwk = { kty: 'EC', crv: 'P-256', d: half.getPrivateKey().toString('base64url'), x: part(1), y: part(33) };
+  return { open: open.toString('base64url'), key: createPrivateKey({ format: 'jwk', key: jwk }) };
 }
 
 /** Only the push services browsers really use. Anything else could be a trick to make this server call it. */
-const services = /^(fcm\.googleapis\.com|[\w-]+\.push\.services\.mozilla\.com|[\w-]+\.push\.apple\.com|[\w.-]+\.notify\.windows\.com)$/;
+const services =
+  /^(fcm\.googleapis\.com|[\w-]+\.push\.services\.mozilla\.com|[\w-]+\.push\.apple\.com|[\w.-]+\.notify\.windows\.com)$/;
+const isService = ({ protocol, port, username, hostname }: URL) =>
+  protocol === 'https:' && !port && !username && services.test(hostname);
 
-const recent = new Map<string, number[]>();
-function tooMany(who: string, most: number): boolean {
-  const now = Date.now();
-  const times = (recent.get(who) ?? []).filter((at) => now - at < 60_000);
-  recent.set(who, [...times, now]);
-  if (recent.size > 5000) recent.clear();
-  return times.length >= most;
-}
-const reply = (status: number, body: object) => Response.json(body, { status });
+const senderIsBusy = limiter(60);
+const phoneIsBusy = limiter(20);
+
+const refuse = (status: number, error: string) => Response.json({ error }, { status });
 
 /** The half of our key a browser needs before it will hand out an address. */
-export const GET = () => (seed && seed.length >= 32 ? reply(200, { key: identity().open }) : reply(500, { error: 'SPONSOR_SEED is not set.' }));
+export const GET = () => (hasSeed ? Response.json({ key: identity().open }) : refuse(500, NO_SEED));
 
 export async function POST(request: Request): Promise<Response> {
-  if (!seed || seed.length < 32) return reply(500, { error: 'SPONSOR_SEED is not set.' });
-  const from = request.headers.get('origin');
-  const host = request.headers.get('host');
-  if (from && new URL(from).host !== host) return reply(403, { error: 'Only Veetag can use this.' });
-  let to: URL;
-  let body: Buffer;
+  if (!hasSeed) return refuse(500, NO_SEED);
+  if (!fromVeetag(request)) return refuse(403, 'Only Veetag can use this.');
+  const words = await request.text();
+  if (words.length > 8_000) return refuse(413, 'That is too big.');
+  const letter = readLetter(words);
+  if (!letter) return refuse(400, 'That is not a notification.');
+  if (senderIsBusy(addressOf(request)) || phoneIsBusy(letter.to.href)) return refuse(429, 'Too many. Wait a minute.');
   try {
-    const words = await request.text();
-    if (words.length > 8_000) return reply(413, { error: 'That is too big.' });
-    const sent = JSON.parse(words);
-    to = new URL(sent.to);
-    body = Buffer.from(sent.body, 'base64url');
-  } catch {
-    return reply(400, { error: 'That could not be read.' });
-  }
-  if (to.protocol !== 'https:' || to.port || to.username || !services.test(to.hostname) || body.length < 100 || body.length > 4096) return reply(400, { error: 'That is not a notification.' });
-  if (tooMany(request.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local', 60) || tooMany(to.href, 20)) return reply(429, { error: 'Too many. Wait a minute.' });
-  const { open, key } = identity();
-  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const words = `${part({ typ: 'JWT', alg: 'ES256' })}.${part({ aud: to.origin, exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60, sub: 'https://myveetag.vercel.app' })}`;
-  const proof = sign('sha256', Buffer.from(words), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
-  try {
-    const answer = await fetch(to, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: { authorization: `vapid t=${words}.${proof}, k=${open}`, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(3 * 24 * 60 * 60), urgency: 'high' },
-      body: new Uint8Array(body),
-    });
-    if (!answer.ok && answer.status !== 404 && answer.status !== 410) console.error(to.hostname, answer.status, (await answer.text()).slice(0, 300));
-    return reply(200, { rang: answer.ok });
+    const answer = await post(letter);
+    const isGone = answer.status === 404 || answer.status === 410; // They turned notifications off.
+    if (!answer.ok && !isGone) console.error(letter.to.hostname, answer.status, (await answer.text()).slice(0, 300));
+    return Response.json({ rang: answer.ok });
   } catch (error) {
     console.error(error);
-    return reply(503, { error: 'That service is not answering.' });
+    return refuse(503, 'That service is not answering.');
   }
+}
+
+type Letter = { to: URL; body: Buffer };
+function readLetter(words: string): Letter | undefined {
+  try {
+    const sent = JSON.parse(words) as { to: string; body: string };
+    const to = new URL(sent.to);
+    const body = Buffer.from(sent.body, 'base64url');
+    return isService(to) && body.length >= 100 && body.length <= 4096 ? { to, body } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Signed the way push services ask for (VAPID, RFC 8292). */
+function post({ to, body }: Letter): Promise<Response> {
+  const { open, key } = identity();
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const until = Math.floor(Date.now() / 1000) + 12 * HOUR;
+  const words = `${part({ typ: 'JWT', alg: 'ES256' })}.${part({ aud: to.origin, exp: until, sub: SITE })}`;
+  const proof = sign('sha256', Buffer.from(words), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  return fetch(to, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: {
+      authorization: `vapid t=${words}.${proof}, k=${open}`,
+      'content-encoding': 'aes128gcm',
+      'content-type': 'application/octet-stream',
+      ttl: String(3 * 24 * HOUR), // How long to keep trying while the phone is off.
+      urgency: 'high',
+    },
+    body: new Uint8Array(body),
+  });
 }

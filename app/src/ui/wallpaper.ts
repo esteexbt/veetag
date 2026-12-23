@@ -1,6 +1,8 @@
 // Lock screen wallpapers: folds of coloured liquid with light on them, and the
 // person's code set in glass. Drawn by the graphics chip at the phone's own size.
-import qrcode from 'qrcode-generator';
+import { codeOf } from '../qr.ts';
+import { type Painter, startShader } from './shader.ts';
+import { folds } from './wallpaper.glsl.ts';
 
 type Colours = [dark: string, main: string, light: string, glow: string];
 export const looks: { name: string; colours: Colours }[] = [
@@ -12,63 +14,6 @@ export const looks: { name: string; colours: Colours }[] = [
   { name: 'Night', colours: ['#050609', '#232733', '#7d879b', '#f1f4fa'] },
 ];
 
-const fragment = `
-precision highp float;
-uniform vec2 size; uniform float seed; uniform vec3 c0, c1, c2, c3; uniform vec4 box; uniform float round_, unit;
-float fold(vec2 p) {
-  p *= 1.15;
-  for (int i = 1; i < 5; i++) {
-    float k = float(i);
-    p += .62 / k * sin(k * 1.35 * p.yx + vec2(seed * 1.7 + k, seed * 1.1 - k * 1.3));
-  }
-  return sin(p.x * 1.1 + p.y * 1.6) * .5 + .5;
-}
-vec3 liquid(vec2 px) {
-  vec2 p = px / min(size.x, size.y); float e = .006;
-  float h = fold(p), x = fold(p + vec2(e, 0.)) - h, y = fold(p + vec2(0., e)) - h;
-  vec3 n = normalize(vec3(-x, -y, e * .62));
-  vec3 sun = normalize(vec3(-.5, -.75, .62));
-  float lit = clamp(dot(n, sun), 0., 1.);
-  float shine = pow(clamp(dot(reflect(-sun, n), vec3(0., 0., 1.)), 0., 1.), 22.);
-  float edge = pow(1. - n.z, 2.);
-  vec3 c = mix(c0, c1, smoothstep(.0, .5, h));
-  c = mix(c, c2, smoothstep(.52, 1., h) * .9);
-  c *= .60 + .62 * lit;
-  // The warm light is added on top, the way light is. Mixed in, it would turn to mud.
-  float warm = smoothstep(.55, 1., fold(p * .72 + 3.1)) * smoothstep(.12, .7, h);
-  c = mix(c, c1 * .35 + c3 * .85, warm * warm * .92);
-  c += c2 * edge * .22 + vec3(1.) * shine * .22;
-  // A touch more colour than the sum gives.
-  c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.14);
-  return c;
-}
-float side(vec2 p) { vec2 h = box.zw * .5, q = abs(p - box.xy - h) - h + round_; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - round_; }
-float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-void main() {
-  vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y);
-  vec3 c = liquid(p);
-  // A calm, darker sky behind the clock.
-  c *= mix(.62, 1., smoothstep(.16, .44, p.y / size.y));
-  float d = side(p), u = unit;
-  if (d < 1.) {
-    vec2 e = vec2(1., 0.);
-    vec2 n = vec2(side(p + e.xy) - side(p - e.xy), side(p + e.yx) - side(p - e.yx));
-    n /= max(length(n), 1e-3);
-    float lens = pow(clamp(1. + d / (64. * u), 0., 1.), 2.);
-    vec2 pull = -n * lens * 190. * u;
-    vec3 g = vec3(liquid(p + pull * .94).r, liquid(p + pull).g, liquid(p + pull * 1.06).b);
-    // Pale enough for a camera to read the code, clear enough for the colour to run through.
-    float grey = dot(g, vec3(.3, .59, .11));
-    vec3 pale = mix(mix(c2, c3, .35), vec3(1.), .52);
-    g = mix(pale + (g - grey) * .55, pale, .30) * (.90 + .16 * smoothstep(.1, .8, grey));
-    g = mix(g, liquid(p + pull), lens * .62);
-    float lightSide = pow(abs(dot(n, normalize(vec2(-.55, -.83)))), 2.);
-    g += smoothstep(-4.5 * u, -1.5 * u, d) * (.22 + .78 * lightSide) + lens * lens * .14 * lightSide;
-    c = mix(c, min(g, 1.), smoothstep(.7, -.7, d));
-  }
-  gl_FragColor = vec4(c + (grain(p) - .5) / 90., 1.); // The grain keeps smooth colour from banding.
-}`;
-
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 export type Mix = { colours: number[][]; seed: number };
 export const mixFor = (look: number, seed: number): Mix => ({ colours: looks[look].colours.map(rgb), seed });
@@ -77,146 +22,162 @@ export const between = (a: Mix, b: Mix, t: number): Mix => ({
   colours: a.colours.map((colour, i) => colour.map((v, j) => v + (b.colours[i][j] - v) * t)),
 });
 
-let paint: { gl: WebGLRenderingContext; at: (name: string) => WebGLUniformLocation | null } | undefined;
+let painter: Painter | undefined;
 function start() {
-  if (paint && !paint.gl.isContextLost()) return paint;
-  const gl = document.createElement('canvas').getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true });
-  if (!gl) return undefined;
-  const program = gl.createProgram()!;
-  for (const [type, source] of [[gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], [gl.FRAGMENT_SHADER, fragment]] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(shader)); return undefined; }
-    gl.attachShader(program, shader);
-  }
-  gl.bindAttribLocation(program, 0, 'a');
-  gl.linkProgram(program);
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  return (paint = { gl, at: (name) => gl.getUniformLocation(program, name) });
+  if (!painter || painter.gl.isContextLost()) painter = startShader(folds, false);
+  return painter;
 }
 
 export type Device = 'phone' | 'laptop';
+/** Their own picture: the whole photo, and the square with the tag hidden in it. */
+export type Own = { whole: HTMLImageElement; square: HTMLImageElement };
+type Design = { mix: Mix; link: string; words: string; device: Device; own?: Own };
+type Card = { x: number; y: number; w: number; h: number };
+
+const INK = '#14223d';
+const colour = (parts: number[], strength = 255) => `rgb(${parts.map((part) => part * strength).join()})`;
+
+/**
+ * Where the card with the code goes. Phones: under the clock, over the buttons. Laptops:
+ * to the right, clear of the clock, the password box and the corner icons. `u` is one
+ * unit of the design, which was drawn 1080 wide for phones and 1500 tall for laptops.
+ */
+function place({ width, height }: HTMLCanvasElement, w: number, h: number, u: number, device: Device): Card {
+  if (device === 'laptop') return { x: width * 0.8 - w / 2, y: height * 0.5 - h / 2, w, h };
+  return { x: (width - w) / 2, y: Math.min(height * 0.655 - h / 2, height - h - 330 * u), w, h };
+}
+
+function fillRound(ctx: CanvasRenderingContext2D, { x, y, w, h }: Card, radius: number) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.fill();
+}
+
+type Line = { text: string; size: number; weight: number; most: number; x: number; y: number };
+/** One centred line, made smaller until it fits. */
+function write(ctx: CanvasRenderingContext2D, { text, size, weight, most, x, y }: Line) {
+  ctx.textAlign = 'center';
+  for (let type = size; ; type *= 0.95) {
+    ctx.font = `${weight} ${type}px "Geist Variable", sans-serif`;
+    if (ctx.measureText(text).width <= most) break;
+  }
+  ctx.fillText(text, x, y);
+}
 
 /** The code's squares, joined where they touch and rounded where they don't. */
 function drawCode(ctx: CanvasRenderingContext2D, link: string, left: number, top: number, size: number) {
-  const qr = qrcode(0, 'M');
-  qr.addData(link);
-  qr.make();
-  const n = qr.getModuleCount();
+  const { size: n, isDark } = codeOf(link);
   const dot = size / n;
-  const eye = (row: number, col: number) => (row < 7 && col < 7) || (row < 7 && col >= n - 7) || (row >= n - 7 && col < 7);
-  const dark = (row: number, col: number) => row >= 0 && col >= 0 && row < n && col < n && !eye(row, col) && qr.isDark(row, col);
+  const inEye = (row: number, col: number) =>
+    (row < 7 && col < 7) || (row < 7 && col >= n - 7) || (row >= n - 7 && col < 7);
+  const dark = (row: number, col: number) => !inEye(row, col) && isDark(row, col);
+  const r = dot * 0.46;
+  const lap = 0.6; // Squares that touch overlap a little, so no line shows between them.
   ctx.beginPath();
   for (let row = 0; row < n; row++)
     for (let col = 0; col < n; col++) {
       if (!dark(row, col)) continue;
       const [up, right, down, back] = [dark(row - 1, col), dark(row, col + 1), dark(row + 1, col), dark(row, col - 1)];
-      const r = dot * 0.46;
-      ctx.roundRect(left + col * dot, top + row * dot, dot + (right ? 0.6 : 0), dot + (down ? 0.6 : 0), [
-        up || back ? 0 : r, up || right ? 0 : r, down || right ? 0 : r, down || back ? 0 : r,
-      ]);
+      const [w, h] = [dot + (right ? lap : 0), dot + (down ? lap : 0)];
+      const corners = [up || back, up || right, down || right, down || back].map((joined) => (joined ? 0 : r));
+      ctx.roundRect(left + col * dot, top + row * dot, w, h, corners);
     }
   ctx.fill();
-  for (const [row, col] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
-    const [x, y] = [left + col * dot, top + row * dot];
-    ctx.beginPath();
-    ctx.roundRect(x, y, dot * 7, dot * 7, dot * 1.5);
-    ctx.roundRect(x + dot, y + dot, dot * 5, dot * 5, dot * 0.8);
-    ctx.fill('evenodd');
-    ctx.beginPath();
-    ctx.roundRect(x + dot * 2, y + dot * 2, dot * 3, dot * 3, dot * 0.7);
-    ctx.fill();
-  }
+  for (const [row, col] of [
+    [0, 0],
+    [0, n - 7],
+    [n - 7, 0],
+  ])
+    drawEye(ctx, left + col * dot, top + row * dot, dot);
 }
 
-/** Their own picture: the photo fills the screen, and the one with the tag hidden in it sits on a white card. */
-export type Own = { whole: HTMLImageElement; square: HTMLImageElement };
-function drawOwn(ctx: CanvasRenderingContext2D, { whole, square }: Own, words: string, wide: boolean) {
-  const { width: w, height: h } = ctx.canvas;
-  const u = wide ? h / 1500 : w / 1080;
-  const fill = Math.max(w / whole.naturalWidth, h / whole.naturalHeight);
-  const [pw, ph] = [whole.naturalWidth * fill, whole.naturalHeight * fill];
+/** One of the three big squares a camera looks for. */
+function drawEye(ctx: CanvasRenderingContext2D, x: number, y: number, dot: number) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, dot * 7, dot * 7, dot * 1.5);
+  ctx.roundRect(x + dot, y + dot, dot * 5, dot * 5, dot * 0.8);
+  ctx.fill('evenodd');
+  fillRound(ctx, { x: x + dot * 2, y: y + dot * 2, w: dot * 3, h: dot * 3 }, dot * 0.7);
+}
+
+/** The photo fills the screen, and the square with the tag in it sits on a white card. */
+function drawOwn(ctx: CanvasRenderingContext2D, { whole, square }: Own, words: string, device: Device, u: number) {
+  const { width, height } = ctx.canvas;
+  const fill = Math.max(width / whole.naturalWidth, height / whole.naturalHeight);
+  const [w, h] = [whole.naturalWidth * fill, whole.naturalHeight * fill];
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(whole, (w - pw) / 2, (h - ph) * 0.3, pw, ph);
-  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.42); // So the clock can be read over any photo.
+  ctx.drawImage(whole, (width - w) / 2, (height - h) * 0.3, w, h);
+  const sky = ctx.createLinearGradient(0, 0, 0, height * 0.42); // So the clock can be read over any photo.
   sky.addColorStop(0, 'rgb(8 14 34 / 0.5)');
   sky.addColorStop(1, 'rgb(8 14 34 / 0)');
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
-  const [side, rim, bend] = [492 * u, 34 * u, 60 * u];
-  const card = { w: side + 2 * rim, h: side + rim + (words ? 150 : 104) * u };
-  const x = wide ? w * 0.8 - card.w / 2 : (w - card.w) / 2;
-  const y = wide ? h * 0.5 - card.h / 2 : Math.min(h * 0.655 - card.h / 2, h - card.h - 330 * u);
+  ctx.fillRect(0, 0, width, height);
+
+  const [side, rim, round] = [492 * u, 34 * u, 60 * u];
+  const card = place(ctx.canvas, side + 2 * rim, side + rim + (words ? 150 : 104) * u, u, device);
   ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.roundRect(x, y, card.w, card.h, bend);
-  ctx.fill();
+  fillRound(ctx, card, round);
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(x + rim, y + rim, side, side, bend - rim); // Inside a round corner, take off the gap between them.
+  ctx.roundRect(card.x + rim, card.y + rim, side, side, round - rim); // Inside a round corner, take off the gap between them.
   ctx.clip();
-  ctx.drawImage(square, x + rim, y + rim, side, side);
+  ctx.drawImage(square, card.x + rim, card.y + rim, side, side);
   ctx.restore();
-  ctx.fillStyle = '#14223d';
-  ctx.textAlign = 'center';
-  const write = (text: string, size: number, weight: number, up: number) => {
-    let type = size * u;
-    do ctx.font = `${weight} ${type}px "Geist Variable", sans-serif`; while (ctx.measureText(text).width > side && (type *= 0.95));
-    ctx.fillText(text, x + card.w / 2, y + card.h - up * u);
-  };
-  if (words) write(words, 42, 500, 86);
-  write(`at ${location.host}`, 32, 400, 40); // A phone's own camera can't read a picture.
+
+  ctx.fillStyle = INK;
+  const line = { most: side, x: card.x + card.w / 2 };
+  if (words) write(ctx, { ...line, text: words, size: 42 * u, weight: 500, y: card.y + card.h - 86 * u });
+  // A phone's own camera can't read a picture, so it has to say where to go.
+  write(ctx, { ...line, text: `at ${location.host}`, size: 32 * u, weight: 400, y: card.y + card.h - 40 * u });
+}
+
+/** The liquid, with a pane of glass where the card goes. Plain colour if this device can't draw it. */
+function drawFolds(ctx: CanvasRenderingContext2D, { colours, seed }: Mix, card: Card, u: number) {
+  const { width, height } = ctx.canvas;
+  const round = 84 * u;
+  const tools = start();
+  if (!tools) {
+    ctx.fillStyle = colour(colours[1]);
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#eef3ff';
+    fillRound(ctx, card, round);
+    return;
+  }
+  const { gl, at } = tools;
+  if (gl.canvas.width !== width || gl.canvas.height !== height) Object.assign(gl.canvas, { width, height });
+  gl.viewport(0, 0, width, height);
+  gl.uniform2f(at('size'), width, height);
+  gl.uniform1f(at('unit'), u);
+  gl.uniform1f(at('seed'), seed);
+  colours.forEach((parts, i) => {
+    gl.uniform3fv(at(`c${i}`), parts);
+  });
+  gl.uniform4f(at('box'), card.x, card.y, card.w, card.h);
+  gl.uniform1f(at('round_'), round);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  ctx.drawImage(gl.canvas, 0, 0);
 }
 
 /** Draws the whole wallpaper on a canvas of any size. */
-export function drawWallpaper(canvas: HTMLCanvasElement, mix: Mix, link: string, words: string, device: Device, own?: Own) {
-  const { width: w, height: h } = canvas;
+export function drawWallpaper(canvas: HTMLCanvasElement, { mix, link, words, device, own }: Design) {
   const ctx = canvas.getContext('2d', { alpha: false })!;
-  const wide = device === 'laptop';
-  if (own) return drawOwn(ctx, own, words, wide);
-  const u = wide ? h / 1500 : w / 1080;
-  const card = { w: 500 * u, h: (words ? 580 : 500) * u };
-  // Phones: under the clock, over the buttons. Laptops: to the right, clear of the
-  // clock, the password box and the corner icons.
-  const x = wide ? w * 0.8 - card.w / 2 : (w - card.w) / 2;
-  const y = wide ? h * 0.5 - card.h / 2 : Math.min(h * 0.655 - card.h / 2, h - card.h - 330 * u);
-  const tools = start();
-  if (tools) {
-    const { gl, at } = tools;
-    const surface = gl.canvas as HTMLCanvasElement;
-    if (surface.width !== w || surface.height !== h) { surface.width = w; surface.height = h; }
-    gl.viewport(0, 0, w, h);
-    gl.uniform2f(at('size'), w, h);
-    gl.uniform1f(at('unit'), u);
-    gl.uniform1f(at('seed'), mix.seed);
-    mix.colours.forEach((colour, i) => gl.uniform3fv(at(`c${i}`), colour));
-    gl.uniform4f(at('box'), x, y, card.w, card.h);
-    gl.uniform1f(at('round_'), 84 * u);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    ctx.drawImage(surface, 0, 0);
-  } else {
-    ctx.fillStyle = `rgb(${mix.colours[1].map((v) => v * 255).join()})`;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#eef3ff';
-    ctx.beginPath();
-    ctx.roundRect(x, y, card.w, card.h, 84 * u);
-    ctx.fill();
-  }
-  // The wallpaper's own darkest colour, so the code belongs to it.
-  ctx.fillStyle = `rgb(${mix.colours[0].map((v) => v * 190).join()})`;
+  const u = device === 'laptop' ? canvas.height / 1500 : canvas.width / 1080;
+  if (own) return drawOwn(ctx, own, words, device, u);
+  const card = place(canvas, 500 * u, (words ? 580 : 500) * u, u, device);
+  drawFolds(ctx, mix, card, u);
+  ctx.fillStyle = colour(mix.colours[0], 190); // The wallpaper's own darkest colour, so the code belongs to it.
   const code = 376 * u;
-  drawCode(ctx, link, x + (card.w - code) / 2, y + 62 * u, code);
-  if (words) {
-    let type = 40 * u;
-    ctx.textAlign = 'center';
-    do ctx.font = `500 ${type}px "Geist Variable", sans-serif`; while (ctx.measureText(words).width > card.w - 90 * u && (type *= 0.95));
-    ctx.fillText(words, x + card.w / 2, y + card.h - 62 * u);
-  }
+  drawCode(ctx, link, card.x + (card.w - code) / 2, card.y + 62 * u, code);
+  const middle = card.x + card.w / 2;
+  if (words)
+    write(ctx, {
+      text: words,
+      size: 40 * u,
+      weight: 500,
+      most: card.w - 90 * u,
+      x: middle,
+      y: card.y + card.h - 62 * u,
+    });
 }
 
 /** How big the picture should be. This screen's own size, when it is the right kind of screen. */
@@ -229,13 +190,13 @@ function sizeFor(device: Device): [number, number] {
 }
 
 /** Makes the picture and saves it. */
-export async function saveWallpaper(mix: Mix, link: string, words: string, device: Device, own?: Own): Promise<'shared' | 'saved'> {
-  const [width, height] = sizeFor(device);
+export async function saveWallpaper(design: Design): Promise<'shared' | 'saved'> {
+  const [width, height] = sizeFor(design.device);
   const canvas = Object.assign(document.createElement('canvas'), { width, height });
   await document.fonts.load('500 44px "Geist Variable"');
-  drawWallpaper(canvas, mix, link, words, device, own);
+  drawWallpaper(canvas, design);
   const blob = await new Promise<Blob>((done) => canvas.toBlob((made) => done(made!), 'image/png'));
-  const file = new File([blob], `veetag-${device}-wallpaper.png`, { type: 'image/png' });
+  const file = new File([blob], `veetag-${design.device}-wallpaper.png`, { type: 'image/png' });
   // An iPhone only puts a picture in Photos from its share sheet. Others save it straight away.
   if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file] });

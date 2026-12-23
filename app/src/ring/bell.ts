@@ -1,27 +1,32 @@
 // Notifications for this phone: whether they're on, and telling Veetag where to ring.
-import { useEffect, useReducer } from 'preact/hooks';
-import { chain, type List, loadTags, peek, Told, yours } from '../state';
-import type { Device } from './lock';
+import type { Where } from '../chain/index.ts';
+import { Told } from '../errors.ts';
+import { onKept, peek } from '../kept.ts';
+import { chain, type List, loadTags } from '../things.ts';
+import { watched } from '../watched.ts';
+import { yours } from '../words.ts';
+import type { Device } from './lock.ts';
 
 /** `install` is an iPhone, where a site can only ring once it's on the Home Screen. */
 export type Bell = 'on' | 'off' | 'blocked' | 'install' | 'no';
+
 const HUNG = 'veetag.bell'; // The address this phone has given out.
 const WHEN = 'veetag.bell.when';
-const hung = ({ url }: Device) => { localStorage.setItem(HUNG, url); localStorage.setItem(WHEN, String(Date.now())); };
 const ASKED = 'veetag.bell.asked';
-const able = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const NAMES = 'veetag.names'; // public/sw.js reads this.
+const WEEK = 7 * 24 * 60 * 60_000;
 
-export function bell(): Bell {
+const able = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const { changed, useChanges } = watched();
+
+function state(): Bell {
   if (!able) return /iPhone|iPad/.test(navigator.userAgent) ? 'install' : 'no';
   if (Notification.permission === 'denied') return 'blocked';
   return Notification.permission === 'granted' && localStorage.getItem(HUNG) ? 'on' : 'off';
 }
-const watching = new Set<() => void>();
-const changed = () => watching.forEach((look) => look());
 export function useBell(): Bell {
-  const [, again] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => { const look = () => again(0); watching.add(look); return () => { watching.delete(look); }; }, []);
-  return bell();
+  useChanges();
+  return state();
 }
 
 /** This phone's address, making one if it has none. */
@@ -36,63 +41,78 @@ async function address(): Promise<Device> {
   const { endpoint, keys } = made.toJSON();
   return { url: endpoint!, key: keys!.p256dh, auth: keys!.auth };
 }
+function remember({ url }: Device) {
+  localStorage.setItem(HUNG, url);
+  localStorage.setItem(WHEN, String(Date.now()));
+}
+const myTags = async (me: string) => (peek<List>('tags') ?? (await loadTags(me))).tags;
 
 /** What to call each thing in a notification. It stays on this phone. */
-export async function nameThings({ tags }: List) {
-  if (!able || bell() !== 'on') return;
+async function nameThings(tags: List['tags']) {
+  if (state() !== 'on') return;
   const names = Object.fromEntries(tags.map(({ id, name }) => [id, { name, yours: yours(name) }]));
-  await (await caches.open('veetag.names')).put('/names', new Response(JSON.stringify(names)));
+  await (await caches.open(NAMES)).put('/names', new Response(JSON.stringify(names)));
 }
+onKept((name, value) => {
+  if (name === 'tags' && value) nameThings((value as List).tags).catch(console.error);
+});
 
 /** Called from a tap: the browser asks the person itself. */
 export async function turnOn(me: string) {
-  if ((await Notification.requestPermission()) !== 'granted') { changed(); throw new Told('Notifications are off for Veetag. You can allow them in your browser settings.'); }
-  let device: Device;
-  try {
-    device = await address();
-  } catch (error) {
+  if ((await Notification.requestPermission()) !== 'granted') {
+    changed();
+    throw new Told('Notifications are off for Veetag. You can allow them in your browser settings.');
+  }
+  const device = await address().catch((error) => {
     console.error(error);
     throw new Told("This browser wouldn't turn notifications on. Try Chrome.");
-  }
-  hung(device);
+  });
+  remember(device);
   changed();
-  const tags = peek<List>('tags') ?? (await loadTags(me));
+  const tags = await myTags(me);
   await nameThings(tags);
-  await (await chain()).hangAll(me, tags.tags, device);
+  await (await chain()).hangAll(me, tags, { device });
 }
 
+/** `me` takes the address off everything too. Without it, only this phone stops listening. */
 export async function turnOff(me?: string) {
   const url = localStorage.getItem(HUNG);
   localStorage.removeItem(HUNG);
   changed();
   if (!able) return;
-  await caches.delete('veetag.names');
-  await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe();
-  if (me && url) await (await chain()).hangAll(me, (peek<List>('tags') ?? (await loadTags(me))).tags, undefined, url);
+  await caches.delete(NAMES);
+  const worker = await navigator.serviceWorker.getRegistration();
+  await (await worker?.pushManager.getSubscription())?.unsubscribe();
+  if (me && url) await (await chain()).hangAll(me, await myTags(me), { gone: url });
 }
 
 /** Browsers change a phone's address now and then, and a bell only lasts 60 days. Hang it again in good time. */
 export async function keepBell(me: string) {
-  if (bell() !== 'on') return;
+  if (state() !== 'on') return;
   const device = await address();
   const old = localStorage.getItem(HUNG)!;
-  const due = Date.now() - Number(localStorage.getItem(WHEN)) > 7 * 24 * 60 * 60_000;
-  if (device.url === old && !due) return;
-  hung(device);
-  await (await chain()).hangAll(me, (await loadTags(me)).tags, device, device.url === old ? undefined : old, due);
+  const moved = device.url !== old;
+  const again = Date.now() - Number(localStorage.getItem(WHEN)) > WEEK;
+  if (!moved && !again) return;
+  remember(device);
+  await (await chain()).hangAll(me, await myTags(me), { device, gone: moved ? old : undefined, again });
 }
 
 /** Hang this phone's bell on something new, if notifications are on. */
-export async function hangHere(where: { secret: string } | { id: string; claim: number }) {
-  if (bell() === 'on') await (await chain()).hang(where, await address());
+export async function hangHere(where: Where) {
+  if (state() === 'on') await (await chain()).hang(where, { device: await address() });
 }
 
-/** Ask once, right when it matters. */
-let offering = '';
-export const offered = () => offering;
-export function offerBell(words: string) {
-  if (bell() !== 'off' || localStorage.getItem(ASKED)) return;
-  localStorage.setItem(ASKED, '1');
-  setTimeout(() => { offering = words; changed(); }, 900); // Once the page has settled.
+// One question, asked once, right when it matters.
+let offer = '';
+export const offered = () => offer;
+function setOffer(words: string) {
+  offer = words;
+  changed();
 }
-export function endOffer() { offering = ''; changed(); }
+export const endOffer = () => setOffer('');
+export function offerBell(words: string) {
+  if (state() !== 'off' || localStorage.getItem(ASKED)) return;
+  localStorage.setItem(ASKED, '1');
+  setTimeout(() => setOffer(words), 900); // Once the page has settled.
+}

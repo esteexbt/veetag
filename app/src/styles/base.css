@@ -1,0 +1,79 @@
+/* Flat colour and clear glass. The glass itself is drawn in ui/liquid.ts, once
+   per layout. Only transform and opacity ever animate. */
+:root {
+  --ink: #14223d;
+  --soft: #43526e;
+  --navy: #14275c;
+  --blue: #1c4fd0;
+  --orange: #ff6b1f;
+  --glass: rgb(255 255 255 / 0.46);
+  --glass-strong: rgb(255 255 255 / 0.66);
+  --edge: rgb(255 255 255 / 0.78);
+  --good: #155f40;
+  --danger: #b3261e;
+  /* Springs: one settles, one gives a little. */
+  --settle: linear(0, 0.0321, 0.1075, 0.2033, 0.3051, 0.4044, 0.4964, 0.5788, 0.6509, 0.7128, 0.7652, 0.8091, 0.8455, 0.8755, 0.9, 0.9199, 0.9361, 0.9491, 0.9596, 0.968, 0.9747, 0.98, 0.9842, 0.9876, 0.9903, 0.9924, 0.994, 0.9953, 1);
+  --give: linear(0, 0.0434, 0.1465, 0.2774, 0.4147, 0.545, 0.6604, 0.7577, 0.8361, 0.8968, 0.9419, 0.9739, 0.9954, 1.0088, 1.0162, 1.0194, 1.0198, 1.0185, 1.0162, 1.0135, 1.0108, 1.0082, 1.0061, 1.0043, 1.0028, 1.0017, 1.0009, 1.0004, 1);
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+#root { position: relative; min-height: 100dvh; overflow-x: clip; }
+body { background: #dfe8f3; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+
+.screen { position: relative; isolation: isolate; min-height: 100dvh; padding: 16px max(20px, (100% - 440px) / 2) 28px; display: flex; flex-direction: column; }
+.backdrop { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#0e2566, #2154db 210px, #eef4fd 320px); }
+.backdrop canvas { display: block; width: 100%; }
+.screen > canvas { position: absolute; z-index: -1; inset: 0; width: 100%; }
+.screen.deep { color: #fff; background: linear-gradient(#0e2566, #2154db); }
+.side, .flow { display: contents; }
+.flow > canvas { display: none; }
+.screen h1 { color: #fff; }
+.screen > h1 { margin: 30px 0 20px; }
+.screen .below { color: var(--ink); }
+
+.bar { display: flex; align-items: center; gap: 10px; height: 44px; }
+.word { display: flex; align-items: center; gap: 7px; color: #fff; font-size: 21px; font-weight: 500; letter-spacing: -0.03em; margin-right: auto; }
+.round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgb(255 255 255 / 0.55); }
+.word svg { color: var(--orange); }
+.round[data-glass] { background: none; color: #fff; }
+
+/* One logo and one corner button for every page. */
+.top { position: absolute; z-index: 3; inset: 0 0 auto; padding: 16px max(20px, (100% - 440px) / 2) 0; display: flex; align-items: center; height: 60px; pointer-events: none; transition: opacity 0.25s; }
+.top .away, .top.away { opacity: 0; transition-duration: 0.12s; }
+.corner { position: relative; flex: none; width: 48px; height: 48px; padding: 2px; margin: -2px; transition: opacity 0.25s; }
+.corner canvas { position: absolute; left: 0; top: 0; width: 100%; }
+.corner .round { position: relative; pointer-events: auto; }
+.corner svg { grid-area: 1 / 1; transition: opacity 0.2s, transform 0.4s var(--give); }
+.corner .round > :last-child, .corner .open > :first-child { opacity: 0; transform: rotate(-45deg) scale(0.6); }
+.corner .open > :last-child { opacity: 1; transform: none; }
+.corner .round:not(.open) > :first-child { transform: none; }
+
+h1 { font-weight: 400; font-size: 31px; line-height: 1.14; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-weight: 500; font-size: 17px; letter-spacing: -0.015em; }
+p { line-height: 1.45; }
+.soft { color: var(--soft); }
+.note { font-size: 15px; }
+.gap { margin-bottom: 16px; }
+.block { display: block; }
+.money { font-weight: 300; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; line-height: 1; }
+
+/* The same number at the size each page gives it. Negative margins line up the $ with the words. */
+.money.giant { font-size: 76px; margin: 10px 0 18px -3px; }
+.money.giant.alone { margin-bottom: 4px; }
+.money.large { font-size: 64px; margin: 10px 0 16px -2px; }
+.money.large:first-child { margin: 0 0 12px -2px; }
+.owed > .money { font-size: 52px; margin: 0 0 8px -2px; }
+.owed > .note { margin-bottom: 16px; }
+.reward { display: flex; align-items: baseline; margin-bottom: 16px; }
+.reward .money { flex: 1; font-size: 42px; }
+.reward small { font-size: 14px; }
+.head + .reward { margin-top: 8px; }
+.paid { margin: auto 0; }
+.paid .money { font-size: 40px; margin: 14px 0 30px; }
+.word-paid { font-size: 92px; font-weight: 300; letter-spacing: -0.06em; line-height: 1; margin-left: -5px; }
+.choices { display: grid; gap: 10px; }

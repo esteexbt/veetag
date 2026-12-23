@@ -5,11 +5,10 @@
 // replaces only the doorbell, which turns everyone's notifications off until they open the app.
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
-import { Asset, Operation, TransactionBuilder, contract } from '@stellar/stellar-sdk';
+import { Asset, contract, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
 import { as, network, newPerson, run, send, server, txLink } from './stellar.js';
 
-const built = (name) =>
-  readFile(new URL(`../target/wasm32v1-none/release/${name}.wasm`, import.meta.url));
+const built = (name) => readFile(new URL(`../target/wasm32v1-none/release/${name}.wasm`, import.meta.url));
 
 /** Send one contract operation, with its network cost worked out first. */
 async function invoke(key, operation) {

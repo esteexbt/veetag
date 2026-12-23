@@ -1,15 +1,28 @@
-import { Backpack, Headphones, IdCard, KeyRound, Laptop, Luggage, Package, Smartphone, Umbrella, Wallet } from 'lucide-preact';
+import {
+  Backpack,
+  Headphones,
+  IdCard,
+  KeyRound,
+  Laptop,
+  Luggage,
+  Package,
+  Smartphone,
+  Umbrella,
+  Wallet,
+} from 'lucide-preact';
+import { thin } from './icons.ts';
 
 export const kinds = [
-  { kind: 'bag', name: 'Bag', Icon: Backpack },
-  { kind: 'keys', name: 'Keys', Icon: KeyRound },
-  { kind: 'phone', name: 'Phone', Icon: Smartphone },
-  { kind: 'laptop', name: 'Laptop', Icon: Laptop },
-  { kind: 'wallet', name: 'Wallet', Icon: Wallet },
-  { kind: 'headphones', name: 'Headset', Icon: Headphones },
-  { kind: 'id', name: 'ID card', Icon: IdCard },
-  { kind: 'other', name: 'Other', Icon: Package },
+  { kind: 'bag', name: 'Bag', example: 'bag', Icon: Backpack },
+  { kind: 'keys', name: 'Keys', example: 'keys', Icon: KeyRound },
+  { kind: 'phone', name: 'Phone', example: 'phone', Icon: Smartphone },
+  { kind: 'laptop', name: 'Laptop', example: 'laptop', Icon: Laptop },
+  { kind: 'wallet', name: 'Wallet', example: 'wallet', Icon: Wallet },
+  { kind: 'headphones', name: 'Headset', example: 'headset', Icon: Headphones },
+  { kind: 'id', name: 'ID card', example: 'ID card', Icon: IdCard },
+  { kind: 'other', name: 'Other', example: 'thing', Icon: Package },
 ];
+export type Kind = (typeof kinds)[number];
 /** No longer offered, but some tags already have them. */
 const older = [
   { kind: 'luggage', name: 'Luggage', Icon: Luggage },
@@ -17,6 +30,6 @@ const older = [
 ];
 
 export function KindIcon({ kind }: { kind: string }) {
-  const { Icon } = [...kinds, ...older].find((k) => k.kind === kind) ?? kinds[kinds.length - 1];
-  return <Icon size={20} strokeWidth={1.6} />;
+  const { Icon } = [...kinds, ...older].find((k) => k.kind === kind) ?? kinds.at(-1)!;
+  return <Icon {...thin} />;
 }

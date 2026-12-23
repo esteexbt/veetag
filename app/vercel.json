@@ -18,7 +18,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/(scan|privacy|terms)",
+      "source": "/(scan|stickers|privacy|terms)",
       "destination": "/index.html"
     }
   ],

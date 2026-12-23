@@ -18,7 +18,13 @@ export async function keyFrom(secret: Uint8Array, use: string): Promise<CryptoKe
 /** 32 bytes that follow from a secret, for making another key. */
 export async function bytesFrom(secret: Uint8Array, use: string): Promise<Uint8Array> {
   const base = await crypto.subtle.importKey('raw', secret as BufferSource, 'HKDF', false, ['deriveBits']);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: text.encode(`veetag ${use}`) }, base, 256));
+  return new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: text.encode(`veetag ${use}`) },
+      base,
+      256,
+    ),
+  );
 }
 
 /**
@@ -28,7 +34,13 @@ export async function bytesFrom(secret: Uint8Array, use: string): Promise<Uint8A
  */
 export async function secretOf(code: Uint8Array): Promise<Uint8Array> {
   const base = await crypto.subtle.importKey('raw', code as BufferSource, 'PBKDF2', false, ['deriveBits']);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: text.encode('veetag picture'), iterations: 200_000 }, base, 256));
+  return new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: text.encode('veetag picture'), iterations: 200_000 },
+      base,
+      256,
+    ),
+  );
 }
 
 /** The half of a sealing key that everyone may see. */
@@ -40,7 +52,8 @@ export const openHalf = (secret: Uint8Array) => x25519.getPublicKey(secret);
  * Stellar, and not someone who has scanned the sticker. X25519, then HKDF-SHA-256,
  * then AES-256-GCM. `about` names the chat, so no two chats share a key.
  */
-export const chatLock = (mine: Uint8Array, theirs: Uint8Array, about: string) => keyFrom(x25519.getSharedSecret(mine, theirs), `chat ${about}`);
+export const chatLock = (mine: Uint8Array, theirs: Uint8Array, about: string) =>
+  keyFrom(x25519.getSharedSecret(mine, theirs), `chat ${about}`);
 
 /** Fill a message up to the next 64 letters, so its length gives little away. */
 export const pad = (message: string) => message + '\0'.repeat(63 - ((text.encode(message).length + 63) % 64));

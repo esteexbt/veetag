@@ -1,8 +1,9 @@
 import { UserRound, X } from 'lucide-preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { go, goBack, goHome, isTab, type View } from '../state';
-import { Logo } from './Logo';
-import { paint, placeOf } from './liquid';
+import { go, goBack, goHome, isOpen, isTab, type View } from '../nav.ts';
+import { thin } from './icons.ts';
+import { Logo } from './Logo.tsx';
+import { paint, placeOf } from './liquid.ts';
 
 const opens = (view: View) => view.name === 'account' || view.name === 'tag';
 /** Whether this page has the button in the corner. */
@@ -19,9 +20,17 @@ export function Top({ view, me }: { view: View; me: string | null }) {
   const button = useRef<HTMLButtonElement>(null);
   const open = opens(view);
   const inside = hasCorner(view, me);
-  const shown = inside || (!me && !['finder', 'scan', 'privacy', 'terms'].includes(view.name));
+  const shown = inside || (!me && !isOpen(view));
   useLayoutEffect(() => {
-    const draw = () => canvas.current && paint(canvas.current, spot.current!, [button.current!], false, placeOf(spot.current!, document.getElementById('root')!));
+    const draw = () =>
+      canvas.current &&
+      paint(
+        canvas.current,
+        spot.current!,
+        [button.current!],
+        false,
+        placeOf(spot.current!, document.getElementById('root')!),
+      );
     draw();
     addEventListener('resize', draw);
     return () => removeEventListener('resize', draw);
@@ -32,9 +41,15 @@ export function Top({ view, me }: { view: View; me: string | null }) {
       <Logo />
       <span ref={spot} className={`corner${inside ? '' : ' away'}`} inert={!inside}>
         <canvas ref={canvas} aria-hidden="true" />
-        <button ref={button} className={`round${open ? ' open' : ''}`} data-glass="0.12" aria-label={open ? 'Close' : 'Your account'} onClick={press}>
-          <UserRound size={20} strokeWidth={1.6} />
-          <X size={20} strokeWidth={1.6} />
+        <button
+          ref={button}
+          className={`round${open ? ' open' : ''}`}
+          data-glass="0.12"
+          aria-label={open ? 'Close' : 'Your account'}
+          onClick={press}
+        >
+          <UserRound {...thin} />
+          <X {...thin} />
         </button>
       </span>
     </header>

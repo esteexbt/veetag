@@ -1,6 +1,6 @@
 import { Check } from 'lucide-preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { useNotice } from '../state';
+import { useNotice } from '../notice.ts';
 
 const SMALL = 40;
 
@@ -27,7 +27,13 @@ export function Notice({ beside }: { beside: 'nothing' | 'button' | 'menu' }) {
       style={{ width: `${width}px`, height: `${height}px` }}
     >
       <span ref={words}>
-        {kind === 'busy' ? <i className="spin" /> : <i key={kind} className={kind}>{kind === 'good' ? <Check size={14} strokeWidth={3.2} /> : '!'}</i>}
+        {kind === 'busy' ? (
+          <i className="spin" />
+        ) : (
+          <i key={kind} className={kind}>
+            {kind === 'good' ? <Check size={14} strokeWidth={3.2} /> : '!'}
+          </i>
+        )}
         <span key={text}>{text}</span>
       </span>
     </div>

@@ -1,14 +1,5 @@
 // The few things every live script needs from Stellar's test network.
-import {
-  Asset,
-  BASE_FEE,
-  Keypair,
-  Networks,
-  Operation,
-  TransactionBuilder,
-  contract,
-  rpc,
-} from '@stellar/stellar-sdk';
+import { Asset, BASE_FEE, contract, Keypair, Networks, Operation, rpc, TransactionBuilder } from '@stellar/stellar-sdk';
 
 export const network = {
   rpcUrl: 'https://soroban-testnet.stellar.org',
@@ -49,8 +40,7 @@ export async function send(key, ...operations) {
 }
 
 /** Let an account hold an asset. Passkey wallets don't need this. */
-export const hold = (key, code, issuer) =>
-  send(key, Operation.changeTrust({ asset: new Asset(code, issuer) }));
+export const hold = (key, code, issuer) => send(key, Operation.changeTrust({ asset: new Asset(code, issuer) }));
 
 /** A contract, called as one person. */
 export const as = (key, contractId) =>

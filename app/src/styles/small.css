@@ -1,0 +1,19 @@
+@media (prefers-reduced-transparency: reduce) { .nav, .nav.bend { background: #eef3fa; backdrop-filter: none; } }
+
+/* Phones are short once the browser takes its share. Less air, so the buttons stay in view. */
+@media screen and (max-width: 899px) and (max-height: 780px) {
+  .screen { padding: 12px 20px 20px; }
+  .screen > h1 { margin: 20px 0 16px; font-size: 29px; }
+  .steps { padding: 18px 0; gap: 10px; }
+  .button { height: 50px; }
+}
+
+@media screen and (max-width: 899px) and (max-height: 640px) {
+  .amount { font-size: 50px; margin-bottom: 12px; }
+  .hug + p.under { display: none; }
+  .hero .row { padding: 3px 0; }
+  .hero > .glass { padding-block: 16px; }
+  .rows { padding: 4px 20px; }
+  .rows .row { padding: 5px 0; }
+  .kinds { gap: 8px 4px; margin-bottom: 12px; }
+}

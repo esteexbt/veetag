@@ -1,0 +1,153 @@
+// Every page, what moves between them, and what stays put while they do.
+import { useEffect, useLayoutEffect } from 'preact/hooks';
+import { behind, lookAgain } from './live.ts';
+import { go, here, isTab, type Page, usePages, type View } from './nav.ts';
+import { notify } from './notice.ts';
+import { endOffer, keepBell, offered, turnOn, useBell } from './ring/bell.ts';
+import { Account } from './screens/Account.tsx';
+import { Add } from './screens/Add.tsx';
+import { ChatPage } from './screens/ChatPage.tsx';
+import { Chats, readyChats } from './screens/Chats.tsx';
+import { Found } from './screens/Found.tsx';
+import { Home } from './screens/Home.tsx';
+import { PrivacyPage, TermsPage } from './screens/Legal.tsx';
+import { Lost } from './screens/Lost.tsx';
+import { Money } from './screens/Money.tsx';
+import { Pay } from './screens/Pay.tsx';
+import { Scan } from './screens/Scan.tsx';
+import { Stickers } from './screens/Stickers.tsx';
+import { TagPage } from './screens/TagPage.tsx';
+import { Wallpaper } from './screens/Wallpaper.tsx';
+import { Welcome } from './screens/Welcome.tsx';
+import { chain } from './things.ts';
+import { Ask } from './ui/Ask.tsx';
+import { Backdrop } from './ui/Backdrop.tsx';
+import { Nav } from './ui/Nav.tsx';
+import { Notice } from './ui/Notice.tsx';
+import { hasCorner, Top } from './ui/Top.tsx';
+
+/** Pages anyone can open. */
+function openPage(view: View, me: string | null) {
+  switch (view.name) {
+    case 'finder':
+      return <Found me={me} secret={view.secret} />;
+    case 'scan':
+      return <Scan me={me} />;
+    case 'stickers':
+      return <Stickers />;
+    case 'privacy':
+      return <PrivacyPage />;
+    case 'terms':
+      return <TermsPage />;
+  }
+}
+
+/** Pages that belong to someone. */
+function ownPage(view: View, me: string) {
+  switch (view.name) {
+    case 'chats':
+      return <Chats me={me} />;
+    case 'money':
+      return <Money me={me} />;
+    case 'account':
+      return <Account me={me} />;
+    case 'add':
+      return <Add me={me} blank={view.secret} />;
+    case 'tag':
+      return <TagPage me={me} secret={view.secret} fresh={view.fresh} />;
+    case 'wallpaper':
+      return <Wallpaper me={me} secret={view.secret} />;
+    case 'lost':
+      return <Lost me={me} secret={view.secret} />;
+    case 'chat':
+      return <ChatPage me={me} id={view.id} claim={view.claim} />;
+    case 'pay':
+      return <Pay me={me} secret={view.secret} />;
+    default:
+      return <Home me={me} />;
+  }
+}
+
+/** One question, right after someone marks a thing lost or tells an owner they have it. */
+function BellOffer({ me }: { me: string | null }) {
+  useBell();
+  if (!me || !offered()) return null;
+  const accept = () => {
+    endOffer();
+    behind(turnOn(me), { undo: () => {}, busy: 'Turning on…', good: 'Notifications are on' });
+  };
+  return (
+    <Ask title="Want to be told?" yes="Yes, tell me" no="Not now" onNo={endOffer} onYes={accept}>
+      {offered()}
+    </Ask>
+  );
+}
+
+/** Bring in the Stellar code once the first screen is up and still, so nothing stutters. */
+function useWarmUp(me: string | null) {
+  useEffect(() => {
+    fetch('/api/send').catch(() => {}); // Wake the fee service.
+    const warm = async () => {
+      const { whoIsHere } = await chain();
+      if (!me) return;
+      await whoIsHere();
+      await readyChats(me);
+    };
+    const wait = setTimeout(() => warm().catch(console.error), 250);
+    return () => clearTimeout(wait);
+  }, [me]);
+}
+
+/** What the service worker says: news that arrived, or a notification someone tapped. */
+type Heard = { title?: string; news?: { id: string }; open?: { id: string; claim: number } };
+
+/** News while Veetag is open shows up here, not as a notification. */
+function useNews(me: string | null) {
+  useEffect(() => {
+    if (!me) return;
+    const wait = setTimeout(() => keepBell(me).catch(console.error), 6000); // Long after anything they can see.
+    const hear = ({ data: { title, news, open } }: MessageEvent<Heard>) => {
+      const now = here();
+      const reading = (id: string) => now.name === 'chat' && now.id === id;
+      if (open && !reading(open.id)) go({ name: 'chat', ...open });
+      if (news && title && !reading(news.id) && now.name !== 'finder') notify(title, 'good');
+      lookAgain();
+    };
+    navigator.serviceWorker?.addEventListener('message', hear);
+    return () => {
+      clearTimeout(wait);
+      navigator.serviceWorker?.removeEventListener('message', hear);
+    };
+  }, [me]);
+}
+
+const classOf = ({ leaving, motion }: Page) => {
+  if (leaving) return `page out out-${leaving}`;
+  return motion ? `page in in-${motion}` : 'page';
+};
+
+export function App() {
+  const pages = usePages();
+  const { id, view, me, top } = pages.at(-1)!;
+  useWarmUp(me);
+  useNews(me);
+  useLayoutEffect(() => scrollTo(0, top), [id]); // After the backdrop has measured the gap.
+  const corner = hasCorner(view, me);
+  return (
+    <>
+      <Backdrop page={id} top={top} />
+      {pages.map((page) => (
+        <div key={page.id} className={classOf(page)} inert={!!page.leaving}>
+          {/* A page on its way out stays where it was scrolled to. */}
+          <div style={page.leaving ? { transform: `translateY(${-page.top}px)` } : undefined}>
+            {openPage(page.view, page.me) ?? (page.me ? ownPage(page.view, page.me) : <Welcome />)}
+          </div>
+        </div>
+      ))}
+      <Top view={view} me={me} />
+      <Notice beside={!corner ? 'nothing' : view.name === 'tag' ? 'button' : 'menu'} />
+      <BellOffer me={me} />
+      <Nav here={view.name} hidden={!me || !(isTab(view) || view.name === 'account')} />
+    </>
+  );
+}

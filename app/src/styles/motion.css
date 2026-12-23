@@ -1,0 +1,41 @@
+/* Movement. The backdrop, the header's place and the menu stay put. Only what is on
+   the page moves, and only a little, so it always feels like the same place. */
+.page { position: relative; min-height: 100dvh; }
+.out { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.in :is(.screen > :not(.bar, .side), .side > .stack, .flow > *), .in .bar > * { animation: arrive 0.4s var(--settle) 0.05s both; }
+.out :is(.screen > :not(.bar, .side), .side > .stack, .flow > *), .out .bar > * { animation: leave 0.11s ease-out both; }
+.deep > canvas { animation: appear 0.35s ease-out; }
+.in-push { --from: 26px; }
+.out-push { --to: -14px; }
+.in-pop { --from: -26px; }
+.out-pop { --to: 14px; }
+@keyframes arrive { from { opacity: 0; transform: translateX(var(--from, 0)); } 50% { opacity: 1; } }
+@keyframes leave { to { opacity: 0; transform: translateX(var(--to, 0)); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+@keyframes say { from { opacity: 0; transform: scale(0.9); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } }
+
+/* Pressing gives, and glass lights up under a finger. */
+.button, .round, .link, .row { transition: scale 0.4s var(--give), background-color 0.25s, opacity 0.2s; }
+button:active:not(:disabled), a.button:active { scale: 0.965; transition-duration: 0.09s; }
+.nav button:active { scale: 0.92; }
+.button[data-glass]:active, .round[data-glass]:active { background: rgb(255 255 255 / 0.35); }
+.kinds .round { transition: background-color 0.22s, color 0.22s; }
+.button[aria-pressed] { transition: outline-color 0.2s, scale 0.4s var(--give); }
+
+/* New things grow into place. */
+.said.new { animation: say 0.42s var(--give) both; transform-origin: 0 100%; } /* Grows from its tail, so the list never changes length. */
+.said.mine { transform-origin: 100% 100%; }
+.problem, .field { animation: rise 0.4s var(--settle) both; }
+.field + .field { animation-delay: 0.07s; }
+.deep > div:first-of-type > * { animation: rise 0.7s var(--give) both; }
+.deep > div:first-of-type > :nth-child(2) { animation-delay: 0.08s; }
+.deep > div:first-of-type > :nth-child(3) { animation-delay: 0.16s; }
+.deep > div:last-child { animation: appear 0.5s ease-out 0.3s both; } /* Glass is drawn in place, so it fades and never moves. */
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01s !important; animation-delay: 0s !important; transition-duration: 0.01s !important; }
+  .spin { animation-duration: 1.2s !important; }
+  .in, .out { animation-name: appear !important; animation-duration: 0.2s !important; }
+}

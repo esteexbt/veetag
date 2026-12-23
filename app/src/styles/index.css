@@ -1,0 +1,14 @@
+/* Later files win over earlier ones, so the order matters. */
+@import '@fontsource-variable/geist';
+@import './base.css';
+@import './pieces.css';
+@import './sticker.css';
+@import './forms.css';
+@import './chat.css';
+@import './paper.css';
+@import './wallpaper.css';
+@import './over.css';
+@import './small.css';
+@import './motion.css';
+@import './computer.css';
+@import './last.css';

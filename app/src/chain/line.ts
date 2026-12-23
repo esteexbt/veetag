@@ -1,0 +1,65 @@
+// Everything signed goes out in the order it was signed, so nobody waits for the last
+// thing to finish before doing the next.
+import { refusal } from '../errors.ts';
+import { server } from './network.ts';
+
+/** Signed, and on its way. `sent` is when Stellar has taken it, `done` is when it is final. */
+export type Doing = { sent: Promise<unknown>; done: Promise<unknown> };
+
+let last: Promise<unknown> = Promise.resolve();
+let wallet: Promise<unknown> = last; // Making the wallet itself. Nothing can go out before it.
+let waiting = 0;
+
+export const nothingWaiting = () => waiting === 0;
+
+function queue<T>(work: Promise<T>): Promise<T> {
+  waiting++;
+  const over = work
+    .catch(() => {})
+    .then(() => {
+      waiting--;
+    });
+  last = Promise.all([last, over]);
+  return work;
+}
+
+/** The first thing in line for a new person: their wallet. */
+export function walletFirst(work: Promise<unknown>) {
+  queue(work).catch(() => {});
+  wallet = last;
+}
+
+/** These need nothing but the wallet, so they needn't wait their turn. */
+const alone = ['register', 'collect'];
+
+/** Join the line. `write` gives what to send, and runs when it is this one's turn. */
+export function join(write: () => Promise<string>, method: string, tries: number): Doing {
+  const sent = (alone.includes(method) ? wallet : last)
+    .then(write)
+    .then((body) => deliver(body, tries))
+    .catch((error) => {
+      throw refusal(method, error);
+    });
+  const done = queue(sent.then(confirm));
+  sent.catch(() => {}); // `done` fails with it, and that is the one people wait for.
+  return { sent, done };
+}
+
+/**
+ * Hand it to the fee service. Right after another action, part of Stellar may not have
+ * seen that one yet, so ask again.
+ */
+async function deliver(body: string, tries: number): Promise<string> {
+  for (let left = tries; ; left--) {
+    const answer = await fetch('/api/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    const { success, hash, error } = await answer.json();
+    if (success) return hash;
+    if (answer.status !== 422 || left <= 1) throw new Error(error);
+    await new Promise((next) => setTimeout(next, 700));
+  }
+}
+
+async function confirm(hash: string): Promise<void> {
+  const { status } = await server.pollTransaction(hash, { attempts: 200, sleepStrategy: () => 300 });
+  if (status !== 'SUCCESS') throw new Error('Stellar turned that down.');
+}

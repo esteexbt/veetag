@@ -1,0 +1,20 @@
+.under { margin: 14px 0; }
+.under-eye { padding-top: 16px; }
+.last { display: grid; justify-items: center; margin-top: 12px; }
+.light { color: #fff; }
+.phone { position: relative; margin: 16px auto; height: clamp(230px, 100dvh - 372px, 620px); aspect-ratio: 9 / 19.5; border-radius: 30px; overflow: hidden; container-type: size; }
+.phone canvas { display: block; width: 100%; height: 100%; }
+.phone p { position: absolute; inset: 7.5% 0 auto; text-align: center; color: #fff; font-size: 25cqw; font-weight: 500; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
+.phone small { display: block; font-size: 6.2cqw; letter-spacing: 0; margin-bottom: 3cqw; }
+.phone.laptop { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 22px; }
+.phone.laptop p { top: 9%; font-size: 9cqw; }
+.phone.laptop small { font-size: 2.6cqw; margin-bottom: 1.4cqw; }
+.looks { display: flex; justify-content: space-between; margin-bottom: 14px; }
+.looks > button { flex: 0 1 42px; min-width: 0; aspect-ratio: 1; border-radius: 50%; padding: 4px; border: 2px solid transparent; transition: border-color 0.2s, scale 0.4s var(--give); }
+.looks [aria-checked='true'] { border-color: var(--blue); }
+.looks .own i { display: grid; place-items: center; background: #c3d7f9 center / cover; }
+.looks i { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.words { display: flex; gap: 10px; }
+.words input { flex: 1; height: 54px; border-radius: 27px; padding: 0 20px; background: #fff; border: 1px solid rgb(20 34 61 / 0.2); font-size: 16px; }
+.words input:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
+.round.big { width: 54px; height: 54px; background: #c3d7f9; }

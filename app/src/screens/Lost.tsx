@@ -1,73 +1,113 @@
 import { Lock } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import { behind, chain, day, edit, goHome, money, now, spend, useDo, useLive, useTags, yours } from '../state';
-import { offerBell } from '../ring/bell';
-import { Back, Main, Problem } from '../ui/Bits';
-import { Screen } from '../ui/Screen';
+import type { Mine } from '../chain/index.ts';
+import { behind } from '../live.ts';
+import { goHome } from '../nav.ts';
+import { useDo } from '../problems.ts';
+import { offerBell } from '../ring/bell.ts';
+import { chain, collect, edit, now, spend, useBalance, useTag } from '../things.ts';
+import { Back, Main, Problem } from '../ui/Bits.tsx';
+import { beside } from '../ui/icons.ts';
+import { Screen } from '../ui/Screen.tsx';
+import { amountIn, day, money, toUnits, yours } from '../words.ts';
+
+/** Several changes on screen that belong together, undone together. */
+const all = (undos: (() => void)[]) => () => {
+  for (const undo of undos) undo();
+};
+
+async function lock(me: string, { secret, reward }: Mine, units: bigint) {
+  const { done } = await (await chain()).addReward(me, secret, units);
+  const undo = all([spend(units), edit(secret, { reward: reward + units, closing: false })]);
+  goHome();
+  behind(done, { undo, busy: 'Locking…', good: 'Locked' });
+  offerBell('Get a notification the moment someone finds it, and when they write to you.');
+}
+
+/** Gives words to show when a finder's three days are still running, and the money has to wait. */
+async function takeBack({ secret, reward, finder, claimEnds }: Mine): Promise<string> {
+  const { done } = await (await chain()).takeBack(secret);
+  if (finder && claimEnds > now()) {
+    behind(done, { undo: edit(secret, { closing: true }), busy: 'Asking…' });
+    return `Someone says they have it, so the reward stays locked for them until ${day(claimEnds)}. No one new can claim it. Ask again after that.`;
+  }
+  const undo = all([spend(-reward), edit(secret, { reward: 0n, finder: undefined, closing: false })]);
+  goHome();
+  behind(done, { undo, busy: 'Returning…', good: 'Returned' });
+  return '';
+}
 
 export function Lost({ me, secret }: { me: string; secret: string }) {
-  const tag = useTags(me).value?.tags.find((t) => t.secret === secret);
-  const { value: balance } = useLive(async () => (await chain()).balance(me), 15000, [me], 'balance');
+  const tag = useTag(me, secret);
+  const balance = useBalance(me);
   const [amount, setAmount] = useState('10');
   const [answer, setAnswer] = useState('');
   const { busy, problem, run } = useDo();
-  const units = BigInt(Math.round((Number(amount) || 0) * 100)) * 100_000n;
-  const short = balance !== undefined && units > balance;
-  const has = (tag?.reward ?? 0n) > 0n;
-  const lock = async () => {
-    const { done } = await (await chain()).addReward(me, secret, units);
-    const back = [spend(units), edit(secret, { reward: (tag?.reward ?? 0n) + units, closing: false })];
-    goHome();
-    behind(done, () => back.forEach((undo) => undo()), 'Locking…', 'Locked');
-    offerBell('Get a notification the moment someone finds it, and when they write to you.');
-  };
-  const collect = async () => {
-    const { sent, done } = await (await chain()).collect(me);
-    behind(done, spend(-50n * 10_000_000n), 'Getting it…', 'Here it is', sent);
-  };
-  const takeBack = async () => {
-    const { done } = await (await chain()).takeBack(secret);
-    if (tag!.finder && tag!.claimEnds > now()) {
-      behind(done, edit(secret, { closing: true }), 'Asking…');
-      setAnswer(`Someone says they have it, so the reward stays locked for them until ${day(tag!.claimEnds)}. No one new can claim it. Ask again after that.`);
-      return;
-    }
-    const back = [spend(-tag!.reward), edit(secret, { reward: 0n, finder: undefined, closing: false })];
-    goHome();
-    behind(done, () => back.forEach((undo) => undo()), 'Returning…', 'Returned');
-  };
+  if (!tag)
+    return (
+      <Screen>
+        <Back />
+        <h1>Lock a reward</h1>
+      </Screen>
+    );
 
+  const units = toUnits(amount);
+  const short = balance !== undefined && units > balance;
+  const has = tag.reward > 0n;
   return (
     <Screen>
       <Back />
-      <h1>{has ? `${money(tag!.reward)} is waiting for the finder` : tag ? `Lock a reward for ${yours(tag.name).replace(/^Your/, 'your')}` : 'Lock a reward'}</h1>
+      <h1>{has ? `${money(tag.reward)} is waiting for the finder` : `Lock a reward for ${yours(tag.name, 'your')}`}</h1>
       <section className="glass" data-glass="0.64">
-        <label style={{ display: 'block' }}>
-          <span style={{ fontSize: '15px' }}>{has ? 'Add to it' : 'Whoever returns it gets'}</span>
-          <span className="money amount">$<input inputMode="decimal" value={amount} aria-label="Reward in dollars" style={{ width: `${Math.max(1, amount.length) + 0.4}ch` }} onInput={(e) => setAmount(e.currentTarget.value.replace(/[^\d.]/g, '').replace(/(\.\d\d).*/, '$1').slice(0, 7))} /></span>
+        <label className="block">
+          <span className="note">{has ? 'Add to it' : 'Whoever returns it gets'}</span>
+          <span className="money amount">
+            $
+            <input
+              inputMode="decimal"
+              value={amount}
+              aria-label="Reward in dollars"
+              style={{ width: `${Math.max(1, amount.length) + 0.4}ch` }}
+              onInput={(event) => setAmount(amountIn(event.currentTarget.value))}
+            />
+          </span>
         </label>
-        <div className="pair" style={{ marginBottom: '16px' }}>
+        <div className="pair amounts">
           {['5', '10', '20'].map((n) => (
-            <button key={n} className="button" aria-pressed={amount === n} onClick={() => setAmount(n)}>${n}</button>
+            <button key={n} className="button" aria-pressed={amount === n} onClick={() => setAmount(n)}>
+              ${n}
+            </button>
           ))}
         </div>
-        <p className="locked"><Lock size={18} strokeWidth={1.7} /> <span>Nobody finds it? You take it all back. We never hold it and there's no fee.</span></p>
+        <p className="locked">
+          <Lock {...beside} />
+          <span>Nobody finds it? You take it all back. We never hold it and there's no fee.</span>
+        </p>
       </section>
-      <p className="soft small" style={{ margin: '16px 0' }}>
+      <p className="soft small under">
         {balance === undefined ? 'Checking your money…' : `You have ${money(balance)}`}
       </p>
       <div className="stack">
         {answer && <p className="problem">{answer}</p>}
         <Problem>{problem}</Problem>
         {short ? (
-          <Main busy={busy} onClick={() => run('Waiting for you…', collect)}>Get 50 free test dollars</Main>
+          <Main busy={busy} onClick={() => run(() => collect(me))}>
+            Get 50 free test dollars
+          </Main>
         ) : (
-          <Main busy={busy} disabled={units <= 0n || balance === undefined} onClick={() => run('Waiting for you…', lock)}>
-            {has ? `Add ${money(units)}` : `Lock ${money(units)}`}
+          <Main busy={busy} disabled={!units || balance === undefined} onClick={() => run(() => lock(me, tag, units))}>
+            {has ? 'Add' : 'Lock'} {money(units)}
           </Main>
         )}
         {has && (
-          <button className="button" data-glass="0.35" disabled={!!busy} onClick={() => run('Waiting for you…', takeBack)}>Take it all back</button>
+          <button
+            className="button"
+            data-glass="0.35"
+            disabled={!!busy}
+            onClick={() => run(async () => setAnswer(await takeBack(tag)))}
+          >
+            Take it all back
+          </button>
         )}
       </div>
     </Screen>

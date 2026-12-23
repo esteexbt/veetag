@@ -39,9 +39,42 @@ All of these are one lost travel bag, with another $10 of test money on it. Open
 
 A phone's own camera app can't see the hidden tag, only Veetag's scanner can, so the sticker says where to go. If you'd like any camera to work, keep the plain code. It's what every tag starts with.
 
-## Who it's for
+## Or print now, and tag later
+
+Open [myveetag.vercel.app/stickers](https://myveetag.vercel.app/stickers) and print a sheet of twelve blank stickers. Every one is different, and none of them belongs to anybody yet. Stick one on something, scan it, give it a name, and it's yours.
+
+Keep a sheet in a drawer, hand them out in class, or sell them at a shop counter. Whoever scans one first owns it. You don't need an account to print them.
+
+## Who it's for, and why they'd want it
 
 People who carry their life around with them: students, commuters, travellers, anyone with a bag, keys, a laptop or a power bank. And the honest stranger who finds it, who today has no way to reach you and no reason to believe you'll pay.
+
+- **Things get lost at an enormous scale.** Tokyo's police took in [4.5 million found items in 2025](https://tripguide.tokyo/tokyo-lost-and-found-recovery-guide/). Airlines [mishandled 24 million bags](https://www.sita.aero/about-us/pressroom/news-releases/tech-drove-down-mishandled-bag-rates-by-23-in-2025-but-mishandling-still-costs-the-industry-$6.3-billion-a-year) the same year, at an average cost of $260 each.
+- **Most people want to give things back.** Researchers handed in 17,303 "lost" wallets in 40 countries. [The more money inside, the more often someone wrote to the owner](https://www.si.umich.edu/news/moral-concerns-override-desire-profit-finding-lost-wallet): 40% with none, 51% with a little. That study was about honesty, not rewards, but it says the stranger is on your side. They need a way to reach you.
+- **Paying the finder is a proven idea.** In Japan it is the law: a finder can ask for [5 to 20% of what the thing is worth](https://unseen-japan.com/japan-lost-property-reward-law/). Everywhere else it rests on trust. Veetag makes it certain, anywhere.
+- **People already buy the sticker.** Tile sold [15 lost-and-found labels for $14.99](https://techcrunch.com/2022/09/19/tile-rolls-out-lost-and-found-qr-code-stickers-to-complement-its-hardware-lineup/), and all those do is show your contact details.
+
+## How Veetag earns
+
+**Tags are free for people, and we never take a cut of a reward.** The contract has no fee in it and can't be given one. The money comes from the places that sell stickers and the places that end up with lost things.
+
+| Who pays | For what | Where it stands |
+|---|---|---|
+| Shops, schools and print partners | Packs of tough blank stickers, ready to claim with a scan | **Works today.** Print a sheet at [/stickers](https://myveetag.vercel.app/stickers). Packs on shelves come later |
+| Lost property desks: bus companies, campuses, hotels, airports | A tool that finds the owners of hundreds of items at once | Planned. A desk can already return items one scan at a time |
+| Makers of bags, sleeves and power banks | A Veetag built in at the factory | Planned. It is the same blank tag, printed on the product |
+
+It's cheap to serve them. Setting up all twelve stickers on a sheet costs us about 2 XLM in network fees, measured on the test network, and only when people actually use them.
+
+## What's new here
+
+Paying a reward for a lost item isn't new. [Recover](https://www.recover.app/) put rewards behind QR codes on Ethereum, Tr3zor runs a lost-and-found network with bounties, and DokiFinder holds rewards for listed items. Here is what we haven't seen anywhere else:
+
+- **Both sides are protected.** Three days in which the finder's reward can't be pulled, and an owner who can always get their money back in the end.
+- **The picture is the tag.** A code hidden in any picture, that survives being printed, photographed in a dim room and partly covered. We wrote it from scratch.
+- **You pay nothing until something is lost.** The tag comes first and is free. There's no listing to post and nothing to match.
+- **Nobody has to know it's Stellar.** A stranger goes from scanning to having a wallet, a claim and a private chat with one fingerprint, no app and no fee.
+- **There's no database of who lost what.** Chats and notification addresses sit on Stellar, locked, so there is nothing on our side to leak.
 
 ## Where the money can go
 
@@ -71,7 +104,7 @@ Most people have never lost something with a reward already on it. We want that 
 
 ### Built
 
-Everything above works today: the contract, the app, passkey wallets, stickers, picture tags, lock screens, private chat and notifications. You can try all of it on the test network.
+Everything above works today: the contract, the app, passkey wallets, stickers, blank sticker sheets, picture tags, lock screens, private chat and notifications. You can try all of it on the test network.
 
 ### In your pocket, early 2027
 
@@ -93,7 +126,7 @@ Everything above works today: the contract, the app, passkey wallets, stickers, 
 
 ### Everywhere things get lost, late 2027 and on
 
-- **Sticker packs** in shops, tougher than paper, ready to scan and claim as yours.
+- **Sticker packs in shops.** Blank stickers already work. Next is the tough, waterproof kind, sold where people buy bags and phone cases.
 - **Lost property desks.** Schools, bus companies, hotels and airports already hold thousands of items they can't return. One scan finds the owner.
 - **Tags built in.** A bag, a laptop sleeve or a power bank that is a Veetag from the day it's made.
 - **Open to any app.** The rules are public, so another app can read a Veetag, or make one.
@@ -104,7 +137,7 @@ Everything above works today: the contract, the app, passkey wallets, stickers, 
 - **It's cheap to run.** On the test network, making a tag costs us about 0.17 XLM. A whole return, from tag to payment, is about half an XLM. That's a few US cents.
 - **The fee service has room.** It can send eight actions with every new ledger, about 138,000 a day, and more is a one-number change.
 - **Every return brings someone new.** A finder joins with one fingerprint, gets paid, and has things of their own to tag.
-- **It pays its own way without touching rewards.** Tags stay free for people. Sticker packs, and tools for the places that handle lost things by the thousand, are how Veetag earns.
+- **It pays its own way** [without touching rewards](#how-veetag-earns).
 
 ## Check it yourself
 
@@ -152,7 +185,9 @@ cargo test
 npm --prefix app test
 ```
 
-The 48 contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications.
+There are 48 contract tests and 38 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
+
+`npm --prefix app run check` checks every type and runs the linter.
 
 ## What's finished, and what isn't
 
@@ -168,13 +203,11 @@ And some things Veetag can't do:
 
 - **It won't stop a thief.** It gives an honest person a reason and a way to return something.
 - **It can't see who is holding the item.** A finder who hands it over before seeing Paid is relying on the owner's word.
+- **Whoever printed a blank sticker has seen its code.** Use ones you printed yourself, or from someone you trust. They could make a false claim with it, never take the money.
 - **A photo of a sticker can open a false claim.** That can delay the owner's refund by up to three days. It can never move the money.
 - **It can't reset your passkey.** Your phone's password manager can move it to a new phone. If it's gone for good, so is the account, because a back door for you would be a back door for us.
 - **Stellar can see that two people wrote to each other, and when.** It can't see what they said.
 
-## How it compares
-
-Paying a reward for a lost item isn't new. [Recover](https://www.recover.app/) put rewards behind QR codes on Ethereum, Tr3zor runs a lost-and-found network with bounties, and DokiFinder holds rewards for listed items. Veetag starts on the item itself: no listing to match, nothing to pay until something is lost, and rules that protect the finder's trip as well as the owner's money.
 
 ## How it's built
 
@@ -196,7 +229,7 @@ There is no admin, no fee and no way to upgrade the contract. The code is in [`c
 
 Two things to know. Keeping old chats readable means someone who got into your passkey could read them too. And as with any web app, you're trusting the code the site sends you, which is why it's all here: [`app/src/chain/seal.ts`](app/src/chain/seal.ts).
 
-**How a picture hides a tag.** The picture gets slightly lighter and darker in 4,096 small squares, spread so that a thumb or a scratch can't remove any one part of the message. An error-correcting code repairs what a bad photo loses. Before you can print it, the app takes three bad photos of its own work, one far away, one in a dim room and one out of focus, and turns the strength up until all three read. It all happens on your phone, and the picture never leaves it. The code and the reader are ours, written from scratch: [`app/src/picture/hidden.ts`](app/src/picture/hidden.ts).
+**How a picture hides a tag.** The picture gets slightly lighter and darker in 4,096 small squares, spread so that a thumb or a scratch can't remove any one part of the message. An error-correcting code repairs what a bad photo loses. Before you can print it, the app takes three bad photos of its own work, one far away, one in a dim room and one out of focus, and turns the strength up until all three read. It all happens on your phone, and the picture never leaves it. The code and the reader are ours, written from scratch: [`app/src/picture`](app/src/picture).
 
 We tried it on 37 pictures, from photos to cartoons to a blank white square, each in 11 kinds of simulated photo: dark, blurred, tilted, far away, badly printed and so on. 740 of 740 were read, and none as the wrong tag. The one it struggles with is a thumb covering a whole edge, which it reads about half the time (35 of 74). These are simulations. We haven't measured it across many real printers and phones yet.
 

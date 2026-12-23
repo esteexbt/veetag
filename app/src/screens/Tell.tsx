@@ -1,0 +1,113 @@
+import { Lock } from 'lucide-preact';
+import { useState } from 'preact/hooks';
+import type { State } from '../chain/index.ts';
+import { put } from '../kept.ts';
+import { behind, later } from '../live.ts';
+import { useDo } from '../problems.ts';
+import { hangHere, offerBell } from '../ring/bell.ts';
+import { chain, dropClaim, editScan, keepClaim, now, talkName, WINDOW } from '../things.ts';
+import { Bar, Main, Problem } from '../ui/Bits.tsx';
+import { beside } from '../ui/icons.ts';
+import { Screen } from '../ui/Screen.tsx';
+import { money } from '../words.ts';
+import { Join } from './SignIn.tsx';
+
+type Props = { me: string | null; secret: string; id: string; tag: State };
+
+const steps = ['Tell the owner where you are', 'Meet somewhere busy', 'Hand it over once your phone says Paid'];
+
+/** Says they have it. The page moves on at once, and goes back if Stellar says no. */
+async function tellOwner({ secret, id, tag }: Props, me: string, text: string) {
+  const { found, ring } = await chain();
+  const { done } = await found(secret, me, text);
+  const claim = tag.claims + 1;
+  keepClaim({ secret, returns: tag.returns, reward: String(tag.reward) });
+  const putBack = editScan(secret, { finder: me, claimEnds: now() + WINDOW, claims: claim });
+  const notes = text ? [{ fromOwner: false, at: now(), text }] : [];
+  put(talkName(id, claim), { finder: me, notes, open: true, paid: 0n, paidAt: 0 });
+  const undo = () => {
+    putBack();
+    dropClaim(secret);
+  };
+  behind(done, { undo, busy: 'Telling them…', good: 'They know' });
+  later(done, () => Promise.all([ring({ id, claim }, me, { kind: 'found', text }, secret), hangHere({ id, claim })]));
+  offerBell('Get a notification when the owner replies.');
+}
+
+/** What a stranger sees when they scan the sticker on a lost thing. */
+export function Tell(props: Props) {
+  const { me, tag } = props;
+  const [telling, setTelling] = useState(false);
+  const [message, setMessage] = useState('');
+  const { busy, problem, run } = useDo();
+  const rewarded = tag.reward > 0n;
+  const asking = telling && !!me; // One question on the page, so nothing else talks over it.
+  return (
+    <Screen>
+      <Bar home={!!me} />
+      <h1>{rewarded ? 'This is lost. Its owner wants it back.' : 'You found something someone cares about'}</h1>
+      <section className="glass" data-glass="0.64">
+        {rewarded ? (
+          <>
+            <p className="note">Return it and you get</p>
+            <p className={`money giant${asking ? ' alone' : ''}`}>{money(tag.reward)}</p>
+            {!asking && (
+              <p className="locked line">
+                <Lock {...beside} />
+                <span>
+                  The money is already set aside. Once you say you found it, the owner can't take it back for 3 days.
+                </span>
+              </p>
+            )}
+          </>
+        ) : (
+          <p>The owner may not know it's missing yet. Tell them you have it, and they can still add a reward.</p>
+        )}
+      </section>
+
+      {!telling && (
+        <ol className="steps">
+          {steps.map((step, i) => (
+            <li key={step}>
+              <span className="round">{i + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      )}
+      {asking && (
+        <label className="field below-card">
+          <span>Where can they meet you?</span>
+          <textarea
+            rows={1}
+            maxLength={220}
+            value={message}
+            placeholder="The shop by the bridge"
+            onInput={(event) => setMessage(event.currentTarget.value)}
+          />
+          <small className="soft">Only the owner can read this.</small>
+        </label>
+      )}
+
+      <div className="stack">
+        {telling && !me ? (
+          <Join why="This makes a wallet for your reward." />
+        ) : (
+          <>
+            <Problem>{problem}</Problem>
+            {asking ? (
+              <Main busy={busy} onClick={() => run(() => tellOwner(props, me, message.trim()))}>
+                Tell the owner
+              </Main>
+            ) : (
+              <>
+                <Main onClick={() => setTelling(true)}>I found it</Main>
+                <p className="soft tiny">Free, with nothing to install</p>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </Screen>
+  );
+}

@@ -1,7 +1,7 @@
 import { MessageCircle, ScanLine, Tag as TagIcon, Wallet } from 'lucide-preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { go, type View } from '../state';
-import { lensMap } from './liquid';
+import { go, type View } from '../nav.ts';
+import { lensMap } from './liquid.ts';
 
 // Only Chrome and Android browsers can bend live content. Others get clear glass.
 const canBend = /Chrome\//.test(navigator.userAgent);
@@ -29,7 +29,15 @@ export function Nav({ here, hidden }: { here: View['name']; hidden: boolean }) {
     <>
       {map && (
         <svg width="0" height="0" className="lens" aria-hidden="true">
-          <filter id="lens" x="0" y="0" width={map.w} height={map.h} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <filter
+            id="lens"
+            x="0"
+            y="0"
+            width={map.w}
+            height={map.h}
+            filterUnits="userSpaceOnUse"
+            colorInterpolationFilters="sRGB"
+          >
             <feImage href={map.url} x="0" y="0" width={map.w} height={map.h} result="map" />
             <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="soft" />
             <feDisplacementMap in="soft" in2="map" scale="62" xChannelSelector="R" yChannelSelector="G" />
@@ -37,9 +45,16 @@ export function Nav({ here, hidden }: { here: View['name']; hidden: boolean }) {
         </svg>
       )}
       <nav ref={bar} className={`nav${map ? ' bend' : ''}${hidden ? ' away' : ''}`} inert={hidden}>
-        <span className="marker" style={{ transform: `translateX(${last.current * 100}%)`, opacity: at < 0 ? 0 : 1 }}><i key={last.current} /></span>
+        <span className="marker" style={{ transform: `translateX(${last.current * 100}%)`, opacity: at < 0 ? 0 : 1 }}>
+          <i key={last.current} />
+        </span>
         {places.map(({ view, name, Icon }) => (
-          <button key={view} aria-label={name} aria-current={view === here ? 'page' : undefined} onClick={() => go({ name: view })}>
+          <button
+            key={view}
+            aria-label={name}
+            aria-current={view === here ? 'page' : undefined}
+            onClick={() => go({ name: view })}
+          >
             <Icon size={24} strokeWidth={view === here ? 2.1 : 1.6} />
           </button>
         ))}

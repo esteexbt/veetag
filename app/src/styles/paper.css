@@ -1,0 +1,15 @@
+.sheet { display: none; }
+@page { size: A4; margin: 12mm; }
+@media print {
+  body { background: #fff; }
+  .screen, .nav, .backdrop, .notice, .top { display: none; }
+  #root { min-height: 0; }
+  .page { height: auto; min-height: 0; }
+  .sheet { display: grid; grid-template-columns: repeat(3, 50mm); gap: 8mm; justify-content: center; }
+  .sheet .sticker { width: 50mm; padding: 4.3mm 4.3mm 3.2mm; border-radius: 4.6mm; border: 0.2mm solid #c3cad6; break-inside: avoid; margin: 0; }
+  .sheet .sticker:has(.worn) { padding: 2.5mm 2.5mm 3.2mm; }
+  .sheet .code { width: 100%; }
+  .sheet .worn { border-radius: 2.1mm; }
+  .sheet .sticker figcaption { font-size: 9.6pt; padding-top: 2.9mm; }
+  .sheet .sticker small { font-size: 8pt; padding-top: 0.4mm; }
+}
