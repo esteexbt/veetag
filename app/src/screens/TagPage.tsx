@@ -36,7 +36,7 @@ export function TagPage({ me, secret, fresh }: { me: string; secret: string; fre
           <Sticker link={link} picture={picture} />
         </section>
         {/* A problem takes this line's place, so it never pushes the buttons off the page. */}
-        {problem ? <div className="under"><Problem>{problem}</Problem></div> : <p className="soft small under">{screen ? 'Put it on the lock screen, or print it 5 cm wide.' : 'Prints 5 cm wide. Stick it where a stranger would look first.'}</p>}
+        {problem ? <div className="under"><Problem>{problem}</Problem></div> : <p className="soft tiny under">{screen ? 'Put it on the lock screen, or print it 5 cm wide.' : 'Prints 5 cm wide. Stick it where a stranger would look first.'}</p>}
         <div className="stack">
           <Problem>{tag ? '' : missing}</Problem>
           <div className="pair tall">

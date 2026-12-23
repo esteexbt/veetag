@@ -19,7 +19,7 @@ export function Top({ view, me }: { view: View; me: string | null }) {
   const button = useRef<HTMLButtonElement>(null);
   const open = opens(view);
   const inside = hasCorner(view, me);
-  const shown = inside || (!me && view.name !== 'finder' && view.name !== 'scan');
+  const shown = inside || (!me && !['finder', 'scan', 'privacy', 'terms'].includes(view.name));
   useLayoutEffect(() => {
     const draw = () => canvas.current && paint(canvas.current, spot.current!, [button.current!], false, placeOf(spot.current!, document.getElementById('root')!));
     draw();

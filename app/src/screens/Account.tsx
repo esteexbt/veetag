@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { forgetAll, setMe, useDo, wallet } from '../state';
 import { turnOff, turnOn, useBell } from '../ring/bell';
 import { Ask } from '../ui/Ask';
-import { Problem } from '../ui/Bits';
+import { Privacy, Problem, Terms } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
 import { Gap } from '../ui/Top';
 
@@ -54,13 +54,14 @@ export function Account({ me }: { me: string }) {
           <ChevronRight size={18} strokeWidth={1.7} />
         </a>
       </section>
-      <p className="soft small" style={{ margin: '16px 0' }}>Only your fingerprint, face or screen lock can open this wallet. Veetag can't.</p>
+      <p className="soft tiny" style={{ margin: '16px 0' }}>Only your fingerprint, face or screen lock can open this wallet. Veetag can't.</p>
       <section className="glass rows" data-glass="0.64">
         <button className="row danger" onClick={() => setAsking(true)} disabled={!!busy}>
           <span className="round"><LogOut {...thin} /></span>
           <span><b>{busy || 'Sign out'}</b><small>The same passkey lets you back in</small></span>
         </button>
       </section>
+      <p className="soft tiny" style={{ marginTop: '14px' }}>Our <Terms /> and <Privacy /></p>
       <Problem>{problem}</Problem>
       {asking && (
         <Ask title="Sign out?" yes="Sign out" no="Stay" danger onNo={() => setAsking(false)} onYes={() => { setAsking(false); leave(); }}>

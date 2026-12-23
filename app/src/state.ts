@@ -1,9 +1,10 @@
 // Where the person is in the app, who they are, and what is happening.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Mine } from './chain/tags';
+import { emptySafe, lockAway, unlockAll } from './safe';
 
 export type View =
-  | { name: 'home' | 'scan' | 'chats' | 'money' | 'add' | 'account' }
+  | { name: 'home' | 'scan' | 'chats' | 'money' | 'add' | 'account' | 'privacy' | 'terms' }
   | { name: 'tag' | 'lost' | 'pay' | 'wallpaper'; secret: string; fresh?: boolean }
   | { name: 'chat'; id: string; claim: number }
   | { name: 'finder'; secret: string };
@@ -30,7 +31,8 @@ function first(): View {
   if (location.pathname === '/t' && secret) return { name: 'finder', secret };
   const [, id, claim] = /^chat=([\w-]{43})\.(\d+)$/.exec(secret) ?? []; // A tapped notification.
   if (id) return { name: 'chat', id, claim: Number(claim) };
-  return { name: location.pathname === '/scan' ? 'scan' : 'home' };
+  const page = location.pathname.slice(1);
+  return { name: page === 'scan' || page === 'privacy' || page === 'terms' ? page : 'home' };
 }
 const landed = (): Place => { const view = first(); return { view, depth: 0, scanned: view.name === 'finder' }; };
 let place: Place = history.state?.view ? history.state : landed();
@@ -206,17 +208,29 @@ export function useDo() {
 const kept = new Map<string, unknown>();
 const lasting = ['tags', 'balance']; // Also kept on the phone, for the next visit.
 const slot = (name: string) => `veetag.kept.2.${name}`;
+// Money is a bigint, which JSON can't write by itself.
+const write = (value: unknown) => JSON.stringify(value, (key, v) => (key === 'label' ? undefined : typeof v === 'bigint' ? { $n: `${v}` } : v));
+const unwrite = (saved: string) => JSON.parse(saved, (_, v) => (v && typeof v === 'object' && '$n' in v ? BigInt(v.$n) : v));
 for (const name of lasting) {
   const saved = localStorage.getItem(slot(name));
-  if (saved) kept.set(name, JSON.parse(saved, (_, v) => (v && typeof v === 'object' && '$n' in v ? BigInt(v.$n) : v)));
+  if (saved) kept.set(name, unwrite(saved));
 }
+/** Chats are kept too, but locked. They open a few thousandths of a second after the app does. */
+const secret = (name: string) => name === 'chats' || name.startsWith('chat ');
+unlockAll().then((all) => all.forEach(([name, value]) => {
+  if (kept.has(name)) return;
+  kept.set(name, unwrite(value));
+  live.forEach((page) => page.name === name && page.set(kept.get(name)));
+})).catch(console.error);
 type Live = { name?: string; set: (value: unknown) => void; refresh: () => Promise<unknown> };
 const live = new Set<Live>();
 export const peek = <T,>(name: string) => kept.get(name) as T | undefined;
 function keep(name: string, value: unknown) {
+  const before = kept.get(name);
   kept.set(name, value);
   if (lasting.includes(name))
-    localStorage.setItem(slot(name), JSON.stringify(value, (key, v) => (key === 'label' ? undefined : typeof v === 'bigint' ? { $n: `${v}` } : v)));
+    localStorage.setItem(slot(name), write(value));
+  if (secret(name) && value !== undefined && !same(kept.get(name), before)) lockAway(name, write(value)).catch(console.error);
 }
 /** Change what every open page shows, right now. */
 export function put(name: string, value: unknown) {
@@ -227,6 +241,7 @@ export function forgetAll() {
   kept.clear();
   lasting.forEach((name) => localStorage.removeItem(slot(name)));
   localStorage.removeItem('veetag.tags'); // From an earlier version.
+  emptySafe().catch(console.error);
 }
 
 let writes = 0;

@@ -1,6 +1,6 @@
-import { ChevronRight } from 'lucide-preact';
+import { ChevronRight, MessageCircle } from 'lucide-preact';
 import type { Talk } from '../chain/tags';
-import { ago, chain, claims, date, go, loadTags, money, type View, useLive } from '../state';
+import { ago, chain, claims, date, go, loadTags, money, put, type View, useLive, writing } from '../state';
 import { Problem } from '../ui/Bits';
 import { KindIcon } from '../ui/kinds';
 import { Screen } from '../ui/Screen';
@@ -33,6 +33,9 @@ async function rows(me: string): Promise<Row[]> {
   return all.filter((row) => row !== undefined).sort((a, b) => b.at - a.at);
 }
 
+/** Get them ready before anyone asks, so the page never has to wait. */
+export const readyChats = (me: string) => rows(me).then((list) => { if (!writing()) put('chats', list); });
+
 const List = ({ of }: { of: Row[] }) => (
   <section className="glass rows" data-glass="0.64">
     {of.map(({ key, name, kind, text, at, open, view }) => (
@@ -61,11 +64,15 @@ export function Chats({ me }: { me: string }) {
           <List of={past} />
         </>
       )}
-      {!list?.length && (!problem || list) && (
-        <section className="glass" data-glass="0.64">
-          <p>{list ? 'No chats yet. When someone finds your things, or you find theirs, you agree where to meet here.' : 'Opening your chats…'}</p>
-        </section>
+      {list?.length === 0 && (
+        <div className="none">
+          <span className="round"><MessageCircle size={30} strokeWidth={1.4} /></span>
+          <h2>No chats yet</h2>
+          <p className="soft">When someone finds your things, or you find theirs, you agree where to meet here.</p>
+        </div>
       )}
+      {/* Only on a phone that has never seen these chats, and only if it takes a moment. */}
+      {!list && !problem && <section className="ghost" aria-label="Opening your chats" aria-busy="true"><i /><i /></section>}
       <Problem>{list ? '' : problem}</Problem>
       <div className="room" />
     </Screen>

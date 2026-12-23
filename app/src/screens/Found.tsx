@@ -4,7 +4,7 @@ import type { State } from '../chain/tags';
 import { WINDOW, behind, chain, claims, day, dropLocalClaim, go, goHome, keepClaim, money, now, put, putHomeBehind, talkName, useDo, useLive, writing } from '../state';
 import { hangHere, offerBell } from '../ring/bell';
 import { Ask } from '../ui/Ask';
-import { Bar, Main, Problem } from '../ui/Bits';
+import { Bar, Main, Privacy, Problem, Terms } from '../ui/Bits';
 import { LiveChat } from '../ui/Chat';
 import { Screen } from '../ui/Screen';
 import { Paid } from './Paid';
@@ -178,7 +178,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
             <button className="button" data-glass="0.35" disabled={!!sign.busy} onClick={sign.signIn}>I already have an account</button>
           </>
         )}
-        {!asking && <p className="soft small">{telling ? 'This makes a wallet for your reward. No password, no form.' : 'Free, with nothing to install'}</p>}
+        {!asking && <p className="soft tiny">{telling ? <>This makes a wallet for your reward. By going on, you agree to our <Terms /> and <Privacy />.</> : 'Free, with nothing to install'}</p>}
       </div>
     </Screen>
   );

@@ -18,7 +18,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/scan",
+      "source": "/(scan|privacy|terms)",
       "destination": "/index.html"
     }
   ],

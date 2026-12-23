@@ -3,8 +3,9 @@ import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { Account } from './screens/Account';
 import { Add } from './screens/Add';
 import { ChatPage } from './screens/ChatPage';
-import { Chats } from './screens/Chats';
+import { Chats, readyChats } from './screens/Chats';
 import { Found } from './screens/Found';
+import { Privacy, Terms } from './screens/Legal';
 import { Home } from './screens/Home';
 import { Lost } from './screens/Lost';
 import { Money } from './screens/Money';
@@ -25,6 +26,8 @@ import { hasCorner, Top } from './ui/Top';
 function Content({ view, me }: Page) {
   if (view.name === 'finder') return <Found me={me} secret={view.secret} />;
   if (view.name === 'scan') return <Scan me={me} />; // Anyone can look for an owner.
+  if (view.name === 'privacy') return <Privacy />;
+  if (view.name === 'terms') return <Terms />;
   if (!me) return <Welcome />;
   switch (view.name) {
     case 'chats': return <Chats me={me} />;
@@ -57,7 +60,7 @@ function App() {
   // Bring the wallet in once the first screen is up and still, so nothing stutters.
   useEffect(() => {
     fetch('/api/send').catch(() => {}); // Wake the fee service.
-    const load = () => wallet().then((w) => me && w.whoIsHere()).catch(console.error);
+    const load = () => wallet().then((w) => me && w.whoIsHere()).then(() => (me ? readyChats(me) : undefined)).catch(console.error);
     const wait = window.setTimeout(load, 250);
     return () => clearTimeout(wait);
   }, [me]);

@@ -61,6 +61,8 @@ You agree where to meet inside Veetag, so nobody has to share a phone number.
 - **It's still there afterwards.** Look back at the day your bag came home, on every phone your passkey reaches.
 - **You'll hear about it.** "Your black backpack has been found" arrives as a real notification, even with Veetag closed. So does every reply. The item's name is filled in on your own phone, and we can't read what a notification says.
 
+There are no ads, no trackers and no email to hand over. The [privacy policy](https://myveetag.vercel.app/privacy) says exactly what is kept, what is public, and what nobody can erase. The [terms](https://myveetag.vercel.app/terms) are just as short.
+
 ## Where this is going
 
 <p><img src="docs/roadmap.webp" alt="The roadmap, in four steps. Built, December 2026: a free tag for anything, a reward nobody can touch, any picture as a tag, private chat and alerts. In your pocket, early 2027: real tags on real bags, Google Play, backup passkeys, more languages. Real dollars, mid 2027: an independent audit, USDC on the main network, cash out to a local bank, App Store. Everywhere, late 2027 and on: sticker packs in shops, lost property desks, tags built in by makers, open to any app."></p>

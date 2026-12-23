@@ -1,6 +1,6 @@
 import { Fingerprint, HandCoins, QrCode } from 'lucide-preact';
-import { behind, go, setMe, useDo, wallet } from '../state';
-import { Main, Problem } from '../ui/Bits';
+import { behind, go, put, setMe, useDo, wallet } from '../state';
+import { Main, Privacy, Problem, Terms } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
 import { Gap } from '../ui/Top';
 
@@ -20,7 +20,7 @@ export function useSignIn() {
   const doing = useDo();
   return {
     ...doing,
-    signUp: () => doing.run('Waiting for you…', async () => enter(await (await wallet()).signUp('My Veetag'), 'Opening…')),
+    signUp: () => doing.run('Waiting for you…', async () => { enter(await (await wallet()).signUp('My Veetag'), 'Opening…'); put('chats', []); }),
     signIn: () => doing.run('Waiting for you…', async () => enter(await (await wallet()).signIn())),
   };
 }
@@ -44,7 +44,7 @@ export function Welcome() {
         <Main busy={busy} onClick={signUp}>Get started</Main>
         <button className="button" data-glass="0.14" disabled={!!busy} onClick={signIn}>I already have an account</button>
         <button className="link" onClick={() => go({ name: 'scan' })}>Found something? Scan its tag</button>
-        <p className="soft small">No password. You use your fingerprint, face or screen lock.</p>
+        <p className="soft tiny">No password needed. By starting, you agree to our <Terms /> and <Privacy />.</p>
       </div>
     </Screen>
   );

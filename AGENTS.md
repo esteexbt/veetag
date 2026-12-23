@@ -48,6 +48,8 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` for the `live` scripts.
 - `app/src/ring/bell.ts`: turns notifications on and off on this phone. `lock.ts` locks one for another phone
 - `app/public/sw.js`: shows notifications when the app is closed, and nothing else
 - `app/api/ring.ts`: carries locked notifications to push services. `app/test/ring.test.js` tests it
+- `app/src/safe.ts`: keeps chats on the phone, locked, so they open at once
+- `app/src/screens/Legal.tsx`: the privacy policy and the terms. Change them in the same commit as anything they describe
 - `app/src/state.ts`: pages, what is kept on the phone, and changes shown before Stellar confirms
 - `app/src/ui/liquid.ts`: the glass. One WebGL surface draws every page
 - `app/api/send.ts`: pays fees, only for Veetag's own signed actions
@@ -65,7 +67,7 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` for the `live` scripts.
 5. No admin, no fee, no upgrade.
 6. The app says Paid only after the payment is final on Stellar.
 7. A chat key can write notes and nothing else. It never reaches the money.
-8. Only the owner and that claim's finder can read a chat. Unlocked words are never saved on the phone.
+8. Only the owner and that claim's finder can read a chat. Its words are only ever saved on the phone locked, by `app/src/safe.ts`.
 9. The app writes what is signed. It never signs something a server suggested.
 
 10. A picture that was printed keeps working. Nothing marked KEEP in `hidden.ts` may change, nor `secretOf` in `seal.ts`.
