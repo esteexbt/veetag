@@ -14,7 +14,8 @@ export const wallet = () => import('./chain/wallet');
 
 /** How a page arrives: over the last one, back under it, or side by side with it. */
 export type Motion = 'push' | 'pop' | 'swap';
-type Place = { view: View; depth: number };
+/** `scanned` is for a page someone landed on from a sticker, with nothing of ours behind it. */
+type Place = { view: View; depth: number; scanned?: boolean };
 export type Page = { id: number; view: View; me: string | null; motion?: Motion; leaving?: Motion; top: number };
 
 const tabs = ['home', 'scan', 'chats', 'money'];
@@ -29,11 +30,26 @@ function first(): View {
   if (location.pathname === '/t' && secret) return { name: 'finder', secret };
   return { name: 'home' };
 }
-let place: Place = history.state?.view ? history.state : { view: first(), depth: 0 };
+const landed = (): Place => { const view = first(); return { view, depth: 0, scanned: view.name === 'finder' }; };
+let place: Place = history.state?.view ? history.state : landed();
 history.replaceState(place, '');
 
 let show: (view: View, motion: Motion) => void = () => {};
 export const depth = () => place.depth;
+export const scanned = () => !!place.scanned;
+
+/**
+ * Someone who came from a sticker has no page of ours behind them, so going back would
+ * close the tab, and their chat with it. Once they are part of a chat, put home behind it.
+ */
+export function putHomeBehind() {
+  if (!place.scanned || place.depth) return;
+  const here = location.href;
+  history.replaceState({ view: { name: 'home' }, depth: 0 }, '', '/');
+  place = { ...place, depth: 1 };
+  scrolls[0] = 0;
+  history.pushState(place, '', here);
+}
 
 export function go(view: View, instead = false) {
   const swap = isTab(view) && level(place.view);
@@ -103,7 +119,7 @@ export function usePages(): Page[] {
     const back = (event: PopStateEvent) => {
       if (skip) return void (skip(), (skip = undefined));
       const from = place;
-      place = history.state?.view ? history.state : { view: first(), depth: 0 };
+      place = history.state?.view ? history.state : landed();
       const motion = level(from.view) && level(place.view) ? 'swap' : place.depth < from.depth ? 'pop' : 'push';
       // The phone may have already played its own swipe. Don't play a second one.
       move(place.view, motion, (event as { hasUAVisualTransition?: boolean }).hasUAVisualTransition);

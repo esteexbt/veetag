@@ -1,16 +1,16 @@
-import { ArrowLeft } from 'lucide-preact';
+import { ArrowLeft, House } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { CANCELLED, depth, goBack } from '../state';
+import { CANCELLED, depth, goBack, goHome, scanned } from '../state';
 import { Logo } from './Logo';
 
 const thin = { size: 20, strokeWidth: 1.6 };
 
-/** The header for someone who came from a sticker. Everyone else has the one in Top. */
-export const Bar = () => (
+/** The header for someone who came from a sticker. Everyone else has the one in Top. `home` once they have an account to go home to. */
+export const Bar = ({ home }: { home: boolean }) => (
   <header className="bar">
-    {depth() > 0 && (
-      <button className="round" data-glass="0.12" aria-label="Back" onClick={goBack}><ArrowLeft {...thin} /></button>
-    )}
+    {scanned()
+      ? home && <button className="round" data-glass="0.12" aria-label="Home" onClick={() => goHome()}><House {...thin} /></button>
+      : depth() > 0 && <button className="round" data-glass="0.12" aria-label="Back" onClick={goBack}><ArrowLeft {...thin} /></button>}
     <Logo />
   </header>
 );

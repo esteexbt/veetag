@@ -1,7 +1,7 @@
 import { Lock } from 'lucide-preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { State } from '../chain/tags';
-import { WINDOW, behind, chain, claims, day, dropLocalClaim, go, goHome, keepClaim, money, now, put, talkName, useDo, useLive, writing } from '../state';
+import { WINDOW, behind, chain, claims, day, dropLocalClaim, go, goHome, keepClaim, money, now, put, putHomeBehind, talkName, useDo, useLive, writing } from '../state';
 import { Ask } from '../ui/Ask';
 import { Bar, Main, Problem } from '../ui/Bits';
 import { LiveChat } from '../ui/Chat';
@@ -20,11 +20,13 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
   const { busy, problem, run } = useDo();
   const sign = useSignIn();
   const claim = claims().find((c) => c.secret === secret);
+  const mine = !!me && value?.tag?.finder === me;
+  useEffect(() => { if (mine) putHomeBehind(); }, [mine]);
 
   if (!value) {
     return (
       <Screen>
-        <Bar />
+        <Bar home={!!me} />
         <h1>{offline || 'Looking this up…'}</h1>
         <section className="glass" data-glass="0.64" style={{ height: '220px' }} aria-busy="true" />
       </Screen>
@@ -50,7 +52,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
   if (!tag) {
     return (
       <Screen>
-        <Bar />
+        <Bar home={!!me} />
         <h1>This tag isn't in use</h1>
         <section className="glass" data-glass="0.64"><p>The owner may have deleted it. If you just printed it, wait a few seconds and scan again.</p></section>
         <div className="stack"><button className="button main" onClick={home}>Open Veetag</button></div>
@@ -60,7 +62,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
   if (tag.owner === me) {
     return (
       <Screen>
-        <Bar />
+        <Bar home={!!me} />
         <h1>This one is yours</h1>
         <section className="glass" data-glass="0.64"><p>The sticker works. Anyone else who scans it can tell you they found it.</p></section>
         <div className="stack">
@@ -84,7 +86,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
       keepClaim({ secret, returns: tag.returns, reward: String(tag.reward) });
     return (
       <Screen>
-        <Bar />
+        <Bar home={!!me} />
         <h1>{tag.reward > 0n ? "Don't hand it over until this says Paid" : 'The owner has been told'}</h1>
         <section className="glass owed" data-glass="0.64">
           {tag.reward > 0n && (
@@ -112,7 +114,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
   if (tag.finder && running) {
     return (
       <Screen>
-        <Bar />
+        <Bar home={!!me} />
         <h1>Someone has already said they have this</h1>
         <section className="glass" data-glass="0.64"><p>If you're the one holding it, scan again after {day(tag.claimEnds)}. That's when their claim runs out.</p></section>
       </Screen>
@@ -132,7 +134,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
   const asking = telling && !!me; // One question on the page, so nothing else talks over it.
   return (
     <Screen>
-      <Bar />
+      <Bar home={!!me} />
       <h1>{rewarded ? 'This is lost. Its owner wants it back.' : 'You found something someone cares about'}</h1>
       <section className="glass" data-glass="0.64">
         {rewarded ? (
