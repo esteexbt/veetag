@@ -68,6 +68,7 @@ p { line-height: 1.45; }
 .button { height: 54px; border-radius: 27px; padding: 0 20px; font-weight: 500; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: 1; white-space: nowrap; background: var(--glass-strong); border: 1px solid var(--edge); color: var(--ink); }
 .button[data-glass] { background: none; border-color: transparent; }
 /* On a white card the second button needs a soft fill to be seen. */
+.glass .button.main:disabled:not(:has(.spin)) { opacity: 1; background: #717b9d; border-color: #717b9d; } /* Solid, so nothing shows through as a card grows. */
 .glass .button:not(.main) { background: #c3d7f9; border-color: #c3d7f9; }
 .button.main { background: var(--navy); border-color: var(--navy); color: #fff; }
 .deep .button.main { background: #fff; border-color: #fff; color: var(--ink); }
@@ -264,6 +265,7 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
 .said { animation: pop-in 0.42s var(--give) both; transform-origin: 0 100%; }
 .said.mine { transform-origin: 100% 100%; }
 .problem, .field { animation: rise 0.4s var(--settle) both; }
+.field + .field { animation-delay: 0.07s; }
 .deep > div:first-of-type > * { animation: rise 0.7s var(--give) both; }
 .deep > div:first-of-type > :nth-child(2) { animation-delay: 0.08s; }
 .deep > div:first-of-type > :nth-child(3) { animation-delay: 0.16s; }
@@ -336,3 +338,9 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
 
 /* A short phone has no room for the small print and a message at once. */
 @media (max-height: 660px) { .hero .problem ~ .soft { display: none; } }
+
+/* Installed on a phone, the strip behind the gesture bar is one flat colour, set in the
+   manifest. The page fades into it, so there is no line between them. */
+@media screen and (display-mode: standalone) and (max-width: 899px) {
+  body::after { content: ''; position: fixed; z-index: 4; inset: auto 0 0; height: 28px; background: linear-gradient(rgb(199 221 254 / 0), #c7ddfe); pointer-events: none; }
+}
