@@ -73,8 +73,8 @@ export function Screen({ children, deep = false, hero = false }: { children: Com
       const how = { duration: LENGTH, easing: getComputedStyle(card).getPropertyValue('--settle').trim() || 'ease-out' };
       const move = card.animate([{ height: `${from}px`, overflow: 'clip' }, { height: `${height}px`, overflow: 'clip' }], how);
       // The last thing in a card, nearly always its buttons, rides on the bottom edge.
-      // Left alone it would be cut in half on the way.
-      if (card.childElementCount > 1)
+      // Left alone it would be cut in half on the way. A chat's messages give way instead.
+      if (card.childElementCount > 1 && !card.querySelector('.chat'))
         now.foot = card.lastElementChild!.animate([{ transform: `translateY(${from - height}px)`, position: 'relative', zIndex: 1 }, { transform: 'none', position: 'relative', zIndex: 1 }], how);
       if (same) for (const part of [move, now.foot]) if (part) part.currentTime = time;
       now.move = move;

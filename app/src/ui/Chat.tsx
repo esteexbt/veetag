@@ -1,5 +1,5 @@
 import { ArrowUp, Lock } from 'lucide-preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Note, Talk } from '../chain/tags';
 import { ago, behind, chain, explain, now, peek, put, talkName, useLive } from '../state';
 import { Problem } from './Bits';
@@ -14,12 +14,29 @@ export function Chat({ talk, me, id, claim, owner }: Which & { talk?: Talk; owne
   const box = useRef<HTMLDivElement>(null);
   const notes = talk?.notes;
   const open = !talk || talk.open;
-  const seen = useRef(0);
-  // Open at the newest message, then glide down to each new one.
+  const low = useRef(true); // Whether they are looking at the newest message.
+  // Stay on the newest message as the card grows, the keyboard opens or another one
+  // arrives. Older ones glide up to make room. Someone reading back is left alone.
   useLayoutEffect(() => {
-    if (notes?.length) box.current!.scrollTo({ top: box.current!.scrollHeight, behavior: seen.current ? 'smooth' : 'instant' });
-    seen.current = notes?.length ?? 0;
+    const list = box.current!;
+    const last = notes?.at(-1);
+    if (last && last.fromOwner === owner) low.current = true;
+    const from = list.scrollTop;
+    if (low.current) list.scrollTop = list.scrollHeight;
+    const moved = list.scrollTop - from;
+    if (from && moved > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      for (const said of [...list.children].slice(0, -1)) said.animate([{ translate: `0 ${moved}px` }, { translate: 'none' }], { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
   }, [notes?.length]);
+  useEffect(() => {
+    const list = box.current!;
+    const size = new ResizeObserver(() => { if (low.current) list.scrollTop = list.scrollHeight; });
+    size.observe(list);
+    // With the keyboard open, the page gets shorter instead of sliding away under it.
+    const view = document.querySelector<HTMLMetaElement>('meta[name=viewport]')!;
+    const before = view.content;
+    view.content = `${before}, interactive-widget=resizes-content`;
+    return () => { size.disconnect(); view.content = before; };
+  }, []);
   // It shows at once and goes out behind the page, so people can keep typing.
   const send = async () => {
     const message = text.trim();
@@ -47,7 +64,10 @@ export function Chat({ talk, me, id, claim, owner }: Which & { talk?: Talk; owne
   return (
     <>
       <p className="private"><Lock size={13} strokeWidth={2} /> End-to-end encrypted</p>
-      <div ref={box} className={`chat${open ? '' : ' over-now'}`} aria-live="polite" onScroll={(e) => { e.currentTarget.toggleAttribute('data-more', e.currentTarget.scrollTop > 6); }}>
+      <div ref={box} className={`chat${open ? '' : ' over-now'}`} aria-live="polite" onScroll={({ currentTarget: list }) => {
+        list.toggleAttribute('data-more', list.scrollTop > 6);
+        low.current = list.scrollHeight - list.clientHeight - list.scrollTop < 40;
+      }}>
         {notes?.length === 0 && <p className="soft small">{open ? 'No messages yet. Say where you can meet.' : 'You two never wrote anything here.'}</p>}
         {notes?.map((note, i) => (
           <div key={`${note.at}${i}`} className={note.fromOwner === owner ? 'said mine' : 'said'}>
