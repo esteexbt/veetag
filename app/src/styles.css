@@ -265,7 +265,7 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
   .screen:not(.deep) > .bar { grid-column: 1 / -1; }
   .screen:not(.deep) > h1:not(canvas) { grid-column: 1; grid-row: 2; align-self: start; margin: var(--air) 0 0; font-size: clamp(42px, min(4.6vw, 9dvh), 64px); line-height: 1.04; letter-spacing: -0.045em; max-width: 470px; }
   .side { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding-bottom: 28px; }
-  .flow { position: relative; display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: calc(var(--air) - 18px) -18px 0; padding: 18px 18px 14px; scrollbar-width: thin; scrollbar-color: rgb(20 34 61 / 0.25) transparent; -webkit-mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+  .flow { position: relative; display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: calc(var(--air) - 18px) -18px 0; padding: 18px 18px 14px; -webkit-mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); }
   .flow > canvas { display: block; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; }
   .flow { isolation: isolate; }
   .stack { margin-top: 8px; }
@@ -294,4 +294,22 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
   .ask { inset: 0; width: 400px; height: fit-content; margin: auto; animation: rise 0.35s var(--settle); }
   .ask.leaving { transform: scale(0.97); opacity: 0; transition: transform 0.18s, opacity 0.18s; }
   .button:hover:not(:disabled), .round:hover, .link:hover { filter: brightness(1.08); }
+}
+
+/* A mouse gets a slim scroll bar that shows only while the list moves. */
+@property --bar { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  html, .flow { --bar: transparent; transition: --bar .45s; }
+  html[data-moving], .flow[data-moving] { --bar: rgb(20 38 92 / .34); transition-duration: .12s; }
+  ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+  ::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--bar) content-box; }
+  ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: rgb(20 38 92 / .5); }
+  @supports not selector(::-webkit-scrollbar) { html, .flow { scrollbar-width: thin; scrollbar-color: var(--bar) transparent; } }
+}
+
+/* The bar sits in the gap beside the cards, so they stay as wide as the buttons under them. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) { .flow { scrollbar-gutter: stable; padding-right: 6px; } }
 }

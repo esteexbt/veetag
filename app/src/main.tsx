@@ -65,4 +65,13 @@ function App() {
     </>
   );
 }
+// The scroll bar shows while something scrolls, then goes away.
+const resting = new WeakMap<HTMLElement, number>();
+addEventListener('scroll', ({ target }) => {
+  const box = target === document ? document.documentElement : target as HTMLElement;
+  box.dataset.moving = '';
+  clearTimeout(resting.get(box));
+  resting.set(box, setTimeout(() => delete box.dataset.moving, 700));
+}, { capture: true, passive: true });
+
 render(<App />, document.getElementById('root')!);

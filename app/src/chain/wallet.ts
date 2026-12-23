@@ -24,6 +24,8 @@ const keep = (credential: string, bytes: Uint8Array) =>
 let onAnswer: ((credential: string) => void) | undefined;
 /** The passkey in use on this phone. */
 const CREDENTIAL = 'veetag.credential';
+/** How many were made on this phone, so a second one doesn't look the same as the first. */
+const MADE = 'veetag.made';
 
 function keepSecret(answer: { id: string; clientExtensionResults: object }) {
   const found = (answer.clientExtensionResults as { prf?: { results?: { first?: BufferSource } } }).prf?.results?.first;
@@ -40,9 +42,13 @@ export const kit = new SmartAccountKit({
   sessionExpiryMs: 365 * 24 * 60 * 60 * 1000,
   webAuthn: {
     async startRegistration({ optionsJSON }) {
+      // The kit puts the date and time in the name. People only need to know what it opens.
+      const count = Number(localStorage.getItem(MADE) ?? 0) + 1;
+      const name = count > 1 ? `${optionsJSON.user.name.split(' — ')[0]} ${count}` : optionsJSON.user.name.split(' — ')[0];
       const answer = await startRegistration({
-        optionsJSON: { ...optionsJSON, extensions: { ...optionsJSON.extensions, ...secretAsk } as object },
+        optionsJSON: { ...optionsJSON, user: { ...optionsJSON.user, name, displayName: name }, extensions: { ...optionsJSON.extensions, ...secretAsk } as object },
       });
+      localStorage.setItem(MADE, String(count));
       keepSecret(answer);
       onAnswer?.(answer.id);
       return answer;
