@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 export type View =
-  | { name: 'home' | 'scan' | 'money' | 'add' | 'account' }
+  | { name: 'home' | 'scan' | 'chats' | 'money' | 'add' | 'account' }
   | { name: 'tag' | 'lost' | 'chat' | 'pay'; secret: string; fresh?: boolean }
   | { name: 'finder'; secret: string };
 
@@ -10,30 +10,55 @@ export type View =
 export const chain = () => import('./chain/tags');
 export const wallet = () => import('./chain/wallet');
 
-let show: (view: View) => void = () => {};
-export function go(view: View, instead = false) {
-  if (instead) history.replaceState(view, '');
-  else history.pushState(view, '');
-  show(view);
-  scrollTo(0, 0);
-}
+/** How a page arrives: over the last one, back under it, or side by side with it. */
+export type Motion = 'push' | 'pop' | 'swap';
+type Place = { view: View; depth: number };
+export type Page = { id: number; view: View; me: string | null; motion?: Motion; leaving?: Motion; top: number };
+
+const tabs = ['home', 'scan', 'chats', 'money'];
+export const isTab = (view: View) => tabs.includes(view.name);
+history.scrollRestoration = 'manual';
+const scrolls: number[] = []; // Where each earlier page was scrolled to.
 
 function first(): View {
   const secret = location.hash.slice(1);
   if (location.pathname === '/t' && secret) return { name: 'finder', secret };
   return { name: 'home' };
 }
+let place: Place = history.state?.view ? history.state : { view: first(), depth: 0 };
+history.replaceState(place, '');
 
-export function useView(): View {
-  const [view, setView] = useState<View>(() => history.state ?? first());
-  useEffect(() => {
-    show = setView;
-    const back = () => setView(history.state ?? first());
-    addEventListener('popstate', back);
-    return () => removeEventListener('popstate', back);
-  }, []);
-  return view;
+let show: (view: View, motion: Motion) => void = () => {};
+export const depth = () => place.depth;
+
+export function go(view: View, instead = false) {
+  const swap = isTab(view) && (isTab(place.view) || place.view.name === 'account');
+  if (swap && view.name === place.view.name) return scrollTo({ top: 0, behavior: 'smooth' });
+  if (swap && view.name === 'home') return goHome('swap');
+  instead ||= swap && place.view.name !== 'home';
+  scrolls[place.depth] = instead ? 0 : scrollY;
+  place = { view, depth: instead ? place.depth : place.depth + 1 };
+  scrolls[place.depth] = 0;
+  if (instead) history.replaceState(place, '');
+  else history.pushState(place, '');
+  show(view, swap ? 'swap' : 'push');
 }
+
+/** Back to the start, whatever was opened on the way. */
+export function goHome(motion: Motion = 'pop') {
+  const { depth: steps } = place;
+  scrolls[0] = 0;
+  const arrive = () => {
+    place = { view: { name: 'home' }, depth: 0 };
+    history.replaceState(place, '', '/');
+    show(place.view, motion);
+  };
+  if (!steps) return arrive();
+  skip = arrive;
+  history.go(-steps);
+}
+let skip: (() => void) | undefined;
+export const goBack = () => (place.depth ? history.back() : goHome());
 
 /** Whoever is signed in on this phone. */
 const ME = 'veetag.me';
@@ -43,10 +68,45 @@ export const setMe = (address: string | null) => {
   else localStorage.removeItem(ME);
   tell(address);
 };
-export function useMe(): string | null {
-  const [me, set] = useState(() => localStorage.getItem(ME));
-  useEffect(() => { tell = set; }, []);
-  return me;
+
+const LENGTH = 560; // Long enough for the slowest movement in styles.css.
+
+/** The pages on screen: one, or two while one gives way to the other. */
+export function usePages(): Page[] {
+  const [pages, setPages] = useState<Page[]>(() => [{ id: 0, view: place.view, me: localStorage.getItem(ME), top: 0 }]);
+  useEffect(() => {
+    let settle = 0;
+    const move = (view: View, motion: Motion, still = false, who?: string | null) => {
+      clearTimeout(settle);
+      const top = scrollY;
+      setPages((now) => {
+        const old = now[now.length - 1];
+        const next = { id: old.id + 1, view, me: who === undefined ? old.me : who, top: scrolls[place.depth] ?? 0 };
+        return still ? [next] : [{ ...old, motion: undefined, leaving: motion, top }, { ...next, motion }];
+      });
+      settle = window.setTimeout(() => setPages((now) => now.slice(-1).map((page) => ({ ...page, motion: undefined }))), LENGTH);
+    };
+    show = move;
+    tell = (address) => {
+      // A finder who signs in carries on where they were.
+      if (place.view.name === 'finder') setPages((now) => now.map((page) => ({ ...page, me: address })));
+      else {
+        if (!address) history.replaceState((place = { view: { name: 'home' }, depth: 0 }), '', '/');
+        move(place.view, address ? 'push' : 'pop', false, address);
+      }
+    };
+    const back = (event: PopStateEvent) => {
+      if (skip) return void (skip(), (skip = undefined));
+      const from = place;
+      place = history.state?.view ? history.state : { view: first(), depth: 0 };
+      const motion = isTab(from.view) && isTab(place.view) ? 'swap' : place.depth < from.depth ? 'pop' : 'push';
+      // The phone may have already played its own swipe. Don't play a second one.
+      move(place.view, motion, (event as { hasUAVisualTransition?: boolean }).hasUAVisualTransition);
+    };
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, []);
+  return pages;
 }
 
 const problems: Record<number, string> = {
@@ -64,14 +124,19 @@ const problems: Record<number, string> = {
 };
 
 export function explain(error: unknown): string {
-  const text = String((error as Error)?.message ?? error);
+  // Some errors carry the useful part inside, as an object rather than words.
+  const inside = (error as { originalError?: unknown; cause?: unknown })?.originalError ?? (error as { cause?: unknown })?.cause;
+  const text = `${(error as Error)?.message ?? error} ${inside ? ((inside as Error).message ?? JSON.stringify(inside)) : ''}`;
   const cause = String((error as Error)?.name ?? '');
   if (/NotAllowed|abort|cancel/i.test(cause + text)) return "That was cancelled, so nothing happened.";
   if (/balance is not sufficient|resulting balance|Contract, #10\)/i.test(text)) return "You don't have enough money for that.";
   const code = Number(/Contract, #(\d+)/.exec(text)?.[1] ?? (error as { contractCode?: number })?.contractCode);
   if (problems[code]) return problems[code];
   if (!navigator.onLine || /fetch|network/i.test(text)) return "You're offline. Check your connection and try again.";
-  console.error(error);
+  if (/not found on-chain|birth claim|No account/i.test(text)) return "That passkey has no Veetag account. Try the one you signed up with.";
+  if (/Unexpected request/.test(text)) return 'Something asked for more than this button allows, so nothing was signed.';
+  if (/Too many tries/.test(text)) return 'Too many tries. Wait a minute.';
+  console.error(text, error);
   return "That didn't go through. Try again.";
 }
 

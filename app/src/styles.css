@@ -12,20 +12,26 @@
   --glass-strong: rgb(255 255 255 / 0.66);
   --edge: rgb(255 255 255 / 0.78);
   --good: #155f40;
+  --danger: #b3261e;
+  /* Springs: one settles, one gives a little. */
+  --settle: linear(0, 0.0321, 0.1075, 0.2033, 0.3051, 0.4044, 0.4964, 0.5788, 0.6509, 0.7128, 0.7652, 0.8091, 0.8455, 0.8755, 0.9, 0.9199, 0.9361, 0.9491, 0.9596, 0.968, 0.9747, 0.98, 0.9842, 0.9876, 0.9903, 0.9924, 0.994, 0.9953, 1);
+  --give: linear(0, 0.0434, 0.1465, 0.2774, 0.4147, 0.545, 0.6604, 0.7577, 0.8361, 0.8968, 0.9419, 0.9739, 0.9954, 1.0088, 1.0162, 1.0194, 1.0198, 1.0185, 1.0162, 1.0135, 1.0108, 1.0082, 1.0061, 1.0043, 1.0028, 1.0017, 1.0009, 1.0004, 1);
   font-family: 'Geist Variable', system-ui, sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html { overflow-x: clip; }
 body { background: #dfe8f3; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
 
-.screen { position: relative; isolation: isolate; min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: 16px 20px 28px; display: flex; flex-direction: column; background: linear-gradient(#0e2566, #2154db 210px, #eef4fd 320px); }
+.screen { position: relative; isolation: isolate; min-height: 100dvh; padding: 16px max(20px, (100% - 440px) / 2) 28px; display: flex; flex-direction: column; background: linear-gradient(#0e2566, #2154db 210px, #eef4fd 320px); }
 .screen > canvas { position: absolute; z-index: -1; inset: 0; width: 100%; }
 .screen.deep { color: #fff; background: linear-gradient(#0e2566, #2154db); }
 .screen h1 { color: #fff; }
+.screen > h1 { margin: 30px 0 20px; }
 .screen .below { color: var(--ink); }
 
 .bar { display: flex; align-items: center; gap: 10px; height: 44px; }
@@ -40,10 +46,10 @@ p { line-height: 1.45; }
 .soft { color: var(--soft); }
 .money { font-weight: 300; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; line-height: 1; }
 
-/* Nested corners share one centre: inner radius = 36 minus the gap between them. */
-.glass { border-radius: 36px; }
-.note { background: var(--glass-strong); border-radius: 18px; padding: 13px 15px; margin: 6px 0 16px; font-size: 15px; }
-.button { height: 54px; border-radius: 27px; padding: 0 22px; font-weight: 500; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: 1; white-space: nowrap; background: var(--glass-strong); border: 1px solid var(--edge); color: var(--ink); }
+/* Nested corners share one centre: inner radius = 36 minus the 20 between them. */
+.glass { border-radius: 36px; padding: 20px; }
+.glass + .glass { margin-top: 12px; }
+.button { height: 54px; border-radius: 27px; padding: 0 20px; font-weight: 500; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: 1; white-space: nowrap; background: var(--glass-strong); border: 1px solid var(--edge); color: var(--ink); }
 .button[data-glass] { background: none; border-color: transparent; }
 /* On a white card the second button needs a soft fill to be seen. */
 .glass .button:not(.main) { background: #c3d7f9; border-color: #c3d7f9; }
@@ -59,67 +65,161 @@ p { line-height: 1.45; }
 .row small { font-size: 14px; }
 .row > span:nth-child(2) { flex: 1; min-width: 0; }
 
-.nav { position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; display: flex; gap: 2px; padding: 6px; border-radius: 32px; background: rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(3px) saturate(1.5); backdrop-filter: blur(3px) saturate(1.5); }
+.lens { position: absolute; }
+.nav { position: fixed; z-index: 5; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; display: grid; grid-template-columns: repeat(4, 66px); padding: 6px; border-radius: 32px; background: rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(3px) saturate(1.5); backdrop-filter: blur(3px) saturate(1.5); transition: transform 0.5s var(--settle), opacity 0.25s; }
+.nav.away { transform: translateY(150%); opacity: 0; }
+.nav .marker { position: absolute; left: 6px; top: 6px; width: 66px; height: 52px; transition: transform 0.55s var(--give), opacity 0.2s; }
+/* Where you are is a lens, not a block: tinted clear glass with a lit rim. It
+   stretches while it travels, like a drop. */
+.nav .marker i { position: absolute; inset: 0; border-radius: 26px; background: linear-gradient(rgb(28 79 208 / 0.1), rgb(28 79 208 / 0.2)); animation: drop 0.55s var(--settle); }
+.nav .marker i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; background: linear-gradient(118deg, #fff 8%, rgb(255 255 255 / 0.35) 38%, rgb(255 255 255 / 0.35) 62%, #fff 92%); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+@keyframes drop { 35% { transform: scale(1.22, 0.9); } }
 .nav.bend { backdrop-filter: url(#lens) saturate(1.35); }
 /* The rim: bright where light lands, top left and bottom right. */
 .nav::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.3px; background: linear-gradient(118deg, #fff 6%, rgb(255 255 255 / 0.25) 34%, rgb(255 255 255 / 0.25) 66%, #fff 94%); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
-.nav button { height: 48px; min-width: 52px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 15px; font-weight: 500; font-size: 15px; }
-.nav button[aria-current] { background: var(--navy); color: #fff; }
+.nav button { position: relative; height: 52px; border-radius: 26px; display: grid; place-items: center; padding: 0; transition: color 0.25s, scale 0.35s var(--give); }
+.nav button[aria-current] { color: var(--blue); }
 
 /* The sticker. The white around the code is the clear space a scanner needs. */
-.sticker { background: #fff; border-radius: 18px; padding: 34px 34px 22px; margin: 0; }
-.sticker figcaption { font-size: 20px; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; text-align: center; padding-top: 18px; }
+.sticker { background: #fff; border-radius: 16px; padding: 32px 32px 20px; margin: 0; }
+.sticker figcaption { font-size: 20px; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; text-align: center; padding-top: 16px; }
 .code { display: block; width: 100%; fill: #14223d; }
+.pair > * { min-width: 0; }
+.rows { padding: 8px 20px; }
+.rows .row, .glass .row { color: inherit; text-decoration: none; }
+.rows .row { padding: 10px 0; }
+.rows .thing .row { padding: 0; }
+.rows .thing .link { min-height: 0; align-self: stretch; }
+.rows .row + .row { border-top: 1px solid rgb(20 34 61 / 0.09); }
+.danger { color: var(--danger) !important; }
+.danger .round { background: #fbdedb; }
+.cut { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .small { font-size: 14px; text-align: center; text-wrap: balance; }
 .button:disabled { opacity: 0.6; cursor: default; }
 .button.main[aria-live]:disabled:has(.spin) { opacity: 1; }
-a.button { text-decoration: none; padding: 0 14px; }
+a.button { text-decoration: none; }
+.pair .button { padding: 0 12px; }
 .button[aria-pressed='true'] { outline: 2px solid var(--blue); outline-offset: -2px; }
 .spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.35); border-top-color: #fff; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { rotate: 1turn; } }
-.problem { background: #fff; color: #8d1f14; border-radius: 18px; padding: 12px 15px; font-size: 15px; }
+.problem { background: #fff; color: #8d1f14; border-radius: 16px; padding: 14px 16px; font-size: 15px; }
 .locked { display: flex; gap: 9px; font-size: 15px; }
 .locked svg { flex: none; margin-top: 1px; }
 .locked.line { border-top: 1px solid rgb(255 255 255 / 0.8); padding-top: 16px; }
-.steps { list-style: none; padding: 24px 4px 22px; display: grid; gap: 14px; }
+.steps { list-style: none; padding: 24px 0; display: grid; gap: 14px; }
 .steps li { display: flex; gap: 13px; align-items: center; }
 .steps .round { width: 32px; height: 32px; font-size: 14px; font-weight: 500; }
 
 input, textarea { font: inherit; color: inherit; border: 0; background: none; padding: 0; min-width: 0; outline-offset: 6px; }
-::placeholder { color: #5d6b86; opacity: 1; }
+::placeholder { color: #56647f; opacity: 1; }
+.field input, .field textarea, .write textarea { border: 1px solid rgb(20 34 61 / 0.2); }
 .field { display: grid; gap: 7px; margin-bottom: 12px; font-size: 15px; }
 .field input { height: 54px; border-radius: 27px; padding: 0 20px; background: #fff; font-size: 16px; width: 100%; }
-.field textarea { border-radius: 24px; padding: 15px 20px; background: #fff; font-size: 16px; line-height: 1.4; resize: none; field-sizing: content; width: 100%; }
+.field textarea { border-radius: 27px; padding: 16px 20px; background: #fff; font-size: 16px; line-height: 1.4; resize: none; field-sizing: content; width: 100%; }
 .field input:focus-visible, .field textarea:focus-visible, .write textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
 .kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 4px; margin-bottom: 20px; }
-.kinds button { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; padding: 0; white-space: nowrap; }
+.kinds button { display: grid; justify-items: center; gap: 6px; font-size: 12px; letter-spacing: -0.01em; padding: 0; white-space: nowrap; }
 .kinds [aria-checked='true'] .round { background: var(--navy); color: #fff; }
 .amount { display: flex; align-items: baseline; font-size: 72px; margin: 8px 0 18px -2px; }
 .amount input { height: 1em; line-height: 1; letter-spacing: inherit; outline: none; caret-color: var(--blue); }
 
-.chat { display: grid; gap: 8px; margin-bottom: 12px; }
-.said { justify-self: start; max-width: 84%; background: #fff; border-radius: 20px; padding: 10px 15px; font-size: 15px; overflow-wrap: anywhere; }
-.said.mine { justify-self: end; background: var(--navy); color: #fff; }
-.said small { display: block; font-size: 12px; opacity: 0.75; margin-top: 2px; }
+.chat { display: grid; gap: 10px; margin-bottom: 16px; }
+.said { justify-self: start; max-width: 86%; padding-left: 6px; }
+.said small { display: block; font-size: 12px; margin: 6px 6px 0; }
+.said.mine { justify-self: end; padding: 0 6px 0 0; }
+.said.mine small { text-align: right; }
+/* The bubble: one line makes a pill, and more lines keep the same corners. The tail
+   leaves the side at half a line's height, sweeps out, and tucks back under. */
+.bubble { position: relative; width: fit-content; min-width: 48px; padding: 10.5px 17px; border-radius: 24px / 21px; background: #d3e2fc; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; text-wrap: pretty; }
+.bubble::after { content: ''; position: absolute; bottom: -3px; left: -8px; width: 24px; height: 24px; background: inherit; transform: scaleX(-1); clip-path: path('M16 1.2C16 10.1 18.56 19.5 22.9 22.9C18.7 21.97 11 20.45 6.8 17.05L4 17L2 6L15 1.2Z'); }
+.mine .bubble { margin-left: auto; background: var(--blue); color: #fff; }
+.mine .bubble::after { left: auto; right: -8px; transform: none; }
 .write { display: flex; gap: 8px; align-items: flex-end; }
-.write textarea { flex: 1; min-height: 48px; border-radius: 24px; background: #fff; padding: 13px 18px; font-size: 16px; line-height: 22px; resize: none; field-sizing: content; }
-.write .round { width: 48px; height: 48px; background: var(--navy); color: #fff; }
+.write textarea { flex: 1; min-height: 54px; border-radius: 27px; background: #fff; padding: 16px 20px; font-size: 16px; line-height: 22px; resize: none; field-sizing: content; }
+.write .round { width: 54px; height: 54px; background: var(--navy); color: #fff; }
 .write .round:disabled { opacity: 0.45; }
-.eye { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 22px; background: #0e1b3d; }
+.eye { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: #0e1b3d; }
 
 .sheet { display: none; }
 @page { size: A4; margin: 12mm; }
 @media print {
   body { background: #fff; }
-  .screen { display: none; }
+  .screen, .nav { display: none; }
   .sheet { display: grid; grid-template-columns: repeat(3, 50mm); gap: 8mm; justify-content: center; }
   .sheet .sticker { width: 50mm; padding: 5.4mm 5.4mm 3.5mm; border-radius: 2.9mm; border: 0.2mm solid #c3cad6; break-inside: avoid; margin: 0; }
   .sheet .sticker figcaption { font-size: 9.6pt; padding-top: 2.9mm; }
 }
+.room { height: 88px; flex: none; }
 .stack { margin-top: auto; display: grid; gap: 10px; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .button, .round, .nav button { transition: transform 0.1s ease-out; }
-  .button:active, .round:active, .nav button:active { transform: scale(0.97); }
-}
 @media (prefers-reduced-transparency: reduce) { .nav, .nav.bend { background: #eef3fa; backdrop-filter: none; } }
+
+/* Movement. Only transform and opacity, so the graphics chip does all of it. */
+.page { position: relative; min-height: 100dvh; }
+.out { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.in, .out { will-change: transform, opacity; }
+.in-push { z-index: 2; animation: from-right 0.52s var(--settle) both; }
+.out-push { z-index: 1; animation: to-left 0.52s var(--settle) both; }
+.in-pop { z-index: 1; animation: from-left 0.52s var(--settle) both; }
+.out-pop { z-index: 2; animation: to-right 0.52s var(--settle) both; }
+.in-swap { z-index: 2; animation: appear 0.26s ease-out both; }
+.out-swap { z-index: 1; }
+@keyframes from-right { from { transform: translateX(100%); } }
+@keyframes to-left { to { transform: translateX(-28%); } }
+@keyframes from-left { from { transform: translateX(-28%); } }
+@keyframes to-right { to { transform: translateX(100%); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } }
+
+/* Pressing gives, and glass lights up under a finger. */
+.button, .round, .link, .row { transition: scale 0.4s var(--give), background-color 0.25s, opacity 0.2s; }
+button:active:not(:disabled), a.button:active { scale: 0.965; transition-duration: 0.09s; }
+.nav button:active { scale: 0.92; }
+.button[data-glass]:active, .round[data-glass]:active { background: rgb(255 255 255 / 0.35); }
+.kinds .round { transition: background-color 0.22s, color 0.22s; }
+.button[aria-pressed] { transition: outline-color 0.2s, scale 0.4s var(--give); }
+
+/* New things grow into place. */
+.said { animation: pop-in 0.42s var(--give) both; transform-origin: 0 100%; }
+.said.mine { transform-origin: 100% 100%; }
+.problem, .field, .steps { animation: rise 0.4s var(--settle) both; }
+.deep > div:first-of-type > * { animation: rise 0.7s var(--give) both; }
+.deep > div:first-of-type > :nth-child(2) { animation-delay: 0.08s; }
+.deep > div:first-of-type > :nth-child(3) { animation-delay: 0.16s; }
+.deep > div:last-child { animation: appear 0.5s ease-out 0.3s both; } /* Glass is drawn in place, so it fades and never moves. */
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01s !important; animation-delay: 0s !important; transition-duration: 0.01s !important; }
+  .spin { animation-duration: 1.2s !important; }
+  .in, .out { animation-name: appear !important; animation-duration: 0.2s !important; }
+}
+
+/* A computer: headline on the left, everything you act on at the right. */
+@media screen and (min-width: 900px) {
+  .screen { --side: max(48px, (100vw - 1080px) / 2); padding: 28px var(--side) 56px; background: linear-gradient(100deg, #0e2566, #2154db 45%, #eef4fd 62%); }
+  .screen:not(.deep) { display: grid; grid-template-columns: minmax(0, 1fr) 440px; column-gap: 88px; align-content: start; }
+  .screen:not(.deep) > :not(canvas) { grid-column: 2; }
+  .screen:not(.deep) > .bar { grid-column: 1 / -1; margin-bottom: clamp(36px, 11vh, 120px); }
+  .screen:not(.deep) > h1:not(canvas) { grid-column: 1; grid-row: 2 / span 12; margin: 0 !important; font-size: clamp(46px, 4.6vw, 64px); line-height: 1.04; letter-spacing: -0.045em; max-width: 470px; }
+  .bar > .round:last-child:not(:first-child) { color: var(--ink); }
+  .room { display: none; }
+  .stack { margin-top: 22px; }
+  .nav { top: 16px; bottom: auto; left: auto; right: calc(max(48px, (100vw - 1080px) / 2) + 58px); translate: none; }
+  .nav.away { transform: translateY(-150%); }
+  .hero > h1 { grid-row: 2 !important; }
+  .hero > .glass { grid-row: 2 / span 2; align-self: start; }
+  .screen.hero > .stack:not(canvas) { grid-column: 1 !important; grid-row: 3; max-width: 380px; margin-top: 40px; align-self: start; }
+  .hero .button.main { background: #fff; border-color: #fff; color: var(--ink); }
+  .hero .spin { border-color: rgb(20 34 61 / 0.25); border-top-color: var(--ink); }
+  .hero .button[data-glass], .hero .stack .soft { color: #fff; }
+  .deep > div { max-width: 640px; }
+  .deep .button[data-glass] { color: #fff; }
+  .deep > div:last-child { width: 380px; }
+  .button:hover:not(:disabled), .round:hover, .link:hover { filter: brightness(1.08); }
+  /* A whole wide page flying past is too much. It moves a little and fades. */
+  @keyframes from-right { from { transform: translateX(56px); opacity: 0; } }
+  @keyframes to-left { to { transform: none; } }
+  @keyframes from-left { from { transform: none; } }
+  @keyframes to-right { to { transform: translateX(56px); opacity: 0; } }
+}

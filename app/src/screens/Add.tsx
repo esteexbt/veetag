@@ -19,8 +19,8 @@ export function Add({ me }: { me: string }) {
   return (
     <Screen>
       <Back />
-      <h1 style={{ margin: '24px 0 20px' }}>What are you tagging?</h1>
-      <section className="glass" data-glass="0.5" style={{ padding: '18px' }}>
+      <h1>What are you tagging?</h1>
+      <section className="glass" data-glass="0.64">
         <div className="kinds" role="radiogroup" aria-label="Kind of item">
           {kinds.map(({ kind: k, name: label, Icon }) => (
             <button key={k} role="radio" aria-checked={k === kind} onClick={() => setKind(k)}>

@@ -33,9 +33,12 @@ export function Chat({ me, secret, owner }: { me: string; secret: string; owner:
       <div className="chat" aria-live="polite">
         {notes?.length === 0 && !sending && <p className="soft small">No messages yet. Say where you can meet.</p>}
         {notes?.map((note, i) => (
-          <p key={`${note.at}${i}`} className={note.fromOwner === owner ? 'said mine' : 'said'}>{note.text}<small>{ago(note.at)}</small></p>
+          <div key={`${note.at}${i}`} className={note.fromOwner === owner ? 'said mine' : 'said'}>
+            <p className="bubble">{note.text}</p>
+            {notes[i + 1]?.fromOwner !== note.fromOwner && <small>{ago(note.at)}</small>}
+          </div>
         ))}
-        {sending && <p className="said mine">{sending}<small>Sending…</small></p>}
+        {sending && <div className="said mine"><p className="bubble">{sending}</p><small>Sending…</small></div>}
         <div ref={end} />
       </div>
       <Problem>{problem}</Problem>

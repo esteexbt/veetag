@@ -58,29 +58,37 @@ export const look = (secret: string) => read(idOf(secret));
 /** Make a tag for something. Free. */
 export async function makeTag(owner: string, item: Item): Promise<string> {
   const secret = toText(crypto.getRandomValues(new Uint8Array(32)));
-  const names = await keyFrom(await namesSecret(), 'names');
+  const names = await keyFrom((await namesSecret(true))!, 'names');
   const label = await seal(names, JSON.stringify({ ...item, secret }));
   await act(live.veetag, 'register', [person(owner), idOf(secret), bytes(label), prove(secret, 'register', owner)]);
   return secret;
 }
 
-/** Every tag this person has made, with its name unlocked. */
-export async function myTags(owner: string): Promise<Mine[]> {
+/**
+ * Every tag this person has made, with its name unlocked. `locked` counts the
+ * ones made on another device whose passkey couldn't share its secret.
+ */
+export async function myTags(owner: string): Promise<{ tags: Mine[]; locked: number }> {
   const ids: Uint8Array[] = scValToNative(await ask(live.veetag, 'tags_of', [person(owner)]));
-  if (!ids.length) return [];
-  const names = await keyFrom(await namesSecret(), 'names');
+  if (!ids.length) return { tags: [], locked: 0 };
+  const secret = await namesSecret(false);
+  const names = secret && (await keyFrom(secret, 'names'));
   const all = await Promise.all(
     ids.map(async (id) => {
       const state = await read(bytes(id));
-      const label = state && (await unseal(names, state.label));
+      const label = state && names && (await unseal(names, state.label));
       return state && label ? { ...state, ...(JSON.parse(label) as Item & { secret: string }) } : undefined;
     }),
   );
-  return all.filter((tag) => tag !== undefined).reverse();
+  const tags = all.filter((tag) => tag !== undefined).reverse();
+  return { tags, locked: ids.length - tags.length };
 }
 
-export const addReward = (secret: string, amount: bigint) =>
-  act(live.veetag, 'add_reward', [idOf(secret), units(amount)]);
+/** Lock a reward. The signature covers exactly this amount, going only to Veetag's contract. */
+export const addReward = (owner: string, secret: string, amount: bigint) =>
+  act(live.veetag, 'add_reward', [idOf(secret), units(amount)], [
+    [live.token, 'transfer', [person(owner), person(live.veetag), units(amount)]],
+  ]);
 
 const notesKey = (secret: string) => keyFrom(toBytes(secret), 'messages');
 

@@ -1,7 +1,6 @@
 import { useState } from 'preact/hooks';
 import { chain, money, useDo, useLive } from '../state';
 import { Bar, Main, Problem } from '../ui/Bits';
-import { Nav } from '../ui/Nav';
 import { Screen } from '../ui/Screen';
 
 export function Money({ me }: { me: string }) {
@@ -26,8 +25,8 @@ export function Money({ me }: { me: string }) {
   return (
     <Screen>
       <Bar account />
-      <h1 style={{ margin: '30px 0 18px' }}>Your money</h1>
-      <section className="glass" data-glass="0.5" style={{ padding: '24px 20px 20px' }}>
+      <h1>Your money</h1>
+      <section className="glass" data-glass="0.64">
         <p className="money" style={{ fontSize: '64px', margin: '0 0 12px -2px' }}>{balance === undefined ? '$ …' : money(balance)}</p>
         <p style={{ fontSize: '15px', marginBottom: '18px' }}>These are test dollars. They let you try everything, but they aren't worth real money.</p>
         {sending ? (
@@ -55,8 +54,7 @@ export function Money({ me }: { me: string }) {
         {done && <p style={{ marginTop: '14px', fontSize: '15px' }} role="status">{done}</p>}
         <Problem>{problem}</Problem>
       </section>
-      <div style={{ height: '88px', flex: 'none' }} />
-      <Nav here="money" />
+      <div className="room" />
     </Screen>
   );
 }

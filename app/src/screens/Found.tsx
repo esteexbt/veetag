@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import { chain, claims, day, dropLocalClaim, go, keepClaim, money, useDo, useLive } from '../state';
+import { goHome, chain, claims, day, dropLocalClaim, go, keepClaim, money, useDo, useLive } from '../state';
 import { Bar, Main, Problem } from '../ui/Bits';
 import { Chat } from '../ui/Chat';
 import { Screen } from '../ui/Screen';
@@ -23,13 +23,13 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
     return (
       <Screen>
         <Bar />
-        <h1 style={{ margin: '34px 0 26px' }}>{offline || 'Looking this up…'}</h1>
-        <section className="glass" data-glass="0.5" style={{ height: '220px' }} aria-busy="true" />
+        <h1>{offline || 'Looking this up…'}</h1>
+        <section className="glass" data-glass="0.64" style={{ height: '220px' }} aria-busy="true" />
       </Screen>
     );
   }
   const { tag } = value;
-  const home = () => go({ name: 'home' }, true);
+  const home = () => goHome();
 
   if (claim && tag && tag.returns > claim.returns) {
     return (
@@ -45,8 +45,8 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
     return (
       <Screen>
         <Bar />
-        <h1 style={{ margin: '34px 0 26px' }}>This tag isn't in use</h1>
-        <section className="glass" data-glass="0.5" style={{ padding: '22px' }}><p>The owner may have deleted it. If you just printed it, wait a few seconds and scan again.</p></section>
+        <h1>This tag isn't in use</h1>
+        <section className="glass" data-glass="0.64"><p>The owner may have deleted it. If you just printed it, wait a few seconds and scan again.</p></section>
         <div className="stack"><button className="button main" onClick={home}>Open Veetag</button></div>
       </Screen>
     );
@@ -55,8 +55,8 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
     return (
       <Screen>
         <Bar />
-        <h1 style={{ margin: '34px 0 26px' }}>This one is yours</h1>
-        <section className="glass" data-glass="0.5" style={{ padding: '22px' }}><p>The sticker works. Anyone else who scans it can tell you they found it.</p></section>
+        <h1>This one is yours</h1>
+        <section className="glass" data-glass="0.64"><p>The sticker works. Anyone else who scans it can tell you they found it.</p></section>
         <div className="stack">
           <button className="button main" onClick={() => go({ name: 'tag', secret }, true)}>See this tag</button>
           <button className="button" data-glass="0.35" onClick={home}>All my things</button>
@@ -73,12 +73,12 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
     return (
       <Screen>
         <Bar />
-        <h1 style={{ margin: '34px 0 20px' }}>{tag.reward > 0n ? "Don't hand it over until this says Paid" : 'The owner has been told'}</h1>
-        <section className="glass" data-glass="0.5" style={{ padding: '18px 16px 16px' }}>
+        <h1>{tag.reward > 0n ? "Don't hand it over until this says Paid" : 'The owner has been told'}</h1>
+        <section className="glass" data-glass="0.64">
           {tag.reward > 0n && (
             <>
-              <p className="money" style={{ fontSize: '52px', margin: '2px 4px 8px' }}>{money(tag.reward)}</p>
-              <p style={{ fontSize: '15px', margin: '0 4px 14px' }}>
+              <p className="money" style={{ fontSize: '52px', margin: '0 0 8px -2px' }}>{money(tag.reward)}</p>
+              <p style={{ fontSize: '15px', margin: '0 0 16px' }}>
                 {running ? `Locked for you until ${day(tag.claimEnds)}.` : 'Your three days are over, so the owner can take it back now. They can still pay you.'}
               </p>
             </>
@@ -100,8 +100,8 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
     return (
       <Screen>
         <Bar />
-        <h1 style={{ margin: '34px 0 26px' }}>Someone has already said they have this</h1>
-        <section className="glass" data-glass="0.5" style={{ padding: '22px' }}><p>If you're the one holding it, scan again after {day(tag.claimEnds)}. That's when their claim runs out.</p></section>
+        <h1>Someone has already said they have this</h1>
+        <section className="glass" data-glass="0.64"><p>If you're the one holding it, scan again after {day(tag.claimEnds)}. That's when their claim runs out.</p></section>
       </Screen>
     );
   }
@@ -115,8 +115,8 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
   return (
     <Screen>
       <Bar />
-      <h1 style={{ margin: '34px 0 26px' }}>{rewarded ? 'This is lost. Its owner wants it back.' : 'You found something someone cares about'}</h1>
-      <section className="glass" data-glass="0.5" style={{ padding: '26px 22px 22px' }}>
+      <h1>{rewarded ? 'This is lost. Its owner wants it back.' : 'You found something someone cares about'}</h1>
+      <section className="glass" data-glass="0.64">
         {rewarded ? (
           <>
             <p style={{ fontSize: '15px' }}>Return it and you get</p>

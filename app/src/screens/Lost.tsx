@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import { chain, day, go, money, useDo, useLive, yours } from '../state';
+import { goHome, chain, day, money, useDo, useLive, yours } from '../state';
 import { Back, Main, Problem } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
 import { forget, mine } from './Home';
@@ -14,13 +14,13 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
   const units = BigInt(Math.round((Number(amount) || 0) * 100)) * 100_000n;
   const short = balance !== undefined && units > balance;
   const has = (tag?.reward ?? 0n) > 0n;
-  const finish = () => { forget(); go({ name: 'home' }, true); };
+  const finish = () => { forget(); goHome(); };
 
   return (
     <Screen>
       <Back />
-      <h1 style={{ margin: '24px 0 20px' }}>{has ? `${money(tag!.reward)} is waiting for the finder` : tag ? `Lock a reward for ${yours(tag.name).replace(/^Your/, 'your')}` : 'Lock a reward'}</h1>
-      <section className="glass" data-glass="0.5" style={{ padding: '20px 18px 18px' }}>
+      <h1>{has ? `${money(tag!.reward)} is waiting for the finder` : tag ? `Lock a reward for ${yours(tag.name).replace(/^Your/, 'your')}` : 'Lock a reward'}</h1>
+      <section className="glass" data-glass="0.64">
         <label style={{ display: 'block' }}>
           <span style={{ fontSize: '15px' }}>{has ? 'Add to it' : 'Whoever returns it gets'}</span>
           <span className="money amount">$<input inputMode="decimal" value={amount} aria-label="Reward in dollars" style={{ width: `${Math.max(1, amount.length) + 0.4}ch` }} onInput={(e) => setAmount(e.currentTarget.value.replace(/[^\d.]/g, '').replace(/(\.\d\d).*/, '$1').slice(0, 7))} /></span>
@@ -41,7 +41,7 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
         {short ? (
           <Main busy={busy} onClick={() => run('Getting test dollars…', async () => { await (await chain()).collect(me); await refresh(); })}>Get 50 free test dollars</Main>
         ) : (
-          <Main busy={busy} disabled={units <= 0n || balance === undefined} onClick={() => run('Locking it…', async () => { await (await chain()).addReward(secret, units); finish(); })}>
+          <Main busy={busy} disabled={units <= 0n || balance === undefined} onClick={() => run('Locking it…', async () => { await (await chain()).addReward(me, secret, units); finish(); })}>
             {has ? `Add ${money(units)}` : `Lock ${money(units)}`}
           </Main>
         )}

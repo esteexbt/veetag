@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { go } from '../state';
 import { Bar } from '../ui/Bits';
-import { Nav } from '../ui/Nav';
 import { Screen } from '../ui/Screen';
 
 /** The secret inside a Veetag link, from this site or any other. */
@@ -47,14 +46,13 @@ export function Scan() {
   }, []);
   return (
     <Screen>
-      <Bar />
-      <h1 style={{ margin: '30px 0 18px' }}>Found something? Scan its tag</h1>
-      <section className="glass" data-glass="0.5" style={{ padding: '14px' }}>
+      <Bar account />
+      <h1>Found something? Scan its tag</h1>
+      <section className="glass" data-glass="0.64">
         <video ref={video} className="eye" muted playsInline />
-        <p style={{ padding: '14px 6px 4px', fontSize: '15px' }} role="status">{problem || 'Point your camera at the code.'}</p>
+        <p style={{ padding: '16px 0 0', fontSize: '15px' }} role="status">{problem || 'Point your camera at the code.'}</p>
       </section>
-      <div style={{ height: '88px', flex: 'none' }} />
-      <Nav here="scan" />
+      <div className="room" />
     </Screen>
   );
 }

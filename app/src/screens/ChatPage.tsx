@@ -9,8 +9,8 @@ export function ChatPage({ me, secret }: { me: string; secret: string }) {
   return (
     <Screen>
       <Back><h2 style={{ color: '#fff' }}>{tag?.name}</h2></Back>
-      <h1 style={{ margin: '24px 0 20px' }}>Agree where to meet</h1>
-      <section className="glass" data-glass="0.5" style={{ padding: '16px' }}>
+      <h1>Agree where to meet</h1>
+      <section className="glass" data-glass="0.64">
         <Chat me={me} secret={secret} owner />
       </section>
       <p className="soft small" style={{ margin: '16px 0' }}>Meet somewhere busy. Pay only when you have it in your hands.</p>

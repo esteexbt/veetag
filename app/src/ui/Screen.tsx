@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { paint } from './liquid';
 
-export function Screen({ children, deep = false }: { children: ComponentChildren; deep?: boolean }) {
+export function Screen({ children, deep = false, hero = false }: { children: ComponentChildren; deep?: boolean; hero?: boolean }) {
   const screen = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawn = useRef('');
@@ -36,11 +36,12 @@ export function Screen({ children, deep = false }: { children: ComponentChildren
     const content = new MutationObserver(soon);
     content.observe(screen.current!, { childList: true, characterData: true, subtree: true });
     screen.current!.addEventListener('input', soon); // A growing message box.
+    screen.current!.addEventListener('transitionend', soon); // A button let go.
     return () => { size.disconnect(); content.disconnect(); cancelAnimationFrame(next); };
   }, []);
 
   return (
-    <main ref={screen} className={deep ? 'screen deep' : 'screen'}>
+    <main ref={screen} className={`screen${deep ? ' deep' : ''}${hero ? ' hero' : ''}`}>
       <canvas ref={canvas} aria-hidden="true" />
       {children}
     </main>

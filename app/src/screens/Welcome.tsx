@@ -21,10 +21,10 @@ export function useSignIn() {
 export function Welcome() {
   const { busy, problem, signUp, signIn } = useSignIn();
   return (
-    <Screen>
+    <Screen hero>
       <Bar />
-      <h1 style={{ margin: '34px 0 26px' }}>Lost things come back when there's a reward.</h1>
-      <section className="glass" data-glass="0.5" style={{ padding: '14px 18px' }}>
+      <h1>Lost things come back when there's a reward.</h1>
+      <section className="glass" data-glass="0.64">
         {points.map(({ Icon, text }) => (
           <div className="row" key={text}>
             <span className="round"><Icon size={20} strokeWidth={1.6} /></span>
@@ -35,7 +35,7 @@ export function Welcome() {
       <div className="stack">
         <Problem>{problem}</Problem>
         <Main busy={busy} onClick={signUp}>Get started</Main>
-        <button className="button" data-glass="0.35" disabled={!!busy} onClick={signIn}>I already have an account</button>
+        <button className="button" data-glass="0.14" disabled={!!busy} onClick={signIn}>I already have an account</button>
         <p className="soft small">No password. You use your fingerprint, face or screen lock.</p>
       </div>
     </Screen>

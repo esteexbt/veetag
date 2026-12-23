@@ -1,6 +1,6 @@
 import { Printer, Smartphone, X } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
-import { chain, go, useDo, useLive, yours } from '../state';
+import { goHome, chain, useDo, useLive, yours } from '../state';
 import { Main, Problem } from '../ui/Bits';
 import { KindIcon } from '../ui/kinds';
 import { Logo } from '../ui/Logo';
@@ -23,17 +23,17 @@ export function TagPage({ me, secret, fresh }: { me: string; secret: string; fre
       <Screen>
         <header className="bar">
           <Logo />
-          <button className="round" data-glass="0.12" aria-label="Close" onClick={() => go({ name: 'home' }, true)}><X size={20} strokeWidth={1.6} /></button>
+          <button className="round" data-glass="0.12" aria-label="Close" onClick={() => goHome()}><X size={20} strokeWidth={1.6} /></button>
         </header>
-        <h1 style={{ margin: '30px 0 18px' }}>{title}</h1>
-        <section className="glass" data-glass="0.5" style={{ padding: '18px 18px 10px' }}>
+        <h1>{title}</h1>
+        <section className="glass" data-glass="0.64">
           <Sticker link={link} />
-          <div className="row" style={{ marginTop: '14px' }}>
+          <div className="row" style={{ padding: '16px 0 0' }}>
             <span className="round"><KindIcon kind={tag?.kind ?? ''} /></span>
             <span><b>{tag?.name ?? '\u00a0'}</b><small>Prints 5 cm wide, just like this</small></span>
           </div>
         </section>
-        <p className="soft small" style={{ margin: '18px 0' }}>
+        <p className="soft small" style={{ margin: '16px 0' }}>
           {fresh ? "It's free. You only add a reward if you lose it." : 'Stick it where a stranger would look first.'}
         </p>
         <div className="stack">
@@ -42,7 +42,7 @@ export function TagPage({ me, secret, fresh }: { me: string; secret: string; fre
           <button className="button" data-glass="0.35" onClick={() => run('', () => lockScreen(link))}><Smartphone size={19} strokeWidth={1.7} /> Put it on my lock screen</button>
           {!fresh && !sure && <button className="link" onClick={() => setSure(true)}>Delete this tag</button>}
           {sure && (
-            <Main busy={busy} onClick={() => run('Deleting…', async () => { await (await chain()).retire(secret); forget(); go({ name: 'home' }, true); })}>
+            <Main busy={busy} onClick={() => run('Deleting…', async () => { await (await chain()).retire(secret); forget(); goHome(); })}>
               Delete it. The sticker will stop working
             </Main>
           )}

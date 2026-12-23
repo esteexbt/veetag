@@ -1,8 +1,9 @@
 import { render } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { Account } from './screens/Account';
 import { Add } from './screens/Add';
 import { ChatPage } from './screens/ChatPage';
+import { Chats } from './screens/Chats';
 import { Found } from './screens/Found';
 import { Home } from './screens/Home';
 import { Lost } from './screens/Lost';
@@ -11,26 +12,50 @@ import { Pay } from './screens/Pay';
 import { Scan } from './screens/Scan';
 import { TagPage } from './screens/TagPage';
 import { Welcome } from './screens/Welcome';
-import { useMe, useView, wallet } from './state';
+import { isTab, type Page, usePages, wallet } from './state';
 import './styles.css';
+import { Nav } from './ui/Nav';
 
-function App() {
-  const view = useView();
-  const me = useMe();
-  // Bring the wallet back quietly, so the first tap is quick.
-  useEffect(() => { wallet().then(async (w) => { if (me && !w.kit.isConnected) await w.whoIsHere(); }).catch(console.error); }, [me]);
-  if (view.name === 'finder') return <Found key={view.secret} me={me} secret={view.secret} />;
-  if (view.name === 'scan') return <Scan />;
+function Content({ view, me }: Page) {
+  if (view.name === 'finder') return <Found me={me} secret={view.secret} />;
   if (!me) return <Welcome />;
   switch (view.name) {
+    case 'scan': return <Scan />;
+    case 'chats': return <Chats me={me} />;
+    case 'money': return <Money me={me} />;
+    case 'account': return <Account me={me} />;
     case 'add': return <Add me={me} />;
     case 'tag': return <TagPage me={me} secret={view.secret} fresh={view.fresh} />;
     case 'lost': return <Lost me={me} secret={view.secret} />;
     case 'chat': return <ChatPage me={me} secret={view.secret} />;
     case 'pay': return <Pay me={me} secret={view.secret} />;
-    case 'money': return <Money me={me} />;
-    case 'account': return <Account me={me} />;
     default: return <Home me={me} />;
   }
+}
+
+function App() {
+  const pages = usePages();
+  const { id, view, me, top } = pages[pages.length - 1];
+  useLayoutEffect(() => scrollTo(0, top), [id]);
+  // Bring the wallet in once the first screen is up and still, so nothing stutters.
+  useEffect(() => {
+    const load = () => wallet().then((w) => me && w.whoIsHere()).catch(console.error);
+    const wait = window.setTimeout(load, 700);
+    return () => clearTimeout(wait);
+  }, [me]);
+  return (
+    <>
+      {pages.map((page) => (
+        <div
+          key={page.id}
+          className={`page${page.leaving ? ` out out-${page.leaving}` : page.motion ? ` in in-${page.motion}` : ''}`}
+          inert={!!page.leaving}
+        >
+          <div style={page.leaving ? { transform: `translateY(${-page.top}px)` } : undefined}><Content {...page} /></div>
+        </div>
+      ))}
+      <Nav here={view.name} hidden={!me || !(isTab(view) || view.name === 'account')} />
+    </>
+  );
 }
 render(<App />, document.getElementById('root')!);

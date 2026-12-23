@@ -15,10 +15,28 @@ uniform vec4 box[${MAX}]; uniform vec2 look[${MAX}]; // radius, milk
 const vec3 NIGHT = vec3(.055,.145,.40), BLUE = vec3(.13,.33,.86), SKY = vec3(.60,.77,1.), PALE = vec3(.93,.955,.99);
 const vec3 ORANGE = vec3(1.,.42,.12), GLOW = vec3(1.,.72,.50);
 
+// On a computer the light runs down the page: night behind the headline on the
+// left, day behind the cards on the right.
+vec3 wide(vec2 p) {
+  float y = p.y / size.y;
+  float x = deep > .5 ? size.x * (.86 - .16 * y) : size.x * (.535 - .15 * y);
+  float d = (p.x - x) / 620. + .07 * sin(y * 5.2 + .4) + .02 * sin(y * 11. + 1.);
+  vec3 top = mix(NIGHT, BLUE, smoothstep(-.95, -.02, d + .10 * sin(y * 4. - 1.)));
+  vec3 below = mix(SKY, PALE, smoothstep(.02, .42, d));
+  below = mix(below, SKY, .5 * smoothstep(.42, .0, abs(d - 1.05 - .12 * sin(y * 3. + 1.))) * smoothstep(.3, 1., y));
+  vec3 c = mix(top, below, smoothstep(-.035, .055, d));
+  float along = smoothstep(1.05, .25, y + .10 * sin(y * 9.));
+  float light = exp(-pow((d + .005) / .040, 2.)) * along;
+  float halo = exp(-pow((d - .055) / .105, 2.)) * along;
+  c = mix(c, GLOW, halo * smoothstep(.25, .9, along) * .62);
+  return mix(c, mix(vec3(.93, .36, .66), ORANGE, smoothstep(.25, .8, light)), light * .97);
+}
+
 vec3 backdrop(vec2 p) {
-  vec2 q = p / size.x;
+  if (size.x >= 900.) return wide(p);
+  vec2 q = vec2(p.x / size.x, p.y / min(size.x, 480.)); // Tablets keep a phone's proportions.
   float bend = .15 * sin(q.x * 3.4 + .5) + .05 * sin(q.x * 7. + 1.7);
-  float line = deep > .5 ? size.y / size.x * .70 : .60;
+  float line = deep > .5 ? size.y / min(size.x, 480.) * .70 : .60;
   float d = q.y - line - bend;
   vec3 top = mix(NIGHT, BLUE, smoothstep(-line * 1.05, -.02, d + .10 * sin(q.x * 4. - 1.)));
   vec3 below = mix(SKY, PALE, smoothstep(.02, .42, d));
@@ -59,7 +77,15 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }`;
 
-const programs = new WeakMap<HTMLCanvasElement, WebGLProgram>();
+// One drawing surface for the whole app. Starting a new one for every page costs
+// a phone long enough to see, right when the page should be moving.
+let glass: { gl: WebGLRenderingContext; program: WebGLProgram } | undefined;
+function surface() {
+  if (glass && !glass.gl.isContextLost()) return glass;
+  const gl = document.createElement('canvas').getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  const program = gl && prepare(gl);
+  return (glass = gl && program ? { gl, program } : undefined);
+}
 
 function prepare(gl: WebGLRenderingContext): WebGLProgram | undefined {
   const program = gl.createProgram()!;
@@ -81,19 +107,19 @@ function prepare(gl: WebGLRenderingContext): WebGLProgram | undefined {
 }
 
 export function paint(canvas: HTMLCanvasElement, screen: HTMLElement, deep: boolean) {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true });
-  if (!gl) return false; // The plain gradient behind the canvas stays.
+  const tools = surface();
+  const ctx = canvas.getContext('2d', { alpha: false });
+  if (!tools || !ctx) return void canvas.remove(); // The plain gradient behind it stays.
+  const { gl, program } = tools;
   const width = screen.clientWidth;
   const height = screen.scrollHeight;
-  const dpr = Math.min(devicePixelRatio || 1, 2, 4096 / height);
+  const dpr = Math.min(devicePixelRatio || 1, 2, 4096 / Math.max(width, height));
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   canvas.style.height = `${height}px`;
+  if (gl.canvas.width < canvas.width) gl.canvas.width = canvas.width;
+  if (gl.canvas.height < canvas.height) gl.canvas.height = canvas.height;
   gl.viewport(0, 0, canvas.width, canvas.height);
-
-  const program = programs.get(canvas) ?? prepare(gl);
-  if (!program) return false;
-  programs.set(canvas, program);
 
   const from = screen.getBoundingClientRect();
   const box = new Float32Array(MAX * 4);
@@ -112,7 +138,8 @@ export function paint(canvas: HTMLCanvasElement, screen: HTMLElement, deep: bool
   gl.uniform4fv(at('box'), box);
   gl.uniform2fv(at('look'), look);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  return true;
+  const { width: w, height: h } = canvas;
+  ctx.drawImage(gl.canvas, 0, gl.canvas.height - h, w, h, 0, 0, w, h);
 }
 
 /** A picture that tells the browser how far to bend each point under the menu. */

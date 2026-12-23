@@ -1,12 +1,15 @@
 import { ArrowLeft, UserRound } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { go } from '../state';
+import { depth, go, goBack } from '../state';
 import { Logo } from './Logo';
 
 const thin = { size: 20, strokeWidth: 1.6 };
 
 export const Bar = ({ account = false }: { account?: boolean }) => (
   <header className="bar">
+    {!account && depth() > 0 && (
+      <button className="round" data-glass="0.12" aria-label="Back" onClick={goBack}><ArrowLeft {...thin} /></button>
+    )}
     <Logo />
     {account && (
       <button className="round" data-glass="0.12" aria-label="Your account" onClick={() => go({ name: 'account' })}>
@@ -23,7 +26,7 @@ export const Back = ({ children }: { children?: ComponentChildren }) => (
       className="round"
       data-glass="0.12"
       aria-label="Back"
-      onClick={() => (history.length > 1 && history.state ? history.back() : go({ name: 'home' }, true))}
+      onClick={goBack}
     >
       <ArrowLeft {...thin} />
     </button>
