@@ -1,7 +1,8 @@
 import { Fingerprint, HandCoins, QrCode } from 'lucide-preact';
 import { behind, setMe, useDo, wallet } from '../state';
-import { Bar, Main, Problem } from '../ui/Bits';
+import { Main, Problem } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
+import { Gap } from '../ui/Top';
 
 const points = [
   { Icon: QrCode, text: 'Put a free tag on anything you own' },
@@ -28,7 +29,7 @@ export function Welcome() {
   const { busy, problem, signUp, signIn } = useSignIn();
   return (
     <Screen hero>
-      <Bar />
+      <Gap />
       <h1>Lost things come back when there's a reward.</h1>
       <section className="glass" data-glass="0.64">
         {points.map(({ Icon, text }) => (

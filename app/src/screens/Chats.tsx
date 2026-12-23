@@ -1,8 +1,9 @@
 import { ChevronRight } from 'lucide-preact';
 import { ago, chain, claims, go, loadTags, useLive, WINDOW } from '../state';
-import { Bar, Problem } from '../ui/Bits';
+import { Problem } from '../ui/Bits';
 import { KindIcon } from '../ui/kinds';
 import { Screen } from '../ui/Screen';
+import { Gap } from '../ui/Top';
 
 type Talk = { secret: string; name: string; kind: string; owner: boolean; text: string; at: number };
 
@@ -32,7 +33,7 @@ export function Chats({ me }: { me: string }) {
   const { value: list, problem } = useLive(() => talks(me), 6000, [me], 'chats');
   return (
     <Screen>
-      <Bar account />
+      <Gap />
       <h1>Chats</h1>
       <section className="glass rows" data-glass="0.64">
         {list?.map((talk) => (

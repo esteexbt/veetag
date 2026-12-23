@@ -1,12 +1,13 @@
 import { type ComponentChildren, toChildArray, type VNode } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { Back, Bar } from './Bits';
+import { Gap } from './Top';
 import { paint, placeOf } from './liquid';
 
 const wide = matchMedia('(min-width: 900px)');
 const named = (part: VNode, name: string) => (part.props as { className?: string } | undefined)?.className?.split(' ')[0] === name;
 const isStack = (part: VNode) => named(part, 'stack');
-const isTop = (part: VNode) => part.type === 'h1' || part.type === 'header' || part.type === Bar || part.type === Back || named(part, 'phone');
+const isTop = (part: VNode) => part.type === 'h1' || part.type === 'header' || part.type === Bar || part.type === Gap || part.type === Back || named(part, 'phone');
 
 /**
  * One page. On a phone everything runs down one column. On a computer the headline

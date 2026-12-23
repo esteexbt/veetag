@@ -11,11 +11,11 @@ export function Add({ me }: { me: string }) {
   const chosen = kinds.find((k) => k.kind === kind);
   const make = () =>
     run('Waiting for you…', async () => {
-      const { tag, done } = await (await chain()).makeTag(me, { name: name.trim() || chosen!.name, kind });
+      const { tag, sent, done } = await (await chain()).makeTag(me, { name: name.trim() || (kind === 'other' ? 'Thing' : chosen!.name), kind });
       const list = peek<List>('tags') ?? { tags: [], locked: 0 };
       put('tags', { ...list, tags: [tag, ...list.tags] });
       go({ name: 'tag', secret: tag.secret, fresh: true }, true);
-      behind(done, () => edit(tag.secret, null), 'Saving…', 'Saved');
+      behind(done, () => edit(tag.secret, null), 'Saving…', 'Saved', sent);
     });
   return (
     <Screen>
@@ -32,7 +32,7 @@ export function Add({ me }: { me: string }) {
         </div>
         <label className="field">
           <span>Name it</span>
-          <input value={name} maxLength={40} placeholder={chosen ? `My ${chosen.name.toLowerCase().replace('id', 'ID')}` : 'Black backpack'} onInput={(e) => setName(e.currentTarget.value)} />
+          <input value={name} maxLength={40} placeholder={kind === 'other' ? 'What is it?' : chosen ? `My ${chosen.name.toLowerCase().replace('id', 'ID')}` : 'Black backpack'} onInput={(e) => setName(e.currentTarget.value)} />
         </label>
         <p style={{ fontSize: '14px' }}>Only you can see this name.</p>
       </section>

@@ -60,8 +60,8 @@ export async function makeTag(owner: string, item: Item): Promise<Doing & { tag:
   const secret = toText(crypto.getRandomValues(new Uint8Array(32)));
   const names = await keyFrom((await namesSecret(true))!, 'names');
   const label = await seal(names, JSON.stringify({ ...item, secret }));
-  const { done } = await act(live.veetag, 'register', [person(owner), idOf(secret), bytes(label), prove(secret, 'register', owner)]);
-  return { done, tag: { ...item, secret, owner, label, reward: 0n, claimEnds: 0, closing: false, returns: 0 } };
+  const doing = await act(live.veetag, 'register', [person(owner), idOf(secret), bytes(label), prove(secret, 'register', owner)]);
+  return { ...doing, tag: { ...item, secret, owner, label, reward: 0n, claimEnds: 0, closing: false, returns: 0 } };
 }
 
 /**

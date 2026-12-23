@@ -46,7 +46,7 @@ export function Wallpaper({ me, secret }: { me: string; secret: string }) {
   const clock = new Date();
   const save = () => run('Making it…', async () => {
     const how = await saveWallpaper(mixFor(pick.look, pick.seed), link, pick.words.trim(), device);
-    if (how === 'saved') notify(`Saved. Now set it as your ${device}'s lock screen in its settings.`, 'good');
+    if (how === 'saved') notify('Saved. Now set it as your lock screen.', 'good');
   });
   return (
     <Screen>

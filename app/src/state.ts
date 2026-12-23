@@ -223,15 +223,19 @@ export function useNotice(): Notice {
 /**
  * Stellar takes a few seconds to confirm. The person has already signed, so the
  * page moves on and this waits instead. If it fails, everything is put back as it
- * was and they are told.
+ * was and they are told. For small free things, `sent` lets the notice finish as
+ * soon as Stellar has taken it. Anything with a reward in it waits until it is final.
  */
-export async function behind(done: Promise<unknown>, undo: () => void, words?: string, after?: string) {
+export async function behind(done: Promise<unknown>, undo: () => void, words?: string, after?: string, sent?: Promise<unknown>) {
   writes++;
   epoch++;
   if (words) tellNotice({ text: words, kind: 'busy' });
+  const finish = () => { if (words) tellNotice(after ? { text: after, kind: 'good' } : null); };
   try {
+    await sent;
+    if (sent) finish();
     await done;
-    if (words) tellNotice(after ? { text: after, kind: 'good' } : null);
+    if (!sent) finish();
   } catch (error) {
     undo();
     tellNotice({ text: explain(error), kind: 'bad' });

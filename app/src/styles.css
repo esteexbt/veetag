@@ -44,6 +44,17 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .word svg { color: var(--orange); }
 .round[data-glass] { background: none; color: #fff; }
 
+/* One logo and one corner button for every page. */
+.top { position: absolute; z-index: 3; inset: 0 0 auto; padding: 16px max(20px, (100% - 440px) / 2) 0; display: flex; align-items: center; height: 60px; pointer-events: none; transition: opacity 0.25s; }
+.top .away, .top.away { opacity: 0; transition-duration: 0.12s; }
+.corner { position: relative; flex: none; width: 48px; height: 48px; padding: 2px; margin: -2px; transition: opacity 0.25s; }
+.corner canvas { position: absolute; left: 0; top: 0; width: 100%; }
+.corner .round { position: relative; pointer-events: auto; }
+.corner svg { grid-area: 1 / 1; transition: opacity 0.2s, transform 0.4s var(--give); }
+.corner .round > :last-child, .corner .open > :first-child { opacity: 0; transform: rotate(-45deg) scale(0.6); }
+.corner .open > :last-child { opacity: 1; transform: none; }
+.corner .round:not(.open) > :first-child { transform: none; }
+
 h1 { font-weight: 400; font-size: 31px; line-height: 1.14; letter-spacing: -0.035em; text-wrap: balance; }
 h2 { font-weight: 500; font-size: 17px; letter-spacing: -0.015em; }
 p { line-height: 1.45; }
@@ -61,6 +72,11 @@ p { line-height: 1.45; }
 .button.main { background: var(--navy); border-color: var(--navy); color: #fff; }
 .deep .button.main { background: #fff; border-color: #fff; color: var(--ink); }
 .pair { display: flex; gap: 10px; }
+/* A title over a card lines up with what is inside the card, not with its round corners. */
+.over { display: flex; align-items: center; margin-top: 6px; padding: 0 20px; }
+.over h2 { flex: 1; }
+/* One under the other, where there is room for both. */
+@media (max-width: 899px) and (min-height: 661px) { .pair.tall { flex-direction: column; } .pair.tall .button { flex: none; width: 100%; } }
 .link { color: var(--blue); font-weight: 500; font-size: 15px; min-height: 44px; display: inline-flex; gap: 5px; align-items: center; justify-content: center; white-space: nowrap; }
 .chip { font-size: 13px; font-weight: 500; padding: 5px 11px; border-radius: 20px; white-space: nowrap; }
 .chip.good { color: var(--good); background: rgb(196 236 215 / 0.8); }
@@ -123,8 +139,8 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 .field input { height: 54px; border-radius: 27px; padding: 0 20px; background: #fff; font-size: 16px; width: 100%; }
 .field textarea { border-radius: 27px; padding: 16px 20px; background: #fff; font-size: 16px; line-height: 1.4; resize: none; field-sizing: content; width: 100%; }
 .field input:focus-visible, .field textarea:focus-visible, .write textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
-.kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 4px; margin-bottom: 20px; }
-.kinds button { display: grid; justify-items: center; gap: 6px; font-size: 12px; letter-spacing: -0.01em; padding: 0; white-space: nowrap; }
+.kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 0; margin-bottom: 22px; }
+.kinds button { display: grid; justify-items: center; gap: 7px; font-size: 13px; letter-spacing: -0.01em; padding: 0; white-space: nowrap; }
 .kinds [aria-checked='true'] .round { background: var(--navy); color: #fff; }
 .amount { display: flex; align-items: baseline; font-size: 72px; margin: 8px 0 18px -2px; }
 .amount input { height: 1em; line-height: 1; letter-spacing: inherit; outline: none; caret-color: var(--blue); }
@@ -150,7 +166,7 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 @page { size: A4; margin: 12mm; }
 @media print {
   body { background: #fff; }
-  .screen, .nav, .backdrop, .notice { display: none; }
+  .screen, .nav, .backdrop, .notice, .top { display: none; }
   #root { min-height: 0; }
   .page { height: auto; min-height: 0; }
   .sheet { display: grid; grid-template-columns: repeat(3, 50mm); gap: 8mm; justify-content: center; }
@@ -189,12 +205,15 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 @keyframes from-below { from { transform: translateY(110%); } }
 
 /* What's still finishing, told in one line at the top. */
-.notice { position: fixed; z-index: 6; top: 12px; right: 72px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 22px; background: #0a1740; color: #fff; font-size: 14px; font-weight: 500; line-height: 1.35; transform-origin: 100% 50%; transition: transform 0.45s var(--give), opacity 0.2s; }
-.notice.long { top: 64px; left: 20px; right: 20px; height: auto; padding: 14px 18px; border-radius: 22px; font-size: 15px; }
-.notice.away { transform: scale(0.7); opacity: 0; pointer-events: none; }
-.notice.good svg { color: #7fe0b0; }
-.notice.bad svg { color: #ffb4a8; }
-.notice svg, .notice .spin { flex: none; }
+.notice { position: fixed; z-index: 6; top: max(15px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; display: flex; justify-content: center; overflow: hidden; border: 1px solid rgb(20 34 61 / 0.1); border-radius: 22px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 20px; transition: transform 0.5s var(--give), width 0.4s var(--settle), opacity 0.18s; }
+.notice > span { flex: none; box-sizing: border-box; width: max-content; max-width: min(100vw - 34px, 380px); display: flex; align-items: center; gap: 10px; padding: 11px 18px 11px 13px; }
+.notice > span > span { animation: appear 0.3s ease-out; text-wrap: balance; }
+.notice i { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 13px; font-weight: 700; }
+.notice .good { background: #14804f; animation: pop-in 0.4s var(--give); }
+.notice .bad { background: var(--danger); animation: pop-in 0.4s var(--give); }
+.notice .spin { border-color: rgb(20 34 61 / 0.16); border-top-color: var(--blue); }
+@media (max-width: 899px) { .notice.small { translate: calc(-50% + 26px) 0; } } /* Between the logo and the button. */
+.notice.away { transform: translateY(-170%) scale(0.9); opacity: 0; pointer-events: none; transition: transform 0.35s ease-in, opacity 0.25s 0.05s; }
 .room { height: 88px; flex: none; }
 .stack { margin-top: auto; display: grid; gap: 10px; }
 
@@ -219,9 +238,6 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 .out { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .in :is(.screen > :not(.bar, .side), .side > .stack, .flow > *), .in .bar > * { animation: arrive 0.4s var(--settle) 0.05s both; }
 .out :is(.screen > :not(.bar, .side), .side > .stack, .flow > *), .out .bar > * { animation: leave 0.11s ease-out both; }
-/* Side by side pages share the logo, so it never blinks or moves. */
-.in-swap .bar > .word { animation: none; }
-.out-swap .bar > .word { animation: none; opacity: 0; }
 .deep > canvas { animation: appear 0.35s ease-out; }
 .in-push { --from: 26px; }
 .out-push { --to: -14px; }
@@ -275,12 +291,12 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
   .screen > .phone { grid-column: 1; grid-row: 2; justify-self: center; height: min(100dvh - 116px, 720px); margin: 20px 0 0; }
   .screen > .phone.laptop { width: min(100%, (100dvh - 200px) * 1.6); height: auto; justify-self: start; margin-top: var(--air); }
   .flow > .button { width: 100%; }
-  .bar > .round:last-child:not(:first-child) { color: var(--ink); }
+  .top { padding: 24px max(48px, (100vw - 1080px) / 2) 0; height: 68px; }
+  .corner .round { color: var(--ink); }
   .room { display: none; }
   .nav { top: 14px; bottom: auto; left: auto; right: calc(max(48px, (100vw - 1080px) / 2) + 58px); translate: none; }
   .nav.away { transform: translateY(-150%); }
-  .notice { top: 24px; right: calc(max(48px, (100vw - 1080px) / 2) + 348px); }
-  .notice.long { top: 24px; left: 50%; right: auto; width: 420px; margin-left: -210px; }
+  .notice { top: 23px; }
   .hero > .glass { grid-column: 2; grid-row: 2; align-self: start; margin-top: var(--air); }
   .screen.hero { grid-template-rows: auto auto minmax(0, 1fr); }
   .screen.hero > .stack:not(canvas) { grid-column: 1; grid-row: 3; max-width: 380px; margin-top: 32px; align-self: start; }

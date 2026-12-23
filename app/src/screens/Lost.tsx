@@ -20,8 +20,8 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
     behind(done, () => back.forEach((undo) => undo()), 'Locking…', 'Locked');
   };
   const collect = async () => {
-    const { done } = await (await chain()).collect(me);
-    behind(done, spend(-50n * 10_000_000n), 'Getting it…', 'Here it is');
+    const { sent, done } = await (await chain()).collect(me);
+    behind(done, spend(-50n * 10_000_000n), 'Getting it…', 'Here it is', sent);
   };
   const takeBack = async () => {
     const { done } = await (await chain()).takeBack(secret);

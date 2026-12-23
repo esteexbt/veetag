@@ -18,6 +18,7 @@ import { isTab, type Page, usePages, wallet } from './state';
 import './styles.css';
 import { Backdrop } from './ui/Backdrop';
 import { Nav } from './ui/Nav';
+import { Top } from './ui/Top';
 
 function Content({ view, me }: Page) {
   if (view.name === 'finder') return <Found me={me} secret={view.secret} />;
@@ -60,6 +61,7 @@ function App() {
           <div style={page.leaving ? { transform: `translateY(${-page.top}px)` } : undefined}><Content {...page} /></div>
         </div>
       ))}
+      <Top view={view} me={me} />
       <Notice />
       <Nav here={view.name} hidden={!me || !(isTab(view) || view.name === 'account')} />
     </>

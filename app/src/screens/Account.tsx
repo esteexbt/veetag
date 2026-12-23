@@ -1,10 +1,10 @@
-import { Check, ChevronRight, Copy, ExternalLink, LogOut, X } from 'lucide-preact';
+import { Check, ChevronRight, Copy, ExternalLink, LogOut } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import { forgetAll, goBack, setMe, useDo, wallet } from '../state';
+import { forgetAll, setMe, useDo, wallet } from '../state';
 import { Ask } from '../ui/Ask';
 import { Problem } from '../ui/Bits';
-import { Logo } from '../ui/Logo';
 import { Screen } from '../ui/Screen';
+import { Gap } from '../ui/Top';
 
 const thin = { size: 20, strokeWidth: 1.6 };
 
@@ -26,10 +26,7 @@ export function Account({ me }: { me: string }) {
     });
   return (
     <Screen>
-      <header className="bar">
-        <Logo />
-        <button className="round" data-glass="0.12" aria-label="Close" onClick={goBack}><X {...thin} /></button>
-      </header>
+      <Gap />
       <h1>Your account</h1>
       <section className="glass rows" data-glass="0.64">
         <button className="row" onClick={copy}>

@@ -1,21 +1,17 @@
-import { ArrowLeft, UserRound } from 'lucide-preact';
+import { ArrowLeft } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { CANCELLED, depth, go, goBack } from '../state';
+import { CANCELLED, depth, goBack } from '../state';
 import { Logo } from './Logo';
 
 const thin = { size: 20, strokeWidth: 1.6 };
 
-export const Bar = ({ account = false }: { account?: boolean }) => (
+/** The header for someone who came from a sticker. Everyone else has the one in Top. */
+export const Bar = () => (
   <header className="bar">
-    {!account && depth() > 0 && (
+    {depth() > 0 && (
       <button className="round" data-glass="0.12" aria-label="Back" onClick={goBack}><ArrowLeft {...thin} /></button>
     )}
     <Logo />
-    {account && (
-      <button className="round" data-glass="0.12" aria-label="Your account" onClick={() => go({ name: 'account' })}>
-        <UserRound {...thin} />
-      </button>
-    )}
   </header>
 );
 

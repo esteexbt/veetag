@@ -1,9 +1,10 @@
 import { Plus, QrCode } from 'lucide-preact';
 import type { Mine } from '../chain/tags';
 import { WINDOW, ago, chain, day, go, money, now, useLive, useTags, yours } from '../state';
-import { Bar, Problem } from '../ui/Bits';
+import { Problem } from '../ui/Bits';
 import { KindIcon } from '../ui/kinds';
 import { Screen } from '../ui/Screen';
+import { Gap } from '../ui/Top';
 
 const open = (tag: Mine) => tag.claimEnds > now();
 
@@ -59,7 +60,7 @@ export function Home({ me }: { me: string }) {
 
   return (
     <Screen>
-      <Bar account />
+      <Gap />
       <h1>{title}</h1>
       {!tags && !problem && <section className="glass" data-glass="0.64" style={{ height: '190px' }} aria-busy="true" />}
       {!tags && <Problem>{problem}</Problem>}
@@ -70,16 +71,14 @@ export function Home({ me }: { me: string }) {
         <section key={tag.secret} className="glass" data-glass="0.64">
           <div className="row" style={{ padding: '0 0 12px' }}>
             <span className="round"><KindIcon kind={tag.kind} /></span>
-            <span><b>{tag.name}</b><small>{tag.closing && open(tag) ? `Your money is free on ${day(tag.claimEnds)}` : 'Nobody has said they found it yet'}</small></span>
+            <span><b>{tag.name}</b><small>{tag.closing && open(tag) ? `Your money is free on ${day(tag.claimEnds)}` : 'Nobody has found it yet'}</small></span>
+            <button className="round" aria-label={`See the tag for ${tag.name}`} onClick={() => go({ name: 'tag', secret: tag.secret })}><QrCode size={20} strokeWidth={1.6} /></button>
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', margin: '8px 0 16px' }}>
             <span className="money" style={{ fontSize: '42px', flex: 1 }}>{money(tag.reward)}</span>
-            <span style={{ fontSize: '14px' }}>waiting for a finder</span>
+            <span style={{ fontSize: '14px' }}>for whoever finds it</span>
           </div>
-          <div className="pair">
-            <button className="button" onClick={() => go({ name: 'tag', secret: tag.secret })}>See the tag</button>
-            <button className="button" onClick={() => go({ name: 'lost', secret: tag.secret })}>Change reward</button>
-          </div>
+          <button className="button" style={{ width: '100%' }} onClick={() => go({ name: 'lost', secret: tag.secret })}>Change the reward</button>
         </section>
       ))}
 
@@ -91,8 +90,8 @@ export function Home({ me }: { me: string }) {
       )}
 
       {!!tags?.length && !!(found.length || lost.length) && (
-        <div style={{ display: 'flex', alignItems: 'center', margin: '6px 0 0' }}>
-          <h2 style={{ flex: 1 }}>{safe.length ? 'With you' : 'Tag something else'}</h2>
+        <div className="over">
+          <h2>{safe.length ? 'With you' : 'Tag something else'}</h2>
           <button className="link" onClick={() => go({ name: 'add' })}><Plus size={17} /> Add a tag</button>
         </div>
       )}

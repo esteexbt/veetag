@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { go } from '../state';
-import { Bar } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
+import { Gap } from '../ui/Top';
 
 /** The secret inside a Veetag link, from this site or any other. */
 const secretIn = (text: string) => /\/t#([\w-]{43})$/.exec(text.trim())?.[1];
@@ -46,7 +46,7 @@ export function Scan() {
   }, []);
   return (
     <Screen>
-      <Bar account />
+      <Gap />
       <h1>Found something? Scan its tag</h1>
       <section className="glass" data-glass="0.64">
         <video ref={video} className="eye" muted playsInline />

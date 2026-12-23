@@ -1,10 +1,10 @@
-import { Laptop, Printer, Smartphone, X } from 'lucide-preact';
+import { Laptop, Printer, Smartphone } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { behind, chain, edit, go, goHome, owns, useDo, useTags, yours } from '../state';
 import { Ask } from '../ui/Ask';
 import { Problem } from '../ui/Bits';
-import { Logo } from '../ui/Logo';
 import { Screen } from '../ui/Screen';
+import { Gap } from '../ui/Top';
 import { Sticker } from '../ui/Tag';
 
 export const linkFor = (secret: string) => `${location.origin}/t#${secret}`;
@@ -15,34 +15,32 @@ export function TagPage({ me, secret, fresh }: { me: string; secret: string; fre
   const [sure, setSure] = useState(false);
   const { busy, problem, run } = useDo();
   const link = linkFor(secret);
+  const screen = tag?.kind === 'phone' || tag?.kind === 'laptop'; // It can wear its tag, so that comes first.
   const remove = () => run('Waiting for you…', async () => {
-    const { done } = await (await chain()).retire(secret);
+    const { sent, done } = await (await chain()).retire(secret);
     const undo = edit(secret, null);
     goHome();
-    behind(done, undo, 'Deleting…', 'Deleted');
+    behind(done, undo, 'Deleting…', 'Deleted', sent);
   });
   return (
     <>
       <Screen>
-        <header className="bar">
-          <Logo />
-          <button className="round" data-glass="0.12" aria-label="Close" onClick={() => goHome()}><X size={20} strokeWidth={1.6} /></button>
-        </header>
+        <Gap />
         <h1>{!tag ? 'Your tag' : fresh ? `${owns(yours(tag.name))} tag is ready` : tag.name}</h1>
         <section className="glass hug" data-glass="0.64">
           <Sticker link={link} />
         </section>
-        <p className="soft small under">{tag?.kind === 'phone' || tag?.kind === 'laptop' ? 'Put it on the lock screen, or print it 5 cm wide.' : 'Prints 5 cm wide. Stick it where a stranger would look first.'}</p>
+        <p className="soft small under">{screen ? 'Put it on the lock screen, or print it 5 cm wide.' : 'Prints 5 cm wide. Stick it where a stranger would look first.'}</p>
         <div className="stack">
           <Problem>{problem || (tag ? '' : missing)}</Problem>
-          <div className="pair">
+          <div className="pair tall">
             {/* Only for things with a screen. Your keys on your phone's lock screen would say the wrong thing. */}
             {tag && ['phone', 'laptop', 'other'].includes(tag.kind) && (
-              <button className="button" data-glass="0.35" onClick={() => go({ name: 'wallpaper', secret })}>
+              <button className={`button${screen ? ' main' : ''}`} data-glass={screen ? undefined : '0.35'} onClick={() => go({ name: 'wallpaper', secret })}>
                 {tag.kind === 'laptop' ? <Laptop size={19} strokeWidth={1.7} /> : <Smartphone size={19} strokeWidth={1.7} />} Wallpaper
               </button>
             )}
-            <button className="button main" onClick={() => print()}><Printer size={19} strokeWidth={1.7} /> Print it</button>
+            <button className={`button${screen ? '' : ' main'}`} data-glass={screen ? '0.35' : undefined} onClick={() => print()}><Printer size={19} strokeWidth={1.7} /> Print it</button>
           </div>
           {!fresh && !tag?.reward && !tag?.finder && <button className="link" disabled={!!busy} onClick={() => setSure(true)}>{busy || 'Delete this tag'}</button>}
           {sure && (

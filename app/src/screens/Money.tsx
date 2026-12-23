@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { behind, chain, money, spend, useDo, useLive } from '../state';
-import { Bar, Main, Problem } from '../ui/Bits';
+import { Main, Problem } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
+import { Gap } from '../ui/Top';
 
 export function Money({ me }: { me: string }) {
   const { value: balance } = useLive(async () => (await chain()).balance(me), 8000, [me], 'balance');
@@ -23,7 +24,7 @@ export function Money({ me }: { me: string }) {
   };
   return (
     <Screen>
-      <Bar account />
+      <Gap />
       <h1>Your money</h1>
       <section className="glass" data-glass="0.64">
         <p className="money" style={{ fontSize: '64px', margin: '0 0 12px -2px' }}>{balance === undefined ? '$ …' : money(balance)}</p>
@@ -43,8 +44,8 @@ export function Money({ me }: { me: string }) {
             <Main busy={busy} onClick={() => run('Waiting…', async () => {
               setDone('');
               try {
-                const { done: sent } = await (await chain()).collect(me);
-                behind(sent, spend(-50n * 10_000_000n), 'Getting it…', 'Here it is');
+                const { sent, done } = await (await chain()).collect(me);
+                behind(done, spend(-50n * 10_000_000n), 'Getting it…', 'Here it is', sent);
               } catch (error) {
                 if (/Contract, #1\)/.test(String((error as Error).message))) return setDone("You've had today's $50. Come back tomorrow.");
                 throw error;

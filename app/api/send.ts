@@ -112,30 +112,34 @@ export async function POST(request: Request): Promise<Response> {
   if (auth.some((entry) => entry.credentials.type === 'sorobanCredentialsSourceAccount'))
     return refuse(403, 'Every action needs its own signature.');
 
+  const draft = (from: Account) =>
+    new TransactionBuilder(from, { fee: TIP, networkPassphrase }).addOperation(Operation.invokeHostFunction({ func, auth })).setTimeout(60).build();
   const first = Math.floor(Math.random() * LANES);
+  // Trying it out doesn't need the lane's place in line, so both questions go out together.
+  let account: Promise<Account> | undefined = open(lane(first));
+  account.catch(() => {});
+  let check: rpc.Api.SimulateTransactionResponse;
+  try {
+    check = await server.simulateTransaction(draft(new Account(lane(first).publicKey(), '0')));
+  } catch (error) {
+    console.error(error);
+    return refuse(503, 'Stellar is busy. Try again.');
+  }
+  if (rpc.Api.isSimulationError(check)) return refuse(422, check.error);
   for (let attempt = 0; attempt < 4; attempt++) {
     const key = lane((first + attempt) % LANES);
     try {
-      const draft = new TransactionBuilder(await open(key), { fee: TIP, networkPassphrase })
-        .addOperation(Operation.invokeHostFunction({ func, auth }))
-        .setTimeout(60)
-        .build();
-      const check = await server.simulateTransaction(draft);
-      if (rpc.Api.isSimulationError(check)) return refuse(422, check.error);
-      const tx = rpc.assembleTransaction(draft, check).build();
+      const tx = rpc.assembleTransaction(draft(await (account ?? open(key))), check).build();
       if (BigInt(tx.fee) > MAX_FEE) return refuse(422, 'That action costs too much to send.');
       tx.sign(key);
       const sent = await server.sendTransaction(tx);
-      if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') {
-        // Wait here, so the phone hears back once it is really done.
-        const done = await server.pollTransaction(sent.hash, { attempts: 120, sleepStrategy: () => 350 });
-        if (done.status === 'FAILED') return refuse(422, 'Stellar turned that down.');
-        return reply(200, { success: true, hash: sent.hash });
-      }
+      // The phone watches Stellar for the result itself, so it never has to take our word for it.
+      if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') return reply(200, { success: true, hash: sent.hash });
       // Another request took this lane's turn. Use the next lane.
     } catch (error) {
       console.error(error);
     }
+    account = undefined;
   }
   return refuse(503, 'Stellar is busy. Try again.');
 }
