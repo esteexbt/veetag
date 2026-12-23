@@ -49,10 +49,11 @@ const canvasOf = (width: number, height: number) => {
 };
 const blobOf = (canvas: HTMLCanvasElement, type: string) => new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!), type, 0.9));
 
-/** `square` has the code in it, and round corners. `whole` is the photo for a lock screen. */
+/** `square` has the code in it. `whole` is the photo for a lock screen. */
 export type Worn = { square: string; whole: string };
 const SIDE = 650;
-const SHELF = 'veetag.pictures';
+const SHELF = 'veetag.pictures.2';
+caches.delete('veetag.pictures').catch(() => {}); // The first ones had their corners drawn in.
 const place = (id: string, part: string) => `/pictures/${id}/${part}`;
 
 const worn = new Map<string, Worn>();

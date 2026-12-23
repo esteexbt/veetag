@@ -19,8 +19,6 @@ const PARTS = STEPS * TAPS.length;
 
 /** How much of the picture's edge has no code in it, as a share of the rest. */
 const RIM = 0.02; // KEEP
-/** How round the corners are, as a share of the whole thing. The reader works from the sides, so this can change. */
-const ROUND = 0.1;
 
 export type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 type Point = [x: number, y: number];
@@ -418,10 +416,9 @@ function* outlines(gray: Float32Array, width: number, height: number): Generator
         if (x > right) right = x;
         if (y < top) top = y;
         if (y > bottom) bottom = y;
-        if (x > 0 && mark[i - 1] === 1) { mark[i - 1] = 2; queue[tail++] = i - 1; }
-        if (x < width - 1 && mark[i + 1] === 1) { mark[i + 1] = 2; queue[tail++] = i + 1; }
-        if (y > 0 && mark[i - width] === 1) { mark[i - width] = 2; queue[tail++] = i - width; }
-        if (y < height - 1 && mark[i + width] === 1) { mark[i + width] = 2; queue[tail++] = i + width; }
+        // Its neighbours, corners too.
+        for (let v = Math.max(0, y - 1); v <= y + 1 && v < height; v++)
+          for (let u = Math.max(0, x - 1); u <= x + 1 && u < width; u++) if (mark[v * width + u] === 1) { mark[v * width + u] = 2; queue[tail++] = v * width + u; }
       }
       if (right - left < short * 0.2 || bottom - top < short * 0.2 || tail < short * 0.5) continue;
       if (right - left > width - 3 && bottom - top > height - 3) continue;
@@ -505,25 +502,21 @@ const shots: Shot[] = [
   { size: 290, tilt: 0.05, soft: 1.9, dark: 0.2, fade: 0.24 },
 ];
 
+const TINT = [1.5, 0.95, 0.2]; // How much of a shade red, green and blue each lose.
 /**
- * Rounds the picture's corners, on white, with a little more of itself round the outside
- * where no code is. `edge` darkens that rim, for a picture so pale it would melt into
- * the paper and never be found.
+ * The picture with a little more of itself round the outside, where no code is. `shade`
+ * tints all of it a soft blue, for a picture so pale it would melt into the paper and
+ * never be found. Whatever shows it rounds its corners. The reader doesn't need them.
  */
-function frame(picture: Pixels, edge: number): Pixels {
+function frame(picture: Pixels, shade: number): Pixels {
   const rim = Math.round(picture.width * RIM);
   const width = picture.width + 2 * rim;
   const data = new Uint8ClampedArray(width * width * 4).fill(255);
-  const bend = width * ROUND;
   const inside = (at: number) => { const i = at - rim; return i < 0 ? -i : i >= picture.width ? 2 * picture.width - 2 - i : i; };
   for (let y = 0; y < width; y++)
     for (let x = 0; x < width; x++) {
-      const [dx, dy] = [x, y].map((at) => Math.abs(at + 0.5 - width / 2) - width / 2 + bend);
-      const deep = bend - Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - Math.min(Math.max(dx, dy), 0); // How far in from the outside.
-      const shown = Math.max(0, Math.min(1, deep + 0.5));
-      const light = 1 - edge * Math.max(0, Math.min(1, (rim - deep) / rim + 0.5));
       const from = (inside(y) * picture.width + inside(x)) * 4;
-      for (let c = 0; c < 3; c++) data[(y * width + x) * 4 + c] = 255 * (1 - shown) + picture.data[from + c] * light * shown;
+      for (let c = 0; c < 3; c++) data[(y * width + x) * 4 + c] = picture.data[from + c] * (1 - shade * TINT[c]);
     }
   return { data, width, height: width };
 }
@@ -583,16 +576,20 @@ const strengths = [
 ];
 
 /**
- * Puts a code in a square picture, as gently as still reads from three bad photos, and
- * gives it back with round corners.
+ * Puts a code in a square picture, as gently as still reads from three bad photos.
  * Undefined when even the strongest try doesn't.
  */
 export function disguise(picture: Pixels, code: Uint8Array): Pixels | undefined {
+  // Where the edge is nearly white, there would be nothing to see against the paper.
+  const { data, width } = picture;
+  let pale = 0;
+  for (let i = 0; i < width; i++) for (const at of [i, (width - 1) * width + i, i * width, i * width + width - 1]) if (lightAt(data, at * 4) > 225) pale++;
+  const shades = pale > width ? [0.1, 0.15] : [0, 0.05, 0.1];
   for (const { loud, most, calm } of strengths) {
     const made = { ...picture, data: picture.data.map((v, i) => (i % 4 === 3 ? 255 : v * (1 - calm) + 128 * calm)) };
     apply(made, hide(made, code, loud, most));
-    for (const edge of [0, 0.2, 0.4]) {
-      const framed = frame(made, edge);
+    for (const shade of shades) {
+      const framed = frame(made, shade);
       if (shots.every((shot) => readGray(snap(framed, shot), 400, 400)?.join() === code.join())) return framed;
     }
   }

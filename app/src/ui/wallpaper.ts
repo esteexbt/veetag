@@ -148,15 +148,20 @@ function drawOwn(ctx: CanvasRenderingContext2D, { whole, square }: Own, words: s
   sky.addColorStop(1, 'rgb(8 14 34 / 0)');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
-  const [side, rim] = [480 * u, 40 * u];
+  const [side, rim, bend] = [492 * u, 34 * u, 60 * u];
   const card = { w: side + 2 * rim, h: side + rim + (words ? 150 : 104) * u };
   const x = wide ? w * 0.8 - card.w / 2 : (w - card.w) / 2;
   const y = wide ? h * 0.5 - card.h / 2 : Math.min(h * 0.655 - card.h / 2, h - card.h - 330 * u);
   ctx.fillStyle = '#fff';
   ctx.beginPath();
-  ctx.roundRect(x, y, card.w, card.h, 56 * u);
+  ctx.roundRect(x, y, card.w, card.h, bend);
   ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x + rim, y + rim, side, side, bend - rim); // Inside a round corner, take off the gap between them.
+  ctx.clip();
   ctx.drawImage(square, x + rim, y + rim, side, side);
+  ctx.restore();
   ctx.fillStyle = '#14223d';
   ctx.textAlign = 'center';
   const write = (text: string, size: number, weight: number, up: number) => {

@@ -40,7 +40,7 @@ export function TagPage({ me, secret, fresh }: { me: string; secret: string; fre
         <div className="stack">
           <Problem>{tag ? '' : missing}</Problem>
           <div className="pair tall">
-            {/* Only for things with a screen. Your keys on your phone's lock screen would say the wrong thing. */}
+            {/* Only for things with a screen. An ID card's tag on a phone would point a finder at the wrong thing. */}
             {tag && ['phone', 'laptop', 'other'].includes(tag.kind) && (
               <button className={`button${screen ? ' main' : ''}`} data-glass={screen ? undefined : '0.35'} onClick={() => go({ name: 'wallpaper', secret })}>
                 {tag.kind === 'laptop' ? <Laptop size={19} strokeWidth={1.7} /> : <Smartphone size={19} strokeWidth={1.7} />} Wallpaper

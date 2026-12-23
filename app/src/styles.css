@@ -64,7 +64,7 @@ p { line-height: 1.45; }
 /* Nested corners share one centre: inner radius = 36 minus the 20 between them. */
 .glass { border-radius: 36px; padding: 20px; }
 .glass + .glass { margin-top: 12px; }
-.hug { width: fit-content; max-width: 100%; align-self: center; margin-inline: auto; }
+.hug { padding: 10px; width: fit-content; max-width: 100%; align-self: center; margin-inline: auto; }
 .button { height: 54px; border-radius: 27px; padding: 0 20px; font-weight: 500; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: 1; white-space: nowrap; background: var(--glass-strong); border: 1px solid var(--edge); color: var(--ink); }
 .button[data-glass] { background: none; border-color: transparent; }
 /* On a white card the second button needs a soft fill to be seen. */
@@ -103,10 +103,12 @@ p { line-height: 1.45; }
 .nav button[aria-current] { color: var(--blue); }
 
 /* The sticker. The white around the code is the clear space a scanner needs. */
-.sticker { background: #fff; border-radius: 16px; padding: 24px 24px 18px; margin: 0; }
+/* Glass 36, sticker 26, picture 12: each is the one outside it, minus the gap. */
+.sticker { background: #fff; border-radius: 26px; padding: 24px 24px 18px; margin: 0; }
 .sticker figcaption { font-size: 20px; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; text-align: center; padding-top: 16px; }
-.code { display: block; width: min(100vw - 128px, 100dvh - 456px, 300px); min-width: 140px; fill: #14223d; }
-.worn { width: min(100vw - 128px, 100dvh - 484px, 300px); height: auto; margin-inline: auto; }
+.code { display: block; width: min(100vw - 108px, 100dvh - 440px, 300px); min-width: 140px; fill: #14223d; }
+.sticker:has(.worn) { padding: 14px 14px 18px; }
+.worn { width: min(100vw - 88px, 100dvh - 464px, 320px); height: auto; aspect-ratio: 1; margin-inline: auto; border-radius: 12px; }
 .sticker small { display: block; font-size: 15px; font-weight: 400; letter-spacing: -0.01em; padding-top: 3px; }
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 26px; }
 .pair > * { min-width: 0; }
@@ -188,8 +190,10 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
   #root { min-height: 0; }
   .page { height: auto; min-height: 0; }
   .sheet { display: grid; grid-template-columns: repeat(3, 50mm); gap: 8mm; justify-content: center; }
-  .sheet .sticker { width: 50mm; padding: 4.3mm 4.3mm 3.2mm; border-radius: 2.9mm; border: 0.2mm solid #c3cad6; break-inside: avoid; margin: 0; }
+  .sheet .sticker { width: 50mm; padding: 4.3mm 4.3mm 3.2mm; border-radius: 4.6mm; border: 0.2mm solid #c3cad6; break-inside: avoid; margin: 0; }
+  .sheet .sticker:has(.worn) { padding: 2.5mm 2.5mm 3.2mm; }
   .sheet .code { width: 100%; }
+  .sheet .worn { border-radius: 2.1mm; }
   .sheet .sticker figcaption { font-size: 9.6pt; padding-top: 2.9mm; }
   .sheet .sticker small { font-size: 8pt; padding-top: 0.4mm; }
 }
@@ -315,8 +319,8 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
   .stack { margin-top: 8px; }
   .code { width: min(100dvh - 392px, 300px); }
   .side:has(> .stack .link) .code { width: min(100dvh - 470px, 300px); }
-  .worn { width: min(100dvh - 420px, 300px); }
-  .side:has(> .stack .link) .worn { width: min(100dvh - 498px, 300px); }
+  .worn { width: min(100dvh - 400px, 320px); }
+  .side:has(> .stack .link) .worn { width: min(100dvh - 478px, 320px); }
   .screen > .phone { grid-column: 1; grid-row: 2; justify-self: center; height: min(100dvh - 116px, 720px); margin: 20px 0 0; }
   .screen > .phone.laptop { width: min(100%, (100dvh - 200px) * 1.6); height: auto; justify-self: start; margin-top: var(--air); }
   .flow > .button { width: 100%; }

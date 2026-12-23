@@ -78,7 +78,7 @@ export function Screen({ children, deep = false, hero = false }: { children: Com
         now.foot = card.lastElementChild!.animate([{ transform: `translateY(${from - height}px)`, position: 'relative', zIndex: 1 }, { transform: 'none', position: 'relative', zIndex: 1 }], how);
       if (same) for (const part of [move, now.foot]) if (part) part.currentTime = time;
       now.move = move;
-      move.onfinish = () => { now.move = undefined; };
+      move.onfinish = () => { now.move = undefined; fit(); }; // Something may have loaded on the way.
     }
     follow();
   };
