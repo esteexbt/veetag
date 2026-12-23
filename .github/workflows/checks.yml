@@ -8,14 +8,13 @@ permissions:
   contents: read
 
 jobs:
-  contract:
+  contracts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Set up Rust
-        run: |
-          rustup toolchain install stable --profile minimal --component clippy,rustfmt --target wasm32v1-none
-          rustup default stable
+        run: rustup toolchain install
+      - uses: stellar/stellar-cli@v30.0.1
       - name: Format
         run: cargo fmt --all --check
       - name: Lint
@@ -23,9 +22,22 @@ jobs:
       - name: Test
         run: cargo test --locked
       - name: Build for Stellar
-        run: cargo build --release --locked --target wasm32v1-none
+        run: stellar contract build --locked --optimize=false
       - uses: actions/upload-artifact@v4
         with:
-          name: veetag-contract
-          path: target/wasm32v1-none/release/veetag.wasm
+          name: contracts
+          path: target/wasm32v1-none/release/*.wasm
           if-no-files-found: error
+
+  signing:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: live
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
