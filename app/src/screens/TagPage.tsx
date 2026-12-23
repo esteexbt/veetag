@@ -1,23 +1,26 @@
-import { Printer, Smartphone, X } from 'lucide-preact';
-import { useEffect, useState } from 'preact/hooks';
-import { goHome, chain, useDo, useLive, yours } from '../state';
-import { Main, Problem } from '../ui/Bits';
-import { KindIcon } from '../ui/kinds';
+import { Laptop, Printer, Smartphone, X } from 'lucide-preact';
+import { useState } from 'preact/hooks';
+import { behind, chain, edit, go, goHome, owns, useDo, useTags, yours } from '../state';
+import { Ask } from '../ui/Ask';
+import { Problem } from '../ui/Bits';
 import { Logo } from '../ui/Logo';
 import { Screen } from '../ui/Screen';
-import { lockScreen, Sticker } from '../ui/Tag';
-import { forget, mine } from './Home';
+import { Sticker } from '../ui/Tag';
 
 export const linkFor = (secret: string) => `${location.origin}/t#${secret}`;
 
 export function TagPage({ me, secret, fresh }: { me: string; secret: string; fresh?: boolean }) {
-  const { value: tag, problem: missing } = useLive(() => mine(me, secret), 60000, [secret]);
+  const { value, problem: missing } = useTags(me);
+  const tag = value?.tags.find((t) => t.secret === secret);
   const [sure, setSure] = useState(false);
   const { busy, problem, run } = useDo();
   const link = linkFor(secret);
-  useEffect(() => () => document.body.classList.remove('printing'), []);
-  if (missing && !tag) return <Screen><Problem>{missing}</Problem></Screen>;
-  const title = !tag ? 'Your tag' : fresh ? `${yours(tag.name)}'s tag is ready` : tag.name;
+  const remove = () => run('Waiting for you…', async () => {
+    const { done } = await (await chain()).retire(secret);
+    const undo = edit(secret, null);
+    goHome();
+    behind(done, undo, 'Deleting…', 'Deleted');
+  });
   return (
     <>
       <Screen>
@@ -25,26 +28,27 @@ export function TagPage({ me, secret, fresh }: { me: string; secret: string; fre
           <Logo />
           <button className="round" data-glass="0.12" aria-label="Close" onClick={() => goHome()}><X size={20} strokeWidth={1.6} /></button>
         </header>
-        <h1>{title}</h1>
-        <section className="glass" data-glass="0.64">
+        <h1>{!tag ? 'Your tag' : fresh ? `${owns(yours(tag.name))} tag is ready` : tag.name}</h1>
+        <section className="glass hug" data-glass="0.64">
           <Sticker link={link} />
-          <div className="row" style={{ padding: '16px 0 0' }}>
-            <span className="round"><KindIcon kind={tag?.kind ?? ''} /></span>
-            <span><b>{tag?.name ?? '\u00a0'}</b><small>Prints 5 cm wide, just like this</small></span>
-          </div>
         </section>
-        <p className="soft small" style={{ margin: '16px 0' }}>
-          {fresh ? "It's free. You only add a reward if you lose it." : 'Stick it where a stranger would look first.'}
-        </p>
+        <p className="soft small under">{tag?.kind === 'phone' || tag?.kind === 'laptop' ? 'Put it on the lock screen, or print it 5 cm wide.' : 'Prints 5 cm wide. Stick it where a stranger would look first.'}</p>
         <div className="stack">
-          <Problem>{problem}</Problem>
-          <button className="button main" onClick={() => print()}><Printer size={19} strokeWidth={1.7} /> Print it</button>
-          <button className="button" data-glass="0.35" onClick={() => run('', () => lockScreen(link))}><Smartphone size={19} strokeWidth={1.7} /> Put it on my lock screen</button>
-          {!fresh && !sure && <button className="link" onClick={() => setSure(true)}>Delete this tag</button>}
+          <Problem>{problem || (tag ? '' : missing)}</Problem>
+          <div className="pair">
+            {/* Only for things with a screen. Your keys on your phone's lock screen would say the wrong thing. */}
+            {tag && ['phone', 'laptop', 'other'].includes(tag.kind) && (
+              <button className="button" data-glass="0.35" onClick={() => go({ name: 'wallpaper', secret })}>
+                {tag.kind === 'laptop' ? <Laptop size={19} strokeWidth={1.7} /> : <Smartphone size={19} strokeWidth={1.7} />} Wallpaper
+              </button>
+            )}
+            <button className="button main" onClick={() => print()}><Printer size={19} strokeWidth={1.7} /> Print it</button>
+          </div>
+          {!fresh && !tag?.reward && !tag?.finder && <button className="link" disabled={!!busy} onClick={() => setSure(true)}>{busy || 'Delete this tag'}</button>}
           {sure && (
-            <Main busy={busy} onClick={() => run('Deleting…', async () => { await (await chain()).retire(secret); forget(); goHome(); })}>
-              Delete it. The sticker will stop working
-            </Main>
+            <Ask title="Delete this tag?" yes="Delete" no="Keep it" danger onNo={() => setSure(false)} onYes={() => { setSure(false); remove(); }}>
+              Any sticker or wallpaper you made from it will stop working.
+            </Ask>
           )}
         </div>
       </Screen>

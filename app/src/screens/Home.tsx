@@ -1,32 +1,20 @@
-import { Plus } from 'lucide-preact';
+import { Plus, QrCode } from 'lucide-preact';
 import type { Mine } from '../chain/tags';
-import { ago, chain, day, go, money, useLive, yours } from '../state';
+import { WINDOW, ago, chain, day, go, money, now, useLive, useTags, yours } from '../state';
 import { Bar, Problem } from '../ui/Bits';
 import { KindIcon } from '../ui/kinds';
 import { Screen } from '../ui/Screen';
 
-const WINDOW = 3 * 24 * 60 * 60;
-const open = (tag: Mine) => tag.claimEnds > Date.now() / 1000;
-const KEPT = 'veetag.tags';
-type List = { me: string; tags: Mine[]; locked: number };
-
-/** The last list, kept on this phone so the page opens full instead of empty. */
-let last: List | undefined = JSON.parse(localStorage.getItem(KEPT) ?? 'null', (key, v) => (key === 'reward' ? BigInt(v) : v)) ?? undefined;
-export async function load(me: string): Promise<List> {
-  last = { me, ...(await (await chain()).myTags(me)) };
-  localStorage.setItem(KEPT, JSON.stringify(last, (key, v) => (key === 'label' ? undefined : typeof v === 'bigint' ? `${v}` : v)));
-  return last;
-}
-export const remembered = (me: string) => (last?.me === me ? last : undefined);
+const open = (tag: Mine) => tag.claimEnds > now();
 
 function FoundCard({ tag }: { tag: Mine }) {
-  const note = useLive(async () => (await (await chain()).messages(tag.secret)).filter((n) => !n.fromOwner).at(-1)?.text ?? '', 6000, [tag.secret]);
+  const note = useLive(async () => (await (await chain()).messages(tag.secret)).filter((n) => !n.fromOwner).at(-1)?.text ?? '', 6000, [tag.secret], `note ${tag.secret}`);
   return (
     <section className="glass" data-glass="0.64">
       <div className="row" style={{ padding: '0 0 12px' }}>
         <span className="round"><KindIcon kind={tag.kind} /></span>
         <span><b>{tag.name}</b><small>Found {ago(tag.claimEnds - WINDOW)}</small></span>
-        <span className="chip good">Found</span>
+        <button className="round" aria-label={`See the tag for ${tag.name}`} onClick={() => go({ name: 'tag', secret: tag.secret })}><QrCode size={20} strokeWidth={1.6} /></button>
       </div>
       {note.value ? (
         <div className="said" style={{ margin: '0 0 18px 6px' }}><p className="bubble">{note.value}</p></div>
@@ -52,8 +40,8 @@ function FoundCard({ tag }: { tag: Mine }) {
 }
 
 export function Home({ me }: { me: string }) {
-  const { value, problem } = useLive(() => load(me), 8000, [me]);
-  const { tags, locked = 0 } = value ?? remembered(me) ?? {};
+  const { value, problem } = useTags(me);
+  const { tags, locked = 0 } = value ?? {};
   const found = tags?.filter((tag) => tag.finder) ?? [];
   const lost = tags?.filter((tag) => !tag.finder && tag.reward > 0n) ?? [];
   const safe = tags?.filter((tag) => !tag.finder && tag.reward === 0n) ?? [];
@@ -89,6 +77,7 @@ export function Home({ me }: { me: string }) {
             <span style={{ fontSize: '14px' }}>waiting for a finder</span>
           </div>
           <div className="pair">
+            <button className="button" onClick={() => go({ name: 'tag', secret: tag.secret })}>See the tag</button>
             <button className="button" onClick={() => go({ name: 'lost', secret: tag.secret })}>Change reward</button>
           </div>
         </section>
@@ -115,6 +104,7 @@ export function Home({ me }: { me: string }) {
                 <span className="round"><KindIcon kind={tag.kind} /></span>
                 <span><b>{tag.name}</b></span>
               </button>
+              <button className="round" aria-label={`See the tag for ${tag.name}`} onClick={() => go({ name: 'tag', secret: tag.secret })}><QrCode size={20} strokeWidth={1.6} /></button>
               <button className="link" onClick={() => go({ name: 'lost', secret: tag.secret })}>I lost it</button>
             </div>
           ))}
@@ -134,10 +124,3 @@ export function Home({ me }: { me: string }) {
     </Screen>
   );
 }
-/** A tag this person made, from the last list if it is there. */
-export async function mine(me: string, secret: string): Promise<Mine> {
-  const tag = remembered(me)?.tags.find((t) => t.secret === secret) ?? (await load(me)).tags.find((t) => t.secret === secret);
-  if (!tag) throw new Error('Contract, #2');
-  return tag;
-}
-export const forget = () => { last = undefined; localStorage.removeItem(KEPT); };

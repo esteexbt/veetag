@@ -2,7 +2,7 @@
 import { Keypair, nativeToScVal, scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { keyFrom, seal, unseal } from './seal';
 import live from './testnet.json';
-import { act, ask, namesSecret, person } from './wallet';
+import { act, type Doing, ask, namesSecret, person } from './wallet';
 
 export const UNIT = 10_000_000n;
 export type Item = { name: string; kind: string };
@@ -56,12 +56,12 @@ async function read(id: xdr.ScVal): Promise<State | undefined> {
 export const look = (secret: string) => read(idOf(secret));
 
 /** Make a tag for something. Free. */
-export async function makeTag(owner: string, item: Item): Promise<string> {
+export async function makeTag(owner: string, item: Item): Promise<Doing & { tag: Mine }> {
   const secret = toText(crypto.getRandomValues(new Uint8Array(32)));
   const names = await keyFrom((await namesSecret(true))!, 'names');
   const label = await seal(names, JSON.stringify({ ...item, secret }));
-  await act(live.veetag, 'register', [person(owner), idOf(secret), bytes(label), prove(secret, 'register', owner)]);
-  return secret;
+  const { done } = await act(live.veetag, 'register', [person(owner), idOf(secret), bytes(label), prove(secret, 'register', owner)]);
+  return { done, tag: { ...item, secret, owner, label, reward: 0n, claimEnds: 0, closing: false, returns: 0 } };
 }
 
 /**
@@ -93,12 +93,12 @@ export const addReward = (owner: string, secret: string, amount: bigint) =>
 const notesKey = (secret: string) => keyFrom(toBytes(secret), 'messages');
 
 /** Say you have it. The first message goes along in the same step. */
-export async function found(secret: string, finder: string, message: string): Promise<string> {
+export async function found(secret: string, finder: string, message: string): Promise<Doing> {
   const note = message ? await seal(await notesKey(secret), message) : new Uint8Array();
   return act(live.veetag, 'found', [idOf(secret), person(finder), bytes(note), prove(secret, 'found', finder)]);
 }
 
-export async function say(secret: string, author: string, message: string): Promise<string> {
+export async function say(secret: string, author: string, message: string): Promise<Doing> {
   return act(live.veetag, 'leave_note', [idOf(secret), person(author), bytes(await seal(await notesKey(secret), message))]);
 }
 

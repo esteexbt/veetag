@@ -10,7 +10,7 @@ const MAX = 12;
 const vertex = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const fragment = `
 precision highp float;
-uniform vec2 size; uniform float dpr; uniform float deep;
+uniform vec2 size; uniform float dpr; uniform float deep; uniform vec2 origin; uniform float page; uniform float tall; uniform float layer; // 0 backdrop, 1 glass, 2 both
 uniform vec4 box[${MAX}]; uniform vec2 look[${MAX}]; // radius, milk
 const vec3 NIGHT = vec3(.055,.145,.40), BLUE = vec3(.13,.33,.86), SKY = vec3(.60,.77,1.), PALE = vec3(.93,.955,.99);
 const vec3 ORANGE = vec3(1.,.42,.12), GLOW = vec3(1.,.72,.50);
@@ -18,8 +18,8 @@ const vec3 ORANGE = vec3(1.,.42,.12), GLOW = vec3(1.,.72,.50);
 // On a computer the light runs down the page: night behind the headline on the
 // left, day behind the cards on the right.
 vec3 wide(vec2 p) {
-  float y = p.y / size.y;
-  float x = deep > .5 ? size.x * (.86 - .16 * y) : size.x * (.535 - .15 * y);
+  float y = p.y / tall;
+  float x = deep > .5 ? page * (.86 - .16 * y) : page * (.535 - .15 * y);
   float d = (p.x - x) / 620. + .07 * sin(y * 5.2 + .4) + .02 * sin(y * 11. + 1.);
   vec3 top = mix(NIGHT, BLUE, smoothstep(-.95, -.02, d + .10 * sin(y * 4. - 1.)));
   vec3 below = mix(SKY, PALE, smoothstep(.02, .42, d));
@@ -33,10 +33,11 @@ vec3 wide(vec2 p) {
 }
 
 vec3 backdrop(vec2 p) {
-  if (size.x >= 900.) return wide(p);
-  vec2 q = vec2(p.x / size.x, p.y / min(size.x, 480.)); // Tablets keep a phone's proportions.
+  p += origin;
+  if (page >= 900.) return wide(p);
+  vec2 q = vec2(p.x / page, p.y / min(page, 480.)); // Tablets keep a phone's proportions.
   float bend = .15 * sin(q.x * 3.4 + .5) + .05 * sin(q.x * 7. + 1.7);
-  float line = deep > .5 ? size.y / min(size.x, 480.) * .70 : .60;
+  float line = deep > .5 ? tall / min(page, 480.) * .70 : .60;
   float d = q.y - line - bend;
   vec3 top = mix(NIGHT, BLUE, smoothstep(-line * 1.05, -.02, d + .10 * sin(q.x * 4. - 1.)));
   vec3 below = mix(SKY, PALE, smoothstep(.02, .42, d));
@@ -56,13 +57,15 @@ float edge(vec2 p, vec4 b, float r) {
 }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, size.y * dpr - gl_FragCoord.y) / dpr;
-  vec3 c = backdrop(p);
+  vec3 c = layer == 1. ? vec3(0.) : backdrop(p);
+  float a = layer == 1. ? 0. : 1.;
   for (int i = 0; i < ${MAX}; i++) {
     vec4 b = box[i]; if (b.z < 1.) break;
     float r = look[i].x, d = edge(p, b, r);
     if (d > 1.) continue;
     vec2 e = vec2(.5, 0.);
-    vec2 n = normalize(vec2(edge(p + e.xy, b, r) - edge(p - e.xy, b, r), edge(p + e.yx, b, r) - edge(p - e.yx, b, r)) + 1e-5);
+    vec2 n = vec2(edge(p + e.xy, b, r) - edge(p - e.xy, b, r), edge(p + e.yx, b, r) - edge(p - e.yx, b, r));
+    n /= max(length(n), 1e-3); // Dead centre has no direction.
     float thick = min(min(b.z, b.w) * .5, 26.);
     float lens = pow(clamp(1. + d / thick, 0., 1.), 2.2);
     vec2 pull = -n * lens * thick * 3.1;
@@ -72,9 +75,12 @@ void main() {
     float rim = smoothstep(-1.7, -.7, d) * smoothstep(.4, -.3, d);
     g = mix(g, vec3(1.), rim * (.30 + .70 * shine));
     g += lens * lens * .10 * shine;
-    c = mix(c, g, smoothstep(.5, -.5, d));
+    g = clamp(g, 0., 1.);
+    float cover = smoothstep(.5, -.5, d);
+    c = mix(c, g, cover);
+    a = mix(a, 1., cover);
   }
-  gl_FragColor = vec4(c, 1.);
+  gl_FragColor = vec4(c, a);
 }`;
 
 // One drawing surface for the whole app. Starting a new one for every page costs
@@ -82,7 +88,7 @@ void main() {
 let glass: { gl: WebGLRenderingContext; program: WebGLProgram } | undefined;
 function surface() {
   if (glass && !glass.gl.isContextLost()) return glass;
-  const gl = document.createElement('canvas').getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  const gl = document.createElement('canvas').getContext('webgl', { alpha: true, antialias: false, preserveDrawingBuffer: true });
   const program = gl && prepare(gl);
   return (glass = gl && program ? { gl, program } : undefined);
 }
@@ -106,40 +112,66 @@ function prepare(gl: WebGLRenderingContext): WebGLProgram | undefined {
   return program;
 }
 
-export function paint(canvas: HTMLCanvasElement, screen: HTMLElement, deep: boolean) {
+/** Draws one layer: the backdrop behind every page, or the glass panels on one page. */
+function draw(canvas: HTMLCanvasElement, width: number, height: number, tall: number, layer: 0 | 1 | 2, panels: { box: number[]; look: number[] }[], page: number, origin: { left: number; top: number } = { left: 0, top: 0 }) {
   const tools = surface();
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = canvas.getContext('2d');
   if (!tools || !ctx) return void canvas.remove(); // The plain gradient behind it stays.
   const { gl, program } = tools;
-  const width = screen.clientWidth;
-  const height = screen.scrollHeight;
   const dpr = Math.min(devicePixelRatio || 1, 2, 4096 / Math.max(width, height));
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
+  const w = (canvas.width = Math.round(width * dpr));
+  const h = (canvas.height = Math.round(height * dpr));
   canvas.style.height = `${height}px`;
-  if (gl.canvas.width < canvas.width) gl.canvas.width = canvas.width;
-  if (gl.canvas.height < canvas.height) gl.canvas.height = canvas.height;
-  gl.viewport(0, 0, canvas.width, canvas.height);
-
-  const from = screen.getBoundingClientRect();
+  if (gl.canvas.width < w) gl.canvas.width = w;
+  if (gl.canvas.height < h) gl.canvas.height = h;
+  gl.viewport(0, 0, w, h);
   const box = new Float32Array(MAX * 4);
   const look = new Float32Array(MAX * 2);
-  screen.querySelectorAll<HTMLElement>('[data-glass]').forEach((panel, i) => {
-    if (i >= MAX) return;
-    const r = panel.getBoundingClientRect();
-    box.set([r.left - from.left, r.top - from.top, r.width, r.height], i * 4);
-    const radius = parseFloat(getComputedStyle(panel).borderTopLeftRadius);
-    look.set([Math.min(radius, r.height / 2, r.width / 2), Number(panel.dataset.glass || 0)], i * 2);
+  panels.slice(0, MAX).forEach((panel, i) => {
+    box.set(panel.box, i * 4);
+    look.set(panel.look, i * 2);
   });
   const at = (name: string) => gl.getUniformLocation(program, name);
   gl.uniform2f(at('size'), width, height);
   gl.uniform1f(at('dpr'), dpr);
-  gl.uniform1f(at('deep'), deep ? 1 : 0);
+  gl.uniform1f(at('page'), page);
+  gl.uniform2f(at('origin'), origin.left, origin.top);
+  gl.uniform1f(at('tall'), tall);
+  gl.uniform1f(at('layer'), layer);
+  gl.uniform1f(at('deep'), layer === 2 ? 1 : 0);
   gl.uniform4fv(at('box'), box);
   gl.uniform2fv(at('look'), look);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  const { width: w, height: h } = canvas;
   ctx.drawImage(gl.canvas, 0, gl.canvas.height - h, w, h, 0, 0, w, h);
+}
+
+export const paintBackdrop = (canvas: HTMLCanvasElement, width: number, height: number) =>
+  draw(canvas, width, height, innerHeight, 0, [], width);
+
+/** Where a panel sits on its page, whatever is moving it at the moment. */
+export function placeOf(panel: HTMLElement, screen: HTMLElement) {
+  let left = 0;
+  let top = 0;
+  for (let at: HTMLElement | null = panel; at && at !== screen; at = at.offsetParent as HTMLElement | null) {
+    left += at.offsetLeft;
+    top += at.offsetTop;
+  }
+  return { left, top, width: panel.offsetWidth, height: panel.offsetHeight };
+}
+
+export function paint(canvas: HTMLCanvasElement, screen: HTMLElement, glass: HTMLElement[], deep: boolean, origin?: { left: number; top: number }) {
+  const panels = glass.map((panel) => {
+    const r = placeOf(panel, screen);
+    const radius = parseFloat(getComputedStyle(panel).borderTopLeftRadius);
+    return {
+      box: [r.left, r.top, r.width, r.height],
+      look: [Math.min(radius, r.height / 2, r.width / 2), Number(panel.dataset.glass || 0)],
+    };
+  });
+  // Its content decides the height. The canvas steps aside first, or it could never shrink.
+  canvas.style.height = '0';
+  const height = origin ? screen.scrollHeight : screen.offsetHeight;
+  draw(canvas, screen.clientWidth, height, deep ? height : innerHeight, deep ? 2 : 1, panels, document.documentElement.clientWidth, origin);
 }
 
 /** A picture that tells the browser how far to bend each point under the menu. */

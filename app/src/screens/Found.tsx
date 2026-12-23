@@ -1,6 +1,8 @@
 import { Lock } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import { goHome, chain, claims, day, dropLocalClaim, go, keepClaim, money, useDo, useLive } from '../state';
+import type { State } from '../chain/tags';
+import { WINDOW, behind, chain, claims, day, dropLocalClaim, go, goHome, keepClaim, money, now, put, useDo, useLive, writing } from '../state';
+import { Ask } from '../ui/Ask';
 import { Bar, Main, Problem } from '../ui/Bits';
 import { Chat } from '../ui/Chat';
 import { Screen } from '../ui/Screen';
@@ -11,7 +13,7 @@ const steps = ['Tell the owner where you are', 'Meet somewhere busy', 'Hand it o
 
 /** What a stranger sees when they scan a sticker. */
 export function Found({ me, secret }: { me: string | null; secret: string }) {
-  const { value, problem: offline, refresh } = useLive(async () => ({ tag: await (await chain()).look(secret) }), 4000, [secret]);
+  const { value, problem: offline } = useLive(async () => ({ tag: await (await chain()).look(secret) }), 4000, [secret], `look ${secret}`);
   const [telling, setTelling] = useState(false);
   const [message, setMessage] = useState('');
   const [sure, setSure] = useState(false);
@@ -29,6 +31,10 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
     );
   }
   const { tag } = value;
+  const show = (change: Partial<State>) => {
+    put(`look ${secret}`, { tag: { ...tag, ...change } });
+    return () => put(`look ${secret}`, value);
+  };
   const home = () => goHome();
 
   if (claim && tag && tag.returns > claim.returns) {
@@ -65,6 +71,12 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
     );
   }
 
+  const giveUp = () => run('Waiting for you…', async () => {
+    const { done } = await (await chain()).dropClaim(secret);
+    const undo = show({ finder: undefined, claimEnds: 0 });
+    dropLocalClaim(secret);
+    behind(done, undo, 'Telling them…');
+  });
   const running = tag.claimEnds > Date.now() / 1000;
   if (me && tag.finder === me) {
     // Remember what is owed, so this page can say Paid even after a restart.
@@ -79,17 +91,18 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
             <>
               <p className="money" style={{ fontSize: '52px', margin: '0 0 8px -2px' }}>{money(tag.reward)}</p>
               <p style={{ fontSize: '15px', margin: '0 0 16px' }}>
-                {running ? `Locked for you until ${day(tag.claimEnds)}.` : 'Your three days are over, so the owner can take it back now. They can still pay you.'}
+                {writing() ? 'Locking it for you…' : running ? `Locked for you until ${day(tag.claimEnds)}.` : 'Your three days are over, so the owner can take it back now. They can still pay you.'}
               </p>
             </>
           )}
           <Chat me={me} secret={secret} owner={false} />
         </section>
         <div style={{ display: 'grid', justifyItems: 'center', marginTop: '12px' }}>
-          {sure ? (
-            <Main busy={busy} onClick={() => run('Cancelling…', async () => { await (await chain()).dropClaim(secret); dropLocalClaim(secret); await refresh(); })}>Yes, I can't return it</Main>
-          ) : (
-            <button className="link" onClick={() => setSure(true)}>I can't return it</button>
+          <button className="link" disabled={!!busy} onClick={() => setSure(true)}>{busy || "I can't return it"}</button>
+          {sure && (
+            <Ask title="Can't return it?" yes="Tell them" no="I still can" onNo={() => setSure(false)} onYes={() => { setSure(false); giveUp(); }}>
+              You give up the reward, and someone else can say they found it.
+            </Ask>
           )}
           <Problem>{problem}</Problem>
         </div>
@@ -106,10 +119,13 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
     );
   }
 
-  const tell = () => run('Telling the owner…', async () => {
-    await (await chain()).found(secret, me!, message.trim());
+  const tell = () => run('Waiting for you…', async () => {
+    const note = message.trim();
+    const { done } = await (await chain()).found(secret, me!, note);
     keepClaim({ secret, returns: tag.returns, reward: String(tag.reward) });
-    await refresh();
+    const undo = show({ finder: me!, claimEnds: now() + WINDOW });
+    put(`chat ${secret}`, note ? [{ fromOwner: false, at: now(), text: note }] : []);
+    behind(done, () => { undo(); dropLocalClaim(secret); }, 'Telling them…', 'They know');
   });
   const rewarded = tag.reward > 0n;
   return (
@@ -128,7 +144,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
         )}
       </section>
 
-      {telling && me ? (
+      {telling && !me ? null : telling && me ? (
         <label className="field" style={{ marginTop: '18px' }}>
           <span>Where can they meet you?</span>
           <textarea rows={2} maxLength={220} value={message} placeholder="I picked it up on the bus. I'm at the shop by the bridge until 6." onInput={(e) => setMessage(e.currentTarget.value)} />

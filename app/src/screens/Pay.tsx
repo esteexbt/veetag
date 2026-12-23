@@ -1,17 +1,24 @@
 import { useState } from 'preact/hooks';
-import { goBack, goHome, chain, money, useDo, useLive, yours } from '../state';
+import { behind, chain, edit, goBack, goHome, money, useDo, useTags, yours } from '../state';
 import { Back, Main, Problem } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
-import { forget, mine } from './Home';
 import { Paid } from './Paid';
 
 /** The handover. Paying can't be undone, so this page asks once more. */
 export function Pay({ me, secret }: { me: string; secret: string }) {
-  const { value: tag } = useLive(() => mine(me, secret), 60000, [secret]);
-  const [paid, setPaid] = useState<bigint>();
+  const tag = useTags(me).value?.tags.find((t) => t.secret === secret);
+  const [paying, setPaying] = useState<{ amount: bigint; sent: boolean }>();
   const { busy, problem, run } = useDo();
-  if (paid !== undefined) return <Paid amount={paid} words="The finder has been paid. Welcome it home." onDone={() => { forget(); goHome(); }} />;
+  // It only says Paid once Stellar says so. Until then it says Paying.
+  if (paying) return <Paid amount={paying.amount} waiting={!paying.sent} words={paying.sent ? 'Welcome it home.' : 'Keep this open. It takes a few seconds.'} onDone={paying.sent ? () => goHome() : undefined} />;
   if (!tag) return <Screen><Back /></Screen>;
+  const pay = async () => {
+    const { reward: amount, finder } = tag;
+    const { done } = await (await chain()).pay(secret, finder!);
+    setPaying({ amount, sent: false });
+    const undo = edit(secret, { reward: 0n, finder: undefined, closing: false, returns: tag.returns + 1 });
+    behind(done.then(() => setPaying({ amount, sent: true })), () => { undo(); setPaying(undefined); });
+  };
   return (
     <Screen>
       <Back />
@@ -23,7 +30,7 @@ export function Pay({ me, secret }: { me: string; secret: string }) {
       </section>
       <div className="stack">
         <Problem>{problem}</Problem>
-        <Main busy={busy} onClick={() => run('Paying…', async () => { await (await chain()).pay(secret, tag.finder!); setPaid(tag.reward); })}>Yes, pay {money(tag.reward)}</Main>
+        <Main busy={busy} onClick={() => run('Waiting for you…', pay)}>Yes, pay {money(tag.reward)}</Main>
         <button className="button" data-glass="0.35" disabled={!!busy} onClick={goBack}>Not yet</button>
       </div>
     </Screen>

@@ -1,23 +1,21 @@
 import { ChevronRight } from 'lucide-preact';
-import { ago, chain, claims, go, useLive } from '../state';
+import { ago, chain, claims, go, loadTags, useLive, WINDOW } from '../state';
 import { Bar, Problem } from '../ui/Bits';
 import { KindIcon } from '../ui/kinds';
 import { Screen } from '../ui/Screen';
-import { load } from './Home';
 
 type Talk = { secret: string; name: string; kind: string; owner: boolean; text: string; at: number };
-let last: Talk[] | undefined;
 
 /** Everyone you're talking to: finders of your things, and owners of things you found. */
 async function talks(me: string): Promise<Talk[]> {
   const { look, messages } = await chain();
-  const mine = (await load(me)).tags
+  const mine = (await loadTags(me)).tags
     .filter((tag) => tag.finder)
-    .map((tag) => ({ secret: tag.secret, name: tag.name, kind: tag.kind, owner: true, at: tag.claimEnds - 3 * 86400 }));
+    .map((tag) => ({ secret: tag.secret, name: tag.name, kind: tag.kind, owner: true, at: tag.claimEnds - WINDOW }));
   const found = await Promise.all(
     claims().map(async ({ secret }) => {
       const tag = await look(secret);
-      return tag?.finder === me ? { secret, name: 'Something you found', kind: 'other', owner: false, at: tag.claimEnds - 3 * 86400 } : undefined;
+      return tag?.finder === me ? { secret, name: 'Something you found', kind: 'other', owner: false, at: tag.claimEnds - WINDOW } : undefined;
     }),
   );
   const all = await Promise.all(
@@ -31,8 +29,7 @@ async function talks(me: string): Promise<Talk[]> {
 }
 
 export function Chats({ me }: { me: string }) {
-  const { value, problem } = useLive(async () => (last = await talks(me)), 6000, [me]);
-  const list = value ?? last;
+  const { value: list, problem } = useLive(() => talks(me), 6000, [me], 'chats');
   return (
     <Screen>
       <Bar account />
@@ -54,4 +51,3 @@ export function Chats({ me }: { me: string }) {
     </Screen>
   );
 }
-export const forgetChats = () => { last = undefined; };

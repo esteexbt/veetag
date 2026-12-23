@@ -22,14 +22,18 @@
   -webkit-text-size-adjust: 100%;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-html { overflow-x: clip; }
+#root { position: relative; min-height: 100dvh; overflow-x: clip; }
 body { background: #dfe8f3; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
 
-.screen { position: relative; isolation: isolate; min-height: 100dvh; padding: 16px max(20px, (100% - 440px) / 2) 28px; display: flex; flex-direction: column; background: linear-gradient(#0e2566, #2154db 210px, #eef4fd 320px); }
+.screen { position: relative; isolation: isolate; min-height: 100dvh; padding: 16px max(20px, (100% - 440px) / 2) 28px; display: flex; flex-direction: column; }
+.backdrop { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#0e2566, #2154db 210px, #eef4fd 320px); }
+.backdrop canvas { display: block; width: 100%; }
 .screen > canvas { position: absolute; z-index: -1; inset: 0; width: 100%; }
 .screen.deep { color: #fff; background: linear-gradient(#0e2566, #2154db); }
+.side, .flow { display: contents; }
+.flow > canvas { display: none; }
 .screen h1 { color: #fff; }
 .screen > h1 { margin: 30px 0 20px; }
 .screen .below { color: var(--ink); }
@@ -49,6 +53,7 @@ p { line-height: 1.45; }
 /* Nested corners share one centre: inner radius = 36 minus the 20 between them. */
 .glass { border-radius: 36px; padding: 20px; }
 .glass + .glass { margin-top: 12px; }
+.hug { width: fit-content; max-width: 100%; align-self: center; margin-inline: auto; }
 .button { height: 54px; border-radius: 27px; padding: 0 20px; font-weight: 500; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: 1; white-space: nowrap; background: var(--glass-strong); border: 1px solid var(--edge); color: var(--ink); }
 .button[data-glass] { background: none; border-color: transparent; }
 /* On a white card the second button needs a soft fill to be seen. */
@@ -81,9 +86,9 @@ p { line-height: 1.45; }
 .nav button[aria-current] { color: var(--blue); }
 
 /* The sticker. The white around the code is the clear space a scanner needs. */
-.sticker { background: #fff; border-radius: 16px; padding: 32px 32px 20px; margin: 0; }
+.sticker { background: #fff; border-radius: 16px; padding: 24px 24px 18px; margin: 0; }
 .sticker figcaption { font-size: 20px; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; text-align: center; padding-top: 16px; }
-.code { display: block; width: 100%; fill: #14223d; }
+.code { display: block; width: min(100vw - 128px, 100dvh - 448px, 300px); min-width: 140px; fill: #14223d; }
 .pair > * { min-width: 0; }
 .rows { padding: 8px 20px; }
 .rows .row, .glass .row { color: inherit; text-decoration: none; }
@@ -144,30 +149,85 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 @page { size: A4; margin: 12mm; }
 @media print {
   body { background: #fff; }
-  .screen, .nav { display: none; }
+  .screen, .nav, .backdrop, .notice { display: none; }
+  #root { min-height: 0; }
+  .page { height: auto; min-height: 0; }
   .sheet { display: grid; grid-template-columns: repeat(3, 50mm); gap: 8mm; justify-content: center; }
-  .sheet .sticker { width: 50mm; padding: 5.4mm 5.4mm 3.5mm; border-radius: 2.9mm; border: 0.2mm solid #c3cad6; break-inside: avoid; margin: 0; }
+  .sheet .sticker { width: 50mm; padding: 4.3mm 4.3mm 3.2mm; border-radius: 2.9mm; border: 0.2mm solid #c3cad6; break-inside: avoid; margin: 0; }
+  .sheet .code { width: 100%; }
   .sheet .sticker figcaption { font-size: 9.6pt; padding-top: 2.9mm; }
 }
+.under { margin: 14px 0; }
+.light { color: #fff; }
+.phone { position: relative; margin: 16px auto; height: clamp(230px, 100dvh - 372px, 620px); aspect-ratio: 9 / 19.5; border-radius: 30px; overflow: hidden; container-type: size; }
+.phone canvas { display: block; width: 100%; height: 100%; }
+.phone p { position: absolute; inset: 7.5% 0 auto; text-align: center; color: #fff; font-size: 25cqw; font-weight: 500; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
+.phone small { display: block; font-size: 6.2cqw; letter-spacing: 0; margin-bottom: 3cqw; }
+.phone.laptop { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 22px; }
+.phone.laptop p { top: 9%; font-size: 9cqw; }
+.phone.laptop small { font-size: 2.6cqw; margin-bottom: 1.4cqw; }
+.looks { display: flex; justify-content: space-between; margin-bottom: 14px; }
+.looks button { width: 42px; height: 42px; border-radius: 50%; padding: 4px; border: 2px solid transparent; transition: border-color 0.2s, scale 0.4s var(--give); }
+.looks [aria-checked='true'] { border-color: var(--blue); }
+.looks i { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.words { display: flex; gap: 10px; }
+.words input { flex: 1; height: 54px; border-radius: 27px; padding: 0 20px; background: #fff; border: 1px solid rgb(20 34 61 / 0.2); font-size: 16px; }
+.words input:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
+.round.big { width: 54px; height: 54px; background: #c3d7f9; }
+
+/* A question. Up from the bottom on a phone, in the middle on a computer. */
+.ask { position: fixed; inset: auto 0 0; width: auto; max-width: none; margin: 0 12px max(12px, env(safe-area-inset-bottom)); padding: 0; border: 0; border-radius: 36px; background: #f6f9ff; color: var(--ink); animation: from-below 0.5s var(--settle); }
+.ask > div { padding: 24px 20px 20px; }
+.ask h2 { font-size: 23px; font-weight: 400; letter-spacing: -0.03em; margin-bottom: 8px; }
+.ask p { color: var(--soft); margin-bottom: 20px; }
+.ask .button:not(.main) { background: #d3e2fc; border-color: #d3e2fc; }
+.button.red { background: var(--danger); border-color: var(--danger); }
+.ask::backdrop { background: rgb(8 18 51 / 0.5); animation: appear 0.25s ease-out; }
+.ask.leaving { transform: translateY(110%); transition: transform 0.18s ease-in; }
+.ask.leaving::backdrop { opacity: 0; transition: opacity 0.18s; }
+@keyframes from-below { from { transform: translateY(110%); } }
+
+/* What's still finishing, told in one line at the top. */
+.notice { position: fixed; z-index: 6; top: 12px; right: 72px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 22px; background: #0a1740; color: #fff; font-size: 14px; font-weight: 500; line-height: 1.35; transform-origin: 100% 50%; transition: transform 0.45s var(--give), opacity 0.2s; }
+.notice.long { top: 64px; left: 20px; right: 20px; height: auto; padding: 14px 18px; border-radius: 22px; font-size: 15px; }
+.notice.away { transform: scale(0.7); opacity: 0; pointer-events: none; }
+.notice.good svg { color: #7fe0b0; }
+.notice.bad svg { color: #ffb4a8; }
+.notice svg, .notice .spin { flex: none; }
 .room { height: 88px; flex: none; }
 .stack { margin-top: auto; display: grid; gap: 10px; }
 
 @media (prefers-reduced-transparency: reduce) { .nav, .nav.bend { background: #eef3fa; backdrop-filter: none; } }
 
-/* Movement. Only transform and opacity, so the graphics chip does all of it. */
+/* Phones are short once the browser takes its share. Less air, so the buttons stay in view. */
+@media screen and (max-width: 899px) and (max-height: 780px) {
+  .screen { padding: 12px 20px 20px; }
+  .screen > h1 { margin: 20px 0 16px; font-size: 29px; }
+  .steps { padding: 18px 0; gap: 10px; }
+  .button { height: 50px; }
+}
+
+@media screen and (max-width: 899px) and (max-height: 640px) {
+  .amount { font-size: 50px; margin-bottom: 12px; }
+  .kinds { gap: 8px 4px; margin-bottom: 12px; }
+}
+
+/* Movement. The backdrop, the header's place and the menu stay put. Only what is on
+   the page moves, and only a little, so it always feels like the same place. */
 .page { position: relative; min-height: 100dvh; }
-.out { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-.in, .out { will-change: transform, opacity; }
-.in-push { z-index: 2; animation: from-right 0.52s var(--settle) both; }
-.out-push { z-index: 1; animation: to-left 0.52s var(--settle) both; }
-.in-pop { z-index: 1; animation: from-left 0.52s var(--settle) both; }
-.out-pop { z-index: 2; animation: to-right 0.52s var(--settle) both; }
-.in-swap { z-index: 2; animation: appear 0.26s ease-out both; }
-.out-swap { z-index: 1; }
-@keyframes from-right { from { transform: translateX(100%); } }
-@keyframes to-left { to { transform: translateX(-28%); } }
-@keyframes from-left { from { transform: translateX(-28%); } }
-@keyframes to-right { to { transform: translateX(100%); } }
+.out { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.in :is(.screen > :not(.bar, .side), .side > .stack, .flow > *), .in .bar > * { animation: arrive 0.4s var(--settle) 0.05s both; }
+.out :is(.screen > :not(.bar, .side), .side > .stack, .flow > *), .out .bar > * { animation: leave 0.11s ease-out both; }
+/* Side by side pages share the logo, so it never blinks or moves. */
+.in-swap .bar > .word { animation: none; }
+.out-swap .bar > .word { animation: none; opacity: 0; }
+.deep > canvas { animation: appear 0.35s ease-out; }
+.in-push { --from: 26px; }
+.out-push { --to: -14px; }
+.in-pop { --from: -26px; }
+.out-pop { --to: 14px; }
+@keyframes arrive { from { opacity: 0; transform: translateX(var(--from, 0)); } 50% { opacity: 1; } }
+@keyframes leave { to { opacity: 0; transform: translateX(var(--to, 0)); } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } }
@@ -183,7 +243,7 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
 /* New things grow into place. */
 .said { animation: pop-in 0.42s var(--give) both; transform-origin: 0 100%; }
 .said.mine { transform-origin: 100% 100%; }
-.problem, .field, .steps { animation: rise 0.4s var(--settle) both; }
+.problem, .field { animation: rise 0.4s var(--settle) both; }
 .deep > div:first-of-type > * { animation: rise 0.7s var(--give) both; }
 .deep > div:first-of-type > :nth-child(2) { animation-delay: 0.08s; }
 .deep > div:first-of-type > :nth-child(3) { animation-delay: 0.16s; }
@@ -195,31 +255,43 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
   .in, .out { animation-name: appear !important; animation-duration: 0.2s !important; }
 }
 
-/* A computer: headline on the left, everything you act on at the right. */
+/* A computer: the headline, header and light stay put. The part on the right scrolls
+   by itself, and its buttons stay under it. */
 @media screen and (min-width: 900px) {
-  .screen { --side: max(48px, (100vw - 1080px) / 2); padding: 28px var(--side) 56px; background: linear-gradient(100deg, #0e2566, #2154db 45%, #eef4fd 62%); }
-  .screen:not(.deep) { display: grid; grid-template-columns: minmax(0, 1fr) 440px; column-gap: 88px; align-content: start; }
-  .screen:not(.deep) > :not(canvas) { grid-column: 2; }
-  .screen:not(.deep) > .bar { grid-column: 1 / -1; margin-bottom: clamp(36px, 11vh, 120px); }
-  .screen:not(.deep) > h1:not(canvas) { grid-column: 1; grid-row: 2 / span 12; margin: 0 !important; font-size: clamp(46px, 4.6vw, 64px); line-height: 1.04; letter-spacing: -0.045em; max-width: 470px; }
+  .page { height: 100dvh; min-height: 0; }
+  .screen { --side: max(48px, (100vw - 1080px) / 2); --air: clamp(18px, 6dvh, 84px); height: 100dvh; min-height: 0; overflow: clip; padding: 24px var(--side) 0; }
+  .backdrop { background: linear-gradient(100deg, #0e2566, #2154db 45%, #eef4fd 62%); }
+  .screen:not(.deep) { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto minmax(0, 1fr); column-gap: 88px; }
+  .screen:not(.deep) > .bar { grid-column: 1 / -1; }
+  .screen:not(.deep) > h1:not(canvas) { grid-column: 1; grid-row: 2; align-self: start; margin: var(--air) 0 0; font-size: clamp(42px, min(4.6vw, 9dvh), 64px); line-height: 1.04; letter-spacing: -0.045em; max-width: 470px; }
+  .side { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding-bottom: 28px; }
+  .flow { position: relative; display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: calc(var(--air) - 18px) -18px 0; padding: 18px 18px 14px; scrollbar-width: thin; scrollbar-color: rgb(20 34 61 / 0.25) transparent; -webkit-mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+  .flow > canvas { display: block; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; }
+  .flow { isolation: isolate; }
+  .stack { margin-top: 8px; }
+  .code { width: min(100dvh - 392px, 300px); }
+  .side:has(> .stack > .link) .code { width: min(100dvh - 446px, 300px); }
+  .screen > .phone { grid-column: 1; grid-row: 2; justify-self: center; height: min(100dvh - 116px, 720px); margin: 20px 0 0; }
+  .screen > .phone.laptop { width: min(100%, (100dvh - 200px) * 1.6); height: auto; justify-self: start; margin-top: var(--air); }
+  .flow > .button { width: 100%; }
   .bar > .round:last-child:not(:first-child) { color: var(--ink); }
   .room { display: none; }
-  .stack { margin-top: 22px; }
-  .nav { top: 16px; bottom: auto; left: auto; right: calc(max(48px, (100vw - 1080px) / 2) + 58px); translate: none; }
+  .nav { top: 14px; bottom: auto; left: auto; right: calc(max(48px, (100vw - 1080px) / 2) + 58px); translate: none; }
   .nav.away { transform: translateY(-150%); }
-  .hero > h1 { grid-row: 2 !important; }
-  .hero > .glass { grid-row: 2 / span 2; align-self: start; }
-  .screen.hero > .stack:not(canvas) { grid-column: 1 !important; grid-row: 3; max-width: 380px; margin-top: 40px; align-self: start; }
+  .notice { top: 24px; right: calc(max(48px, (100vw - 1080px) / 2) + 348px); }
+  .notice.long { top: 24px; left: 50%; right: auto; width: 420px; margin-left: -210px; }
+  .hero > .glass { grid-column: 2; grid-row: 2; align-self: start; margin-top: var(--air); }
+  .screen.hero { grid-template-rows: auto auto minmax(0, 1fr); }
+  .screen.hero > .stack:not(canvas) { grid-column: 1; grid-row: 3; max-width: 380px; margin-top: 32px; align-self: start; }
+  .hero > .glass { grid-row: 2 / span 2; }
   .hero .button.main { background: #fff; border-color: #fff; color: var(--ink); }
   .hero .spin { border-color: rgb(20 34 61 / 0.25); border-top-color: var(--ink); }
   .hero .button[data-glass], .hero .stack .soft { color: #fff; }
+  .deep { padding-bottom: 32px; }
   .deep > div { max-width: 640px; }
   .deep .button[data-glass] { color: #fff; }
   .deep > div:last-child { width: 380px; }
+  .ask { inset: 0; width: 400px; height: fit-content; margin: auto; animation: rise 0.35s var(--settle); }
+  .ask.leaving { transform: scale(0.97); opacity: 0; transition: transform 0.18s, opacity 0.18s; }
   .button:hover:not(:disabled), .round:hover, .link:hover { filter: brightness(1.08); }
-  /* A whole wide page flying past is too much. It moves a little and fades. */
-  @keyframes from-right { from { transform: translateX(56px); opacity: 0; } }
-  @keyframes to-left { to { transform: none; } }
-  @keyframes from-left { from { transform: none; } }
-  @keyframes to-right { to { transform: translateX(56px); opacity: 0; } }
 }

@@ -81,6 +81,9 @@ export const maxDuration = 60;
 const reply = (status: number, body: object) => Response.json(body, { status });
 const refuse = (status: number, error: string) => reply(status, { success: false, error });
 
+/** The app calls this when it opens, so the first real request finds the service awake. */
+export const GET = () => new Response('ok');
+
 export async function POST(request: Request): Promise<Response> {
   if (!seed || seed.length < 32) return refuse(500, 'SPONSOR_SEED is not set.');
   const from = request.headers.get('origin');
@@ -125,7 +128,7 @@ export async function POST(request: Request): Promise<Response> {
       const sent = await server.sendTransaction(tx);
       if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') {
         // Wait here, so the phone hears back once it is really done.
-        const done = await server.pollTransaction(sent.hash, { attempts: 45 });
+        const done = await server.pollTransaction(sent.hash, { attempts: 120, sleepStrategy: () => 350 });
         if (done.status === 'FAILED') return refuse(422, 'Stellar turned that down.');
         return reply(200, { success: true, hash: sent.hash });
       }

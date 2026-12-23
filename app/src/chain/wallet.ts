@@ -20,6 +20,11 @@ const slot = (credential: string) => `veetag.names.${credential}`;
 const keep = (credential: string, bytes: Uint8Array) =>
   localStorage.setItem(slot(credential), btoa(String.fromCharCode(...bytes)));
 
+/** Told the moment a passkey answers, before the slow part starts. */
+let onAnswer: ((credential: string) => void) | undefined;
+/** The passkey in use on this phone. */
+const CREDENTIAL = 'veetag.credential';
+
 function keepSecret(answer: { id: string; clientExtensionResults: object }) {
   const found = (answer.clientExtensionResults as { prf?: { results?: { first?: BufferSource } } }).prf?.results?.first;
   if (found) keep(answer.id, ArrayBuffer.isView(found) ? new Uint8Array(found.buffer) : new Uint8Array(found));
@@ -39,6 +44,7 @@ export const kit = new SmartAccountKit({
         optionsJSON: { ...optionsJSON, extensions: { ...optionsJSON.extensions, ...secretAsk } as object },
       });
       keepSecret(answer);
+      onAnswer?.(answer.id);
       return answer;
     },
     async startAuthentication({ optionsJSON }) {
@@ -46,10 +52,15 @@ export const kit = new SmartAccountKit({
         optionsJSON: { ...optionsJSON, extensions: { ...optionsJSON.extensions, ...secretAsk } as object },
       });
       keepSecret(answer);
+      onAnswer?.(answer.id);
       return answer;
     },
   },
 });
+
+// Look often: every second saved here is one nobody waits.
+const poll = kit.rpc.pollTransaction.bind(kit.rpc);
+kit.rpc.pollTransaction = (hash, options) => poll(hash, { attempts: 60, sleepStrategy: () => 400, ...options, ...(options?.attempts === 10 && { attempts: 60 }) });
 
 // Stellar's public server sometimes drops a question. Asking again is safe, because
 // none of these change anything.
@@ -107,22 +118,50 @@ kit.indexer!.lookupWalletCandidates = async (credential: string) => {
 
 /** Whoever is signed in on this phone, if anyone. */
 export async function whoIsHere(): Promise<string | undefined> {
+  await ready;
   return kit.contractId ?? (await kit.connectWallet())?.contractId;
 }
 
-export async function signUp(name: string): Promise<string> {
-  const made = await kit.createWallet('Veetag', name, {
-    autoSubmit: true,
-    authenticatorSelection: { residentKey: 'required' },
+/** Work that must finish before the next signature: making the wallet, or the last action. */
+let ready: Promise<unknown> = Promise.resolve();
+
+/**
+ * Starts something that needs a fingerprint. Comes back as soon as the person has
+ * given it, with `done` for when the rest has finished.
+ */
+async function sooner<T>(work: () => Promise<T>): Promise<{ credential: string; done: Promise<T> }> {
+  const answered = new Promise<string>((resolve) => { onAnswer = resolve; });
+  const done = work();
+  ready = done.catch(() => {});
+  const credential = await Promise.race([answered, done.then(() => kit.credentialId!)]);
+  onAnswer = undefined;
+  return { credential, done };
+}
+export type Started = { address: string; done: Promise<unknown> };
+
+export async function signUp(name: string): Promise<Started> {
+  const { credential, done } = await sooner(async () => {
+    const made = await kit.createWallet('Veetag', name, {
+      autoSubmit: true,
+      authenticatorSelection: { residentKey: 'required' },
+    });
+    if (!made.submitResult?.success) throw made.submitResult?.error ?? new Error('The account was not created.');
   });
-  if (!made.submitResult?.success) throw made.submitResult?.error ?? new Error('The account was not created.');
-  return made.contractId;
+  localStorage.setItem(CREDENTIAL, credential);
+  return { address: addressFor(toHex(credential)), done }; // The address follows from the passkey, so it is known already.
 }
 
-export async function signIn(): Promise<string> {
-  const found = await kit.connectWallet({ fresh: true });
-  if (!found) throw new Error('No account was found.');
-  return found.contractId;
+export async function signIn(): Promise<Started> {
+  const { credential, done } = await sooner(async () => {
+    if (!(await kit.connectWallet({ fresh: true }))) throw new Error('No account was found.');
+  });
+  done.catch(() => {});
+  const address = addressFor(toHex(credential));
+  // One quick look that this account exists. The full check goes on behind the page,
+  // and nothing can be signed until it has passed.
+  await server.getContractData(address, xdr.ScVal.scvLedgerKeyContractInstance()).catch(() => { throw new Error('No account was found.'); });
+  localStorage.setItem(CREDENTIAL, credential);
+  return { address, done };
 }
 
 /** Forget this person on this phone. Their wallet and tags stay on Stellar. */
@@ -131,7 +170,7 @@ export async function signOut(): Promise<void> {
   await kit.disconnect();
   // A key that only exists here must stay, or their names could never be opened again.
   if (credential && !localStorage.getItem(`${slot(credential)}.only-here`)) localStorage.removeItem(slot(credential));
-  for (const key of ['veetag.names', 'veetag.claims', 'veetag.tags']) localStorage.removeItem(key);
+  for (const key of ['veetag.names', 'veetag.claims', CREDENTIAL]) localStorage.removeItem(key);
 }
 
 /**
@@ -140,8 +179,12 @@ export async function signOut(): Promise<void> {
  * secret, one is made for this phone only.
  */
 export async function namesSecret(make: boolean): Promise<Uint8Array | undefined> {
-  await whoIsHere();
-  const credential = kit.credentialId!;
+  if (!localStorage.getItem(CREDENTIAL)) {
+    await whoIsHere();
+    if (!kit.credentialId) return undefined;
+    localStorage.setItem(CREDENTIAL, kit.credentialId);
+  }
+  const credential = localStorage.getItem(CREDENTIAL)!;
   const old = localStorage.getItem('veetag.names'); // From before secrets were kept per account.
   if (old && !localStorage.getItem(slot(credential))) localStorage.setItem(slot(credential), old);
   localStorage.removeItem('veetag.names');
@@ -168,6 +211,9 @@ export async function namesSecret(make: boolean): Promise<Uint8Array | undefined
 
 const hex = (value: string) => Uint8Array.from(value.match(/../g)!, (pair) => parseInt(pair, 16));
 const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+const toHex = (credential: string) =>
+  [...atob(credential.replaceAll('-', '+').replaceAll('_', '/'))].map((letter) => letter.charCodeAt(0).toString(16).padStart(2, '0')).join('');
 
 /** Where the wallet for a passkey lives. It follows from the passkey alone. */
 const saltFor = (credential: string) => hash(hex(credential));
@@ -207,13 +253,21 @@ function spell(step: xdr.SorobanAuthorizedInvocation): string[] {
 const write = ([contractId, method, args]: Step) => [contractId, method, ...args.map((arg) => arg.toXdr('base64'))].join(' ');
 
 /**
- * Do something as the signed-in person: one fingerprint, no fee. Gives back the
- * transaction. `also` lists every other call this one makes with their money.
+ * Do something as the signed-in person: one fingerprint, no fee. Comes back once
+ * they have signed. `also` lists every other call this one makes with their money.
  * A server suggests what to sign, so it is checked first: if it asks for one
  * thing more than the button said, nothing is signed.
  */
-export async function act(contractId: string, method: string, args: xdr.ScVal[], also: Step[] = []): Promise<string> {
+export async function act(contractId: string, method: string, args: xdr.ScVal[], also: Step[] = []): Promise<Doing> {
   await whoIsHere();
+  if (!kit.contractId) throw new Error('WalletNotConnected');
+  const { done } = await sooner(() => perform(contractId, method, args, also));
+  return { done };
+}
+/** Signed, and on its way. */
+export type Doing = { done: Promise<unknown> };
+
+async function perform(contractId: string, method: string, args: xdr.ScVal[], also: Step[]): Promise<string> {
   const expected = [write([contractId, method, args]), ...also.map(write)].join('\n');
   const done = await kit.signAndSubmit(await call(contractId, method, args), {
     resolveContextRuleIds: async (entry) => {

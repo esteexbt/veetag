@@ -10,10 +10,13 @@ import { Lost } from './screens/Lost';
 import { Money } from './screens/Money';
 import { Pay } from './screens/Pay';
 import { Scan } from './screens/Scan';
+import { Notice } from './ui/Notice';
+import { Wallpaper } from './screens/Wallpaper';
 import { TagPage } from './screens/TagPage';
 import { Welcome } from './screens/Welcome';
 import { isTab, type Page, usePages, wallet } from './state';
 import './styles.css';
+import { Backdrop } from './ui/Backdrop';
 import { Nav } from './ui/Nav';
 
 function Content({ view, me }: Page) {
@@ -26,6 +29,7 @@ function Content({ view, me }: Page) {
     case 'account': return <Account me={me} />;
     case 'add': return <Add me={me} />;
     case 'tag': return <TagPage me={me} secret={view.secret} fresh={view.fresh} />;
+    case 'wallpaper': return <Wallpaper me={me} secret={view.secret} />;
     case 'lost': return <Lost me={me} secret={view.secret} />;
     case 'chat': return <ChatPage me={me} secret={view.secret} />;
     case 'pay': return <Pay me={me} secret={view.secret} />;
@@ -36,15 +40,17 @@ function Content({ view, me }: Page) {
 function App() {
   const pages = usePages();
   const { id, view, me, top } = pages[pages.length - 1];
-  useLayoutEffect(() => scrollTo(0, top), [id]);
   // Bring the wallet in once the first screen is up and still, so nothing stutters.
   useEffect(() => {
+    fetch('/api/send').catch(() => {}); // Wake the fee service.
     const load = () => wallet().then((w) => me && w.whoIsHere()).catch(console.error);
-    const wait = window.setTimeout(load, 700);
+    const wait = window.setTimeout(load, 250);
     return () => clearTimeout(wait);
   }, [me]);
+  useLayoutEffect(() => scrollTo(0, top), [id]); // After the backdrop has measured the gap.
   return (
     <>
+      <Backdrop page={id} top={top} />
       {pages.map((page) => (
         <div
           key={page.id}
@@ -54,6 +60,7 @@ function App() {
           <div style={page.leaving ? { transform: `translateY(${-page.top}px)` } : undefined}><Content {...page} /></div>
         </div>
       ))}
+      <Notice />
       <Nav here={view.name} hidden={!me || !(isTab(view) || view.name === 'account')} />
     </>
   );

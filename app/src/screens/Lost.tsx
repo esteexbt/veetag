@@ -1,20 +1,39 @@
 import { Lock } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import { goHome, chain, day, money, useDo, useLive, yours } from '../state';
+import { behind, chain, day, edit, goHome, money, now, spend, useDo, useLive, useTags, yours } from '../state';
 import { Back, Main, Problem } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
-import { forget, mine } from './Home';
 
 export function Lost({ me, secret }: { me: string; secret: string }) {
-  const { value: tag } = useLive(() => mine(me, secret), 60000, [secret]);
-  const { value: balance, refresh } = useLive(async () => (await chain()).balance(me), 15000, [me]);
+  const tag = useTags(me).value?.tags.find((t) => t.secret === secret);
+  const { value: balance } = useLive(async () => (await chain()).balance(me), 15000, [me], 'balance');
   const [amount, setAmount] = useState('10');
   const [answer, setAnswer] = useState('');
   const { busy, problem, run } = useDo();
   const units = BigInt(Math.round((Number(amount) || 0) * 100)) * 100_000n;
   const short = balance !== undefined && units > balance;
   const has = (tag?.reward ?? 0n) > 0n;
-  const finish = () => { forget(); goHome(); };
+  const lock = async () => {
+    const { done } = await (await chain()).addReward(me, secret, units);
+    const back = [spend(units), edit(secret, { reward: (tag?.reward ?? 0n) + units, closing: false })];
+    goHome();
+    behind(done, () => back.forEach((undo) => undo()), 'Locking…', 'Locked');
+  };
+  const collect = async () => {
+    const { done } = await (await chain()).collect(me);
+    behind(done, spend(-50n * 10_000_000n), 'Getting it…', 'Here it is');
+  };
+  const takeBack = async () => {
+    const { done } = await (await chain()).takeBack(secret);
+    if (tag!.finder && tag!.claimEnds > now()) {
+      behind(done, edit(secret, { closing: true }), 'Asking…');
+      setAnswer(`Someone says they have it, so the reward stays locked for them until ${day(tag!.claimEnds)}. No one new can claim it. Ask again after that.`);
+      return;
+    }
+    const back = [spend(-tag!.reward), edit(secret, { reward: 0n, finder: undefined, closing: false })];
+    goHome();
+    behind(done, () => back.forEach((undo) => undo()), 'Returning…', 'Returned');
+  };
 
   return (
     <Screen>
@@ -39,20 +58,14 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
         {answer && <p className="problem">{answer}</p>}
         <Problem>{problem}</Problem>
         {short ? (
-          <Main busy={busy} onClick={() => run('Getting test dollars…', async () => { await (await chain()).collect(me); await refresh(); })}>Get 50 free test dollars</Main>
+          <Main busy={busy} onClick={() => run('Waiting for you…', collect)}>Get 50 free test dollars</Main>
         ) : (
-          <Main busy={busy} disabled={units <= 0n || balance === undefined} onClick={() => run('Locking it…', async () => { await (await chain()).addReward(me, secret, units); finish(); })}>
+          <Main busy={busy} disabled={units <= 0n || balance === undefined} onClick={() => run('Waiting for you…', lock)}>
             {has ? `Add ${money(units)}` : `Lock ${money(units)}`}
           </Main>
         )}
         {has && (
-          <button className="button" data-glass="0.35" disabled={!!busy} onClick={() => run('Asking for it back…', async () => {
-            const tags = await chain();
-            await tags.takeBack(secret);
-            const after = await tags.look(secret);
-            if (after && after.reward > 0n) { forget(); setAnswer(`Someone says they have it, so the reward stays locked for them until ${day(after.claimEnds)}. No one new can claim it. Ask again after that.`); }
-            else finish();
-          })}>Take it all back</button>
+          <button className="button" data-glass="0.35" disabled={!!busy} onClick={() => run('Waiting for you…', takeBack)}>Take it all back</button>
         )}
       </div>
     </Screen>

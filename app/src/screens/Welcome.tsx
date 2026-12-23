@@ -1,5 +1,5 @@
 import { Fingerprint, HandCoins, QrCode } from 'lucide-preact';
-import { setMe, useDo, wallet } from '../state';
+import { behind, setMe, useDo, wallet } from '../state';
 import { Bar, Main, Problem } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
 
@@ -9,12 +9,18 @@ const points = [
   { Icon: Fingerprint, text: "They're paid when you get it back. Nobody finds it? You take the money back" },
 ];
 
+/** In at once. The wallet finishes opening behind the page. */
+function enter({ address, done }: { address: string; done: Promise<unknown> }, words?: string) {
+  setMe(address);
+  behind(done, () => setMe(null), words, 'Ready');
+}
+
 export function useSignIn() {
   const doing = useDo();
   return {
     ...doing,
-    signUp: () => doing.run('Setting you up…', async () => setMe(await (await wallet()).signUp('My Veetag'))),
-    signIn: () => doing.run('Signing you in…', async () => setMe(await (await wallet()).signIn())),
+    signUp: () => doing.run('Waiting for you…', async () => enter(await (await wallet()).signUp('My Veetag'), 'Opening…')),
+    signIn: () => doing.run('Waiting for you…', async () => enter(await (await wallet()).signIn())),
   };
 }
 

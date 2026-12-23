@@ -1,9 +1,8 @@
 import { useState } from 'preact/hooks';
-import { chain, go, useDo } from '../state';
+import { behind, chain, edit, go, type List, peek, put, useDo } from '../state';
 import { Back, Main, Problem } from '../ui/Bits';
 import { kinds } from '../ui/kinds';
 import { Screen } from '../ui/Screen';
-import { forget } from './Home';
 
 export function Add({ me }: { me: string }) {
   const [kind, setKind] = useState('');
@@ -11,10 +10,12 @@ export function Add({ me }: { me: string }) {
   const { busy, problem, run } = useDo();
   const chosen = kinds.find((k) => k.kind === kind);
   const make = () =>
-    run('Making your tag…', async () => {
-      const secret = await (await chain()).makeTag(me, { name: name.trim() || chosen!.name, kind });
-      forget();
-      go({ name: 'tag', secret, fresh: true }, true);
+    run('Waiting for you…', async () => {
+      const { tag, done } = await (await chain()).makeTag(me, { name: name.trim() || chosen!.name, kind });
+      const list = peek<List>('tags') ?? { tags: [], locked: 0 };
+      put('tags', { ...list, tags: [tag, ...list.tags] });
+      go({ name: 'tag', secret: tag.secret, fresh: true }, true);
+      behind(done, () => edit(tag.secret, null), 'Saving…', 'Saved');
     });
   return (
     <Screen>

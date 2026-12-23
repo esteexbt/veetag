@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks';
-import { chain, money, useDo, useLive } from '../state';
+import { behind, chain, money, spend, useDo, useLive } from '../state';
 import { Bar, Main, Problem } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
 
 export function Money({ me }: { me: string }) {
-  const { value: balance, refresh } = useLive(async () => (await chain()).balance(me), 8000, [me]);
+  const { value: balance } = useLive(async () => (await chain()).balance(me), 8000, [me], 'balance');
   const [sending, setSending] = useState(false);
   const [to, setTo] = useState('');
   const [amount, setAmount] = useState('');
@@ -16,10 +16,9 @@ export function Money({ me }: { me: string }) {
     if (!/^[CG][A-Z2-7]{55}$/.test(address)) return setProblem("That isn't a Stellar address. It starts with G or C and has 56 letters and numbers.");
     if (balance !== undefined && units > balance) return setProblem("You don't have that much.");
     run('Sending…', async () => {
-      await (await chain()).sendMoney(me, address, units);
-      await refresh();
+      const { done } = await (await chain()).sendMoney(me, address, units);
+      behind(done, spend(units), 'Sending…', 'Sent');
       setSending(false); setTo(''); setAmount('');
-      setDone('Sent.');
     });
   };
   return (
@@ -41,13 +40,15 @@ export function Money({ me }: { me: string }) {
         ) : (
           <div className="pair">
             <button className="button" disabled={!balance || !!busy} onClick={() => { setDone(''); setSending(true); }}>Send</button>
-            <Main busy={busy} onClick={() => run('Getting it…', async () => {
+            <Main busy={busy} onClick={() => run('Waiting…', async () => {
               setDone('');
-              try { await (await chain()).collect(me); } catch (error) {
-                if (/Contract, #1\)/.test(String((error as Error).message))) { setDone("You've had today's $50. Come back tomorrow."); return; }
+              try {
+                const { done: sent } = await (await chain()).collect(me);
+                behind(sent, spend(-50n * 10_000_000n), 'Getting it…', 'Here it is');
+              } catch (error) {
+                if (/Contract, #1\)/.test(String((error as Error).message))) return setDone("You've had today's $50. Come back tomorrow.");
                 throw error;
               }
-              await refresh();
             })}>Get $50</Main>
           </div>
         )}
