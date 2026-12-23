@@ -172,7 +172,7 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 .said.mine small { text-align: right; }
 /* The bubble: one line makes a pill, and more lines keep the same corners. The tail
    leaves the side at half a line's height, sweeps out, and tucks back under. */
-.bubble { position: relative; width: fit-content; min-width: 48px; padding: 10.5px 17px; border-radius: 24px / 21px; background: #d3e2fc; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; text-wrap: pretty; }
+.bubble { position: relative; width: fit-content; min-width: 48px; padding: 10.5px 17px; border-radius: 24px / 21px; background: #d3e2fc; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; text-wrap: pretty; white-space: pre-line; }
 .bubble::after { content: ''; position: absolute; bottom: -3px; left: -8px; width: 24px; height: 24px; background: inherit; transform: scaleX(-1); clip-path: path('M16 1.2C16 10.1 18.56 19.5 22.9 22.9C18.7 21.97 11 20.45 6.8 17.05L4 17L2 6L15 1.2Z'); }
 .mine .bubble { margin-left: auto; background: var(--blue); color: #fff; }
 .mine .bubble::after { left: auto; right: -8px; transform: none; }

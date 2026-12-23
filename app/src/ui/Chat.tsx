@@ -88,7 +88,12 @@ export function Chat({ talk, me, id, claim, owner }: Which & { talk?: Talk; owne
       <Problem>{problem}</Problem>
       {open && (
         <form className="write" onSubmit={(e) => { e.preventDefault(); send(); }}>
-          <textarea rows={1} maxLength={220} value={text} placeholder="Write a message" aria-label="Message" onInput={(e) => setText(e.currentTarget.value)} />
+          <textarea rows={1} maxLength={220} value={text} placeholder="Write a message" aria-label="Message" onInput={(e) => setText(e.currentTarget.value)} onKeyDown={(e) => {
+            // With a real keyboard, Enter sends and Shift+Enter starts a new line. Not while picking a word in Chinese or Japanese.
+            if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !matchMedia('(pointer: fine)').matches) return;
+            e.preventDefault();
+            send();
+          }} />
           <button className="round" aria-label="Send" disabled={!text.trim() || !talk}><ArrowUp size={20} strokeWidth={1.8} /></button>
         </form>
       )}
