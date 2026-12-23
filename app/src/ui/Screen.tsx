@@ -87,15 +87,15 @@ export function Screen({ children, deep = false, hero = false }: { children: Com
   useLayoutEffect(() => {
     document.fonts.ready.then(draw); // Text can change a panel's height.
     // A panel can grow without this page knowing, like a chat getting a message.
-    let next = 0;
-    const soon = () => { cancelAnimationFrame(next); next = requestAnimationFrame(fit); };
-    const size = new ResizeObserver(() => { if (![...cards.current.values()].some(({ move }) => move)) soon(); });
+    // All of these run before the next picture is shown. A frame later, the new size
+    // would flash up before the card starts moving to it.
+    const size = new ResizeObserver(() => { if (![...cards.current.values()].some(({ move }) => move)) fit(); });
     size.observe(screen.current!);
     if (flow.current) size.observe(flow.current);
-    const content = new MutationObserver(soon);
+    const content = new MutationObserver(fit);
     content.observe(screen.current!, { childList: true, characterData: true, subtree: true });
-    screen.current!.addEventListener('input', soon); // A growing message box.
-    return () => { size.disconnect(); content.disconnect(); cancelAnimationFrame(next); cancelAnimationFrame(frame.current); };
+    screen.current!.addEventListener('input', fit); // A growing message box.
+    return () => { size.disconnect(); content.disconnect(); cancelAnimationFrame(frame.current); };
   }, []);
 
   const parts = toChildArray(children) as VNode[];

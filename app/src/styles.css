@@ -155,7 +155,7 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
    inside it, so the box to write in and what's under the card are always on screen. */
 .screen:has(.chat) { height: 100dvh; }
 .glass:has(.chat) { display: flex; flex-direction: column; min-height: 0; }
-.chat { display: grid; gap: 10px; margin: 0 -8px 12px; padding: 2px 8px 4px; min-height: 84px; overflow-y: auto; overscroll-behavior: contain; }
+.chat { display: grid; gap: 10px; margin: 0 -8px 12px; padding: 2px 8px 4px; min-height: 84px; overflow: hidden auto; overscroll-behavior: contain; }
 .chat ~ * { flex: none; }
 .chat[data-more] { mask-image: linear-gradient(transparent, #000 22px); }
 .chat.over-now { margin-bottom: 0; }
@@ -264,6 +264,7 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 @keyframes leave { to { opacity: 0; transform: translateX(var(--to, 0)); } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+@keyframes say { from { opacity: 0; transform: scale(0.9); } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } }
 
 /* Pressing gives, and glass lights up under a finger. */
@@ -275,7 +276,7 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
 .button[aria-pressed] { transition: outline-color 0.2s, scale 0.4s var(--give); }
 
 /* New things grow into place. */
-.said { animation: pop-in 0.42s var(--give) both; transform-origin: 0 100%; }
+.said.new { animation: say 0.42s var(--give) both; transform-origin: 0 100%; } /* Grows from its tail, so the list never changes length. */
 .said.mine { transform-origin: 100% 100%; }
 .problem, .field { animation: rise 0.4s var(--settle) both; }
 .field + .field { animation-delay: 0.07s; }
@@ -300,7 +301,7 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
   .screen:not(.deep) > .bar { grid-column: 1 / -1; }
   .screen:not(.deep) > h1:not(canvas) { grid-column: 1; grid-row: 2; align-self: start; margin: var(--air) 0 0; font-size: clamp(42px, min(4.6vw, 9dvh), 64px); line-height: 1.04; letter-spacing: -0.045em; max-width: 470px; }
   .side { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding-bottom: 28px; }
-  .flow { position: relative; display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: calc(var(--air) - 18px) -18px 0; padding: 18px 18px 14px; -webkit-mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+  .flow { position: relative; display: block; flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; margin: calc(var(--air) - 18px) -18px 0; padding: 18px 18px 14px; -webkit-mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); mask: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent); }
   .flow > canvas { display: block; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; }
   .flow { isolation: isolate; }
   .flow:has(.chat) { display: flex; flex-direction: column; }

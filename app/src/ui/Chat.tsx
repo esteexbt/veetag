@@ -14,7 +14,10 @@ export function Chat({ talk, me, id, claim, owner }: Which & { talk?: Talk; owne
   const box = useRef<HTMLDivElement>(null);
   const notes = talk?.notes;
   const open = !talk || talk.open;
+  const old = useRef<number | undefined>(undefined); // How many were here when the chat opened. Only later ones pop in.
+  if (notes) old.current ??= notes.length;
   const low = useRef(true); // Whether they are looking at the newest message.
+  const was = useRef(0); // Where the list was scrolled to before.
   // Stay on the newest message as the card grows, the keyboard opens or another one
   // arrives. Older ones glide up to make room. Someone reading back is left alone.
   useLayoutEffect(() => {
@@ -66,11 +69,14 @@ export function Chat({ talk, me, id, claim, owner }: Which & { talk?: Talk; owne
       <p className="private"><Lock size={13} strokeWidth={2} /> End-to-end encrypted</p>
       <div ref={box} className={`chat${open ? '' : ' over-now'}`} aria-live="polite" onScroll={({ currentTarget: list }) => {
         list.toggleAttribute('data-more', list.scrollTop > 6);
-        low.current = list.scrollHeight - list.clientHeight - list.scrollTop < 40;
+        // Only moving up means they are reading back. Messages gliding in change the list's length too.
+        if (list.scrollHeight - list.clientHeight - list.scrollTop < 40) low.current = true;
+        else if (list.scrollTop < was.current) low.current = false;
+        was.current = list.scrollTop;
       }}>
         {notes?.length === 0 && <p className="soft small">{open ? 'No messages yet. Say where you can meet.' : 'You two never wrote anything here.'}</p>}
         {notes?.map((note, i) => (
-          <div key={`${note.at}${i}`} className={note.fromOwner === owner ? 'said mine' : 'said'}>
+          <div key={`${note.at}${i}`} className={`said${note.fromOwner === owner ? ' mine' : ''}${i >= old.current! ? ' new' : ''}`}>
             <p className="bubble">{note.text}</p>
             {notes[i + 1]?.fromOwner !== note.fromOwner && <small>{note.sending ? 'Sending…' : ago(note.at)}</small>}
           </div>
