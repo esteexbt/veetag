@@ -1,6 +1,7 @@
 // Everything the app does with a tag, on top of the Veetag contract.
 import { Keypair, nativeToScVal, scValToNative, type xdr } from '@stellar/stellar-sdk';
-import { bytesFrom, chatLock, keyFrom, openHalf, pad, seal, unpad, unseal } from './seal';
+import { CODE_BYTES } from '../picture/hidden';
+import { bytesFrom, chatLock, keyFrom, openHalf, pad, seal, secretOf, unpad, unseal } from './seal';
 import live from './testnet.json';
 import { act, type Doing, ask, carry, chatSecret, namesSecret, person } from './wallet';
 
@@ -16,7 +17,8 @@ export type State = {
   returns: number;
   claims: number;
 };
-export type Mine = State & Item & { secret: string; id: string };
+/** `code` is what a picture hides. Tags from before pictures have none. */
+export type Mine = State & Item & { secret: string; code?: string; id: string };
 export type Note = { fromOwner: boolean; at: number; text: string; sending?: boolean };
 /** What an owner and one finder said to each other. `open` while they can still write. */
 export type Talk = { finder: string; notes: Note[]; open: boolean; paid: bigint; paidAt: number };
@@ -26,12 +28,14 @@ const whole = (value: bigint | number, type: 'u32' | 'u64'): xdr.ScVal => native
 const units = (value: bigint): xdr.ScVal => nativeToScVal(value, { type: 'i128' });
 const toText = (value: Uint8Array) =>
   btoa(String.fromCharCode(...value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-const toBytes = (value: string) =>
+export const toBytes = (value: string) =>
   Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/')), (letter) => letter.charCodeAt(0));
 
 /** The secret travels after the #, so it never reaches a web server. */
 export const linkFor = (secret: string) => `${location.origin}/t#${secret}`;
 const keyOf = (secret: string) => Keypair.fromRawEd25519Seed(toBytes(secret));
+/** The secret behind a code read from a picture. */
+export const secretFrom = async (code: Uint8Array) => toText(await secretOf(code));
 /** A tag's name on Stellar. Anyone may see it, and it opens nothing. */
 export const nameOf = (secret: string) => toText(keyOf(secret).rawPublicKey());
 const idOf = (secret: string) => bytes(toBytes(nameOf(secret)));
@@ -64,11 +68,13 @@ export const look = (secret: string) => read(idOf(secret));
 
 /** Make a tag for something. Free. */
 export async function makeTag(owner: string, item: Item): Promise<Doing & { tag: Mine }> {
-  const secret = toText(crypto.getRandomValues(new Uint8Array(32)));
+  const short = crypto.getRandomValues(new Uint8Array(CODE_BYTES));
+  const secret = await secretFrom(short);
+  const code = toText(short);
   const names = await keyFrom((await namesSecret(true))!, 'names');
-  const label = await seal(names, JSON.stringify({ ...item, secret }));
+  const label = await seal(names, JSON.stringify({ ...item, secret, code }));
   const doing = await act(live.veetag, 'register', [person(owner), idOf(secret), bytes(label), shown(await chatKeys(nameOf(secret))), prove(secret, 'register', owner)]);
-  return { ...doing, tag: { ...item, secret, id: nameOf(secret), owner, label, reward: 0n, claimEnds: 0, closing: false, returns: 0, claims: 0 } };
+  return { ...doing, tag: { ...item, secret, code, id: nameOf(secret), owner, label, reward: 0n, claimEnds: 0, closing: false, returns: 0, claims: 0 } };
 }
 
 /**
@@ -84,7 +90,7 @@ export async function myTags(owner: string): Promise<{ tags: Mine[]; locked: num
     ids.map(async (id) => {
       const state = await read(bytes(id));
       const label = state && names && (await unseal(names, state.label));
-      return state && label ? { ...state, id: toText(id), ...(JSON.parse(label) as Item & { secret: string }) } : undefined;
+      return state && label ? { ...state, id: toText(id), ...(JSON.parse(label) as Item & { secret: string; code?: string }) } : undefined;
     }),
   );
   const tags = all.filter((tag) => tag !== undefined).reverse();

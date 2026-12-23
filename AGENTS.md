@@ -42,6 +42,8 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` for the `live` scripts.
 - `app/src/chain/wallet.ts`: passkeys, signing, and the line that signed actions wait in
 - `app/src/chain/tags.ts`: every contract call the app makes
 - `app/src/chain/seal.ts`: locks names and messages. `app/test/chat.test.js` checks who can read them
+- `app/src/picture/hidden.ts`: hides a tag in a picture and reads it back. `app/test/picture.test.js` tests it
+- `app/src/picture/pictures.ts`: opens what people choose, and keeps their pictures on their phone
 - `app/src/state.ts`: pages, what is kept on the phone, and changes shown before Stellar confirms
 - `app/src/ui/liquid.ts`: the glass. One WebGL surface draws every page
 - `app/api/send.ts`: pays fees, only for Veetag's own signed actions
@@ -61,6 +63,9 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` for the `live` scripts.
 7. A chat key can write notes and nothing else. It never reaches the money.
 8. Only the owner and that claim's finder can read a chat. Unlocked words are never saved on the phone.
 9. The app writes what is signed. It never signs something a server suggested.
+
+10. A picture that was printed keeps working. Nothing marked KEEP in `hidden.ts` may change, nor `secretOf` in `seal.ts`.
+11. People's pictures never leave their phone.
 
 If you change a rule, change its test first. Before finishing, run `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and `npm test` in `live`.
 

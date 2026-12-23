@@ -1,5 +1,5 @@
 import { Fingerprint, HandCoins, QrCode } from 'lucide-preact';
-import { behind, setMe, useDo, wallet } from '../state';
+import { behind, go, setMe, useDo, wallet } from '../state';
 import { Main, Problem } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
 import { Gap } from '../ui/Top';
@@ -43,6 +43,7 @@ export function Welcome() {
         <Problem>{problem}</Problem>
         <Main busy={busy} onClick={signUp}>Get started</Main>
         <button className="button" data-glass="0.14" disabled={!!busy} onClick={signIn}>I already have an account</button>
+        <button className="link" onClick={() => go({ name: 'scan' })}>Found something? Scan its tag</button>
         <p className="soft small">No password. You use your fingerprint, face or screen lock.</p>
       </div>
     </Screen>

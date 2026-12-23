@@ -22,9 +22,9 @@ import { hasCorner, Top } from './ui/Top';
 
 function Content({ view, me }: Page) {
   if (view.name === 'finder') return <Found me={me} secret={view.secret} />;
+  if (view.name === 'scan') return <Scan me={me} />; // Anyone can look for an owner.
   if (!me) return <Welcome />;
   switch (view.name) {
-    case 'scan': return <Scan />;
     case 'chats': return <Chats me={me} />;
     case 'money': return <Money me={me} />;
     case 'account': return <Account me={me} />;

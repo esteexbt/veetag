@@ -134,11 +134,46 @@ function drawCode(ctx: CanvasRenderingContext2D, link: string, left: number, top
   }
 }
 
+/** Their own picture: the photo fills the screen, and the one with the tag hidden in it sits on a white card. */
+export type Own = { whole: HTMLImageElement; square: HTMLImageElement };
+function drawOwn(ctx: CanvasRenderingContext2D, { whole, square }: Own, words: string, wide: boolean) {
+  const { width: w, height: h } = ctx.canvas;
+  const u = wide ? h / 1500 : w / 1080;
+  const fill = Math.max(w / whole.naturalWidth, h / whole.naturalHeight);
+  const [pw, ph] = [whole.naturalWidth * fill, whole.naturalHeight * fill];
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(whole, (w - pw) / 2, (h - ph) * 0.3, pw, ph);
+  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.42); // So the clock can be read over any photo.
+  sky.addColorStop(0, 'rgb(8 14 34 / 0.5)');
+  sky.addColorStop(1, 'rgb(8 14 34 / 0)');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+  const [side, rim] = [480 * u, 40 * u];
+  const card = { w: side + 2 * rim, h: side + rim + (words ? 150 : 104) * u };
+  const x = wide ? w * 0.8 - card.w / 2 : (w - card.w) / 2;
+  const y = wide ? h * 0.5 - card.h / 2 : Math.min(h * 0.655 - card.h / 2, h - card.h - 330 * u);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.roundRect(x, y, card.w, card.h, 56 * u);
+  ctx.fill();
+  ctx.drawImage(square, x + rim, y + rim, side, side);
+  ctx.fillStyle = '#14223d';
+  ctx.textAlign = 'center';
+  const write = (text: string, size: number, weight: number, up: number) => {
+    let type = size * u;
+    do ctx.font = `${weight} ${type}px "Geist Variable", sans-serif`; while (ctx.measureText(text).width > side && (type *= 0.95));
+    ctx.fillText(text, x + card.w / 2, y + card.h - up * u);
+  };
+  if (words) write(words, 42, 500, 86);
+  write(`at ${location.host}`, 32, 400, 40); // A phone's own camera can't read a picture.
+}
+
 /** Draws the whole wallpaper on a canvas of any size. */
-export function drawWallpaper(canvas: HTMLCanvasElement, mix: Mix, link: string, words: string, device: Device) {
+export function drawWallpaper(canvas: HTMLCanvasElement, mix: Mix, link: string, words: string, device: Device, own?: Own) {
   const { width: w, height: h } = canvas;
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const wide = device === 'laptop';
+  if (own) return drawOwn(ctx, own, words, wide);
   const u = wide ? h / 1500 : w / 1080;
   const card = { w: 500 * u, h: (words ? 580 : 500) * u };
   // Phones: under the clock, over the buttons. Laptops: to the right, clear of the
@@ -189,11 +224,11 @@ function sizeFor(device: Device): [number, number] {
 }
 
 /** Makes the picture and saves it. */
-export async function saveWallpaper(mix: Mix, link: string, words: string, device: Device): Promise<'shared' | 'saved'> {
+export async function saveWallpaper(mix: Mix, link: string, words: string, device: Device, own?: Own): Promise<'shared' | 'saved'> {
   const [width, height] = sizeFor(device);
   const canvas = Object.assign(document.createElement('canvas'), { width, height });
   await document.fonts.load('500 44px "Geist Variable"');
-  drawWallpaper(canvas, mix, link, words, device);
+  drawWallpaper(canvas, mix, link, words, device, own);
   const blob = await new Promise<Blob>((done) => canvas.toBlob((made) => done(made!), 'image/png'));
   const file = new File([blob], `veetag-${device}-wallpaper.png`, { type: 'image/png' });
   // An iPhone only puts a picture in Photos from its share sheet. Others save it straight away.

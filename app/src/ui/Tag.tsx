@@ -17,9 +17,10 @@ export function Code({ value }: { value: string }) {
 }
 
 /** The sticker, the same on screen and on paper. */
-export const Sticker = ({ link }: { link: string }) => (
+export const Sticker = ({ link, picture }: { link: string; picture?: string }) => (
   <figure className="sticker">
-    <Code value={link} />
-    <figcaption>Found this? Scan me</figcaption>
+    {picture ? <img className="code worn" src={picture} alt="Your picture, with your tag hidden in it" /> : <Code value={link} />}
+    {/* A phone's own camera can't read a picture, so it has to say where to go. */}
+    <figcaption>Found this? Scan me{picture && <small>at {location.host}</small>}</figcaption>
   </figure>
 );

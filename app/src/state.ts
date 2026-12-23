@@ -28,7 +28,7 @@ const scrolls: number[] = []; // Where each earlier page was scrolled to.
 function first(): View {
   const secret = location.hash.slice(1);
   if (location.pathname === '/t' && secret) return { name: 'finder', secret };
-  return { name: 'home' };
+  return { name: location.pathname === '/scan' ? 'scan' : 'home' };
 }
 const landed = (): Place => { const view = first(); return { view, depth: 0, scanned: view.name === 'finder' }; };
 let place: Place = history.state?.view ? history.state : landed();
@@ -148,7 +148,11 @@ const problems: Record<number, string> = {
 /** Changing your mind isn't an error, so it isn't red and it doesn't stay. */
 export const CANCELLED = 'Cancelled. Nothing happened.';
 
+/** A problem already in words for the person. */
+export class Told extends Error {}
+
 export function explain(error: unknown): string {
+  if (error instanceof Told) return error.message;
   // Some errors carry the useful part inside, as an object rather than words.
   const inside = (error as { originalError?: unknown; cause?: unknown })?.originalError ?? (error as { cause?: unknown })?.cause;
   const text = `${(error as Error)?.message ?? error} ${inside ? ((inside as Error).message ?? JSON.stringify(inside)) : ''}`;

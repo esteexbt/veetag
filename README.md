@@ -29,6 +29,16 @@ There's no password, no seed phrase and no fee. Your fingerprint, face or screen
 
 A phone or a laptop can wear its tag on the lock screen, in a wallpaper you'd want anyway. The sticker in this picture is that same lost backpack.
 
+## Or make it your own picture
+
+<p><img src="docs/picture.webp" alt="Three stickers showing a cat, a cup of coffee and a rocket at night, and a phone whose lock screen wears the cat. Each says Found this? Scan me at myveetag.vercel.app. There is no QR code on any of them."></p>
+
+There is no QR code in this one. The picture is the tag. Use your face, your cat, your team's badge or a drawing, and Veetag hides the tag inside it.
+
+All of these are one lost travel bag, with another $10 of test money on it. Open [myveetag.vercel.app/scan](https://myveetag.vercel.app/scan) on your phone and point it at any of them. You don't need an account.
+
+A phone's own camera app can't see the hidden tag, only Veetag's scanner can, so the sticker says where to go. If you'd like any camera to work, keep the plain code. It's what every tag starts with.
+
 ## Who it's for
 
 People who carry their life around with them: students, commuters, travellers, anyone with a bag, keys, a laptop or a power bank. And the honest stranger who finds it, who today has no way to reach you and no reason to believe you'll pay.
@@ -138,6 +148,10 @@ There is no admin, no fee and no way to upgrade the contract. The code is in [`c
 **How a chat is locked.** Each side publishes an X25519 key through the contract, signed by their own wallet. Each phone combines its secret with the other's public key, HKDF-SHA-256 turns the result into one key for that chat, and AES-256-GCM locks every message with it. The secrets follow from each person's passkey, so a chat opens on their other phones. If a passkey can't share a secret, the chat stays on the phone that made it.
 
 Two things to know. Keeping old chats readable means someone who got into your passkey could read them too. And as with any web app, you're trusting the code the site sends you, which is why it's all here: [`app/src/chain/seal.ts`](app/src/chain/seal.ts).
+
+**How a picture hides a tag.** The picture gets slightly lighter and darker in 4,096 small squares, spread so that a thumb or a scratch can't remove any one part of the message. An error-correcting code repairs what a bad photo loses. Before you can print it, the app takes three bad photos of its own work, one far away, one in a dim room and one out of focus, and turns the strength up until all three read. It all happens on your phone, and the picture never leaves it. The code and the reader are ours, written from scratch: [`app/src/picture/hidden.ts`](app/src/picture/hidden.ts).
+
+We tried it on 37 pictures, from photos to cartoons to a blank white square, each in 11 kinds of simulated photo: dark, blurred, tilted, far away, badly printed and so on. 739 of 740 were read, and none as the wrong tag. The one it struggles with is a thumb covering a whole edge, which it reads about half the time (39 of 74). These are simulations. We haven't measured it across many real printers and phones yet.
 
 **How the app stays quick.** Stellar confirms every five seconds, and the app doesn't make people sit through it. It writes out what is being signed on the phone, takes one fingerprint, and moves on. Signed actions go out in order behind the page, and if one fails, the screen goes back to how it was and says so. "Paid" is the exception: it only ever shows once the payment is final.
 

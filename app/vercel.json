@@ -16,6 +16,10 @@
     {
       "source": "/t",
       "destination": "/index.html"
+    },
+    {
+      "source": "/scan",
+      "destination": "/index.html"
     }
   ],
   "headers": [

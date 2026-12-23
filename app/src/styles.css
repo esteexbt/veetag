@@ -105,7 +105,10 @@ p { line-height: 1.45; }
 /* The sticker. The white around the code is the clear space a scanner needs. */
 .sticker { background: #fff; border-radius: 16px; padding: 24px 24px 18px; margin: 0; }
 .sticker figcaption { font-size: 20px; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; text-align: center; padding-top: 16px; }
-.code { display: block; width: min(100vw - 128px, 100dvh - 448px, 300px); min-width: 140px; fill: #14223d; }
+.code { display: block; width: min(100vw - 128px, 100dvh - 456px, 300px); min-width: 140px; fill: #14223d; }
+.worn { width: min(100vw - 128px, 100dvh - 484px, 300px); height: auto; margin-inline: auto; }
+.sticker small { display: block; font-size: 15px; font-weight: 400; letter-spacing: -0.01em; padding-top: 3px; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 26px; }
 .pair > * { min-width: 0; }
 .rows { padding: 8px 20px; }
 .rows .row, .glass .row { color: inherit; text-decoration: none; }
@@ -188,6 +191,7 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
   .sheet .sticker { width: 50mm; padding: 4.3mm 4.3mm 3.2mm; border-radius: 2.9mm; border: 0.2mm solid #c3cad6; break-inside: avoid; margin: 0; }
   .sheet .code { width: 100%; }
   .sheet .sticker figcaption { font-size: 9.6pt; padding-top: 2.9mm; }
+  .sheet .sticker small { font-size: 8pt; padding-top: 0.4mm; }
 }
 .under { margin: 14px 0; }
 .light { color: #fff; }
@@ -199,8 +203,9 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 .phone.laptop p { top: 9%; font-size: 9cqw; }
 .phone.laptop small { font-size: 2.6cqw; margin-bottom: 1.4cqw; }
 .looks { display: flex; justify-content: space-between; margin-bottom: 14px; }
-.looks button { width: 42px; height: 42px; border-radius: 50%; padding: 4px; border: 2px solid transparent; transition: border-color 0.2s, scale 0.4s var(--give); }
+.looks > button { flex: 0 1 42px; min-width: 0; aspect-ratio: 1; border-radius: 50%; padding: 4px; border: 2px solid transparent; transition: border-color 0.2s, scale 0.4s var(--give); }
 .looks [aria-checked='true'] { border-color: var(--blue); }
+.looks .own i { display: grid; place-items: center; background: #c3d7f9 center / cover; }
 .looks i { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .words { display: flex; gap: 10px; }
 .words input { flex: 1; height: 54px; border-radius: 27px; padding: 0 20px; background: #fff; border: 1px solid rgb(20 34 61 / 0.2); font-size: 16px; }
@@ -246,6 +251,7 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 
 @media screen and (max-width: 899px) and (max-height: 640px) {
   .amount { font-size: 50px; margin-bottom: 12px; }
+  p.under, .hero .stack .soft { display: none; }
   .kinds { gap: 8px 4px; margin-bottom: 12px; }
 }
 
@@ -308,7 +314,9 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
   .flow:has(.chat) > :not(.glass) { flex: none; }
   .stack { margin-top: 8px; }
   .code { width: min(100dvh - 392px, 300px); }
-  .side:has(> .stack > .link) .code { width: min(100dvh - 446px, 300px); }
+  .side:has(> .stack .link) .code { width: min(100dvh - 470px, 300px); }
+  .worn { width: min(100dvh - 420px, 300px); }
+  .side:has(> .stack .link) .worn { width: min(100dvh - 498px, 300px); }
   .screen > .phone { grid-column: 1; grid-row: 2; justify-self: center; height: min(100dvh - 116px, 720px); margin: 20px 0 0; }
   .screen > .phone.laptop { width: min(100%, (100dvh - 200px) * 1.6); height: auto; justify-self: start; margin-top: var(--air); }
   .flow > .button { width: 100%; }

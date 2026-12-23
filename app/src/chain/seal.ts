@@ -21,6 +21,16 @@ export async function bytesFrom(secret: Uint8Array, use: string): Promise<Uint8A
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: text.encode(`veetag ${use}`) }, base, 256));
 }
 
+/**
+ * A tag's secret, from the short code a picture has room for. Slow on purpose, so
+ * trying every code would take longer than anyone has. Changing it would break every
+ * picture already printed.
+ */
+export async function secretOf(code: Uint8Array): Promise<Uint8Array> {
+  const base = await crypto.subtle.importKey('raw', code as BufferSource, 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: text.encode('veetag picture'), iterations: 200_000 }, base, 256));
+}
+
 /** The half of a sealing key that everyone may see. */
 export const openHalf = (secret: Uint8Array) => x25519.getPublicKey(secret);
 
