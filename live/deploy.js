@@ -1,7 +1,8 @@
 // Puts Veetag on Stellar's test network and writes the addresses to testnet.json.
 // Build first: stellar contract build --locked --optimize=false
 // `npm run deploy` starts from nothing. `npm run deploy -- veetag` replaces only
-// Veetag, so everyone keeps the test dollars they already have.
+// Veetag, so everyone keeps the test dollars they already have. `-- doorbell`
+// replaces only the doorbell, which turns everyone's notifications off until they open the app.
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { Asset, Operation, TransactionBuilder, contract } from '@stellar/stellar-sdk';
@@ -65,9 +66,14 @@ async function makeMoney(deployer) {
 }
 
 const deployer = await newPerson();
-const keep = process.argv[2] === 'veetag' && JSON.parse(await readFile(file, 'utf8'));
-const { token, assetCode, assetIssuer, testDollars } = keep || (await makeMoney(deployer));
-const veetag = await deploy(deployer, 'veetag', { token });
+const only = process.argv[2];
+const before = only && JSON.parse(await readFile(file, 'utf8'));
+const { token, assetCode, assetIssuer, testDollars } = before || (await makeMoney(deployer));
+const veetag =
+  only === 'doorbell'
+    ? { id: before.veetag, wasmHash: before.veetagWasmHash, hash: before.deployedIn }
+    : await deploy(deployer, 'veetag', { token });
+const doorbell = only === 'veetag' ? before.doorbell : (await deploy(deployer, 'doorbell', null)).id;
 
 const live = {
   network: 'testnet',
@@ -77,6 +83,7 @@ const live = {
   assetCode,
   assetIssuer,
   testDollars,
+  doorbell,
   deployedIn: veetag.hash,
 };
 await writeFile(file, `${JSON.stringify(live, null, 2)}\n`);

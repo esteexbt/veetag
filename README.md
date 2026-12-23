@@ -59,6 +59,50 @@ You agree where to meet inside Veetag, so nobody has to share a phone number.
 - **Only you two can read it.** Messages are end-to-end encrypted on your phones. Veetag, Stellar and anyone else who scans the sticker see scrambled bytes.
 - **One fingerprint, then just type.** Your phone gets a separate key for each chat. It can write messages and nothing else, so you're never asked for your passkey to say "on my way".
 - **It's still there afterwards.** Look back at the day your bag came home, on every phone your passkey reaches.
+- **You'll hear about it.** "Your black backpack has been found" arrives as a real notification, even with Veetag closed. So does every reply. The item's name is filled in on your own phone, and we can't read what a notification says.
+
+## Where this is going
+
+<p><img src="docs/roadmap.webp" alt="The roadmap, in four steps. Built, December 2026: a free tag for anything, a reward nobody can touch, any picture as a tag, private chat and alerts. In your pocket, early 2027: real tags on real bags, Google Play, backup passkeys, more languages. Real dollars, mid 2027: an independent audit, USDC on the main network, cash out to a local bank, App Store. Everywhere, late 2027 and on: sticker packs in shops, lost property desks, tags built in by makers, open to any app."></p>
+
+Most people have never lost something with a reward already on it. We want that to be normal: you find a bag, you point your phone at it, and you know it's worth your while to be kind.
+
+### Built
+
+Everything above works today: the contract, the app, passkey wallets, stickers, picture tags, lock screens, private chat and notifications. You can try all of it on the test network.
+
+### In your pocket, early 2027
+
+- **Real tags on real bags.** We give people stickers, hand their things to strangers, and time how long they take to come home. What confuses a finder gets fixed first.
+- **Google Play.** Finders will never need the app. Owners want it on their home screen. It opens with the closed test Google asks for, which our first taggers will be part of.
+- **Backup passkeys**, so a lost phone is never a lost account.
+- **More languages.** The person who finds your bag may not read English.
+
+*We move on when strangers are returning things without our help.*
+
+### Real dollars, mid 2027
+
+- **An independent audit** of the contract. No real money goes in before it, and we'll publish the report. We'll apply to the [Stellar Community Fund](https://communityfund.stellar.org), whose projects can get help paying for one.
+- **USDC on Stellar's main network.** The rules stay the same: no admin, no fee, no way for us to touch a reward.
+- **Cash out to a local bank.** A reward should end up as money you can spend at the shop on the corner. Stellar's network of local payment partners is the reason we built here.
+- **App Store.**
+
+*We move on when a finder has been paid real dollars and spent them.*
+
+### Everywhere things get lost, late 2027 and on
+
+- **Sticker packs** in shops, tougher than paper, ready to scan and claim as yours.
+- **Lost property desks.** Schools, bus companies, hotels and airports already hold thousands of items they can't return. One scan finds the owner.
+- **Tags built in.** A bag, a laptop sleeve or a power bank that is a Veetag from the day it's made.
+- **Open to any app.** The rules are public, so another app can read a Veetag, or make one.
+
+### Why it can grow
+
+- **There's no big database to outgrow.** Every tag is its own record on Stellar, so a million of them don't slow each other down.
+- **It's cheap to run.** On the test network, making a tag costs us about 0.17 XLM. A whole return, from tag to payment, is about half an XLM. That's a few US cents.
+- **The fee service has room.** It can send eight actions with every new ledger, about 138,000 a day, and more is a one-number change.
+- **Every return brings someone new.** A finder joins with one fingerprint, gets paid, and has things of their own to tag.
+- **It pays its own way without touching rewards.** Tags stay free for people. Sticker packs, and tools for the places that handle lost things by the thousand, are how Veetag earns.
 
 ## Check it yourself
 
@@ -106,16 +150,17 @@ cargo test
 npm --prefix app test
 ```
 
-The 43 contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats.
+The 48 contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications.
 
 ## What's finished, and what isn't
 
 | Part | Status |
 |---|---|
 | Reward contract | Working and tested. Not audited. |
-| [Web app](https://myveetag.vercel.app), stickers, wallpapers, chat | Live on the test network |
+| [Web app](https://myveetag.vercel.app), stickers, pictures, wallpapers, chat | Live on the test network |
+| Notifications | Built. On iPhone, Veetag has to be on the Home Screen first. |
 | Passkey wallets | Working. The [wallet kit](https://github.com/stellar/smart-account-kit) they use isn't audited either. |
-| Real money | Not yet. Audits and backup passkeys come first. |
+| Real money | Not yet. [An audit and backup passkeys come first.](#where-this-is-going) |
 
 And some things Veetag can't do:
 
@@ -152,6 +197,8 @@ Two things to know. Keeping old chats readable means someone who got into your p
 **How a picture hides a tag.** The picture gets slightly lighter and darker in 4,096 small squares, spread so that a thumb or a scratch can't remove any one part of the message. An error-correcting code repairs what a bad photo loses. Before you can print it, the app takes three bad photos of its own work, one far away, one in a dim room and one out of focus, and turns the strength up until all three read. It all happens on your phone, and the picture never leaves it. The code and the reader are ours, written from scratch: [`app/src/picture/hidden.ts`](app/src/picture/hidden.ts).
 
 We tried it on 37 pictures, from photos to cartoons to a blank white square, each in 11 kinds of simulated photo: dark, blurred, tilted, far away, badly printed and so on. 740 of 740 were read, and none as the wrong tag. The one it struggles with is a thumb covering a whole edge, which it reads about half the time (35 of 74). These are simulations. We haven't measured it across many real printers and phones yet.
+
+**How a notification stays private.** Your phone's address for notifications is kept on Stellar in a small contract of its own, [`doorbell`](contracts/doorbell/src/lib.rs), locked so that only the other side of that chat can read it. Their phone writes the notification and locks it for yours, using the web's own standard for this. Our server, [`app/api/ring.ts`](app/api/ring.ts), and Google, Mozilla or Apple only carry it. A notification never says you've been paid. It asks you to open Veetag, which checks Stellar first.
 
 **How the app stays quick.** Stellar confirms every five seconds, and the app doesn't make people sit through it. It writes out what is being signed on the phone, takes one fingerprint, and moves on. Signed actions go out in order behind the page, and if one fails, the screen goes back to how it was and says so. "Paid" is the exception: it only ever shows once the payment is final.
 

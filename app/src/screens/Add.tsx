@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { behind, chain, edit, go, type List, peek, put, useDo } from '../state';
+import { hangHere } from '../ring/bell';
 import { Back, Main, Problem } from '../ui/Bits';
 import { kinds } from '../ui/kinds';
 import { Screen } from '../ui/Screen';
@@ -16,6 +17,7 @@ export function Add({ me }: { me: string }) {
       put('tags', { ...list, tags: [tag, ...list.tags] });
       go({ name: 'tag', secret: tag.secret, fresh: true }, true);
       behind(done, () => edit(tag.secret, null), 'Saving…', 'Saved', sent);
+      done.then(() => hangHere(tag)).catch(console.error);
     });
   return (
     <Screen>

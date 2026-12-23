@@ -28,11 +28,18 @@ const scrolls: number[] = []; // Where each earlier page was scrolled to.
 function first(): View {
   const secret = location.hash.slice(1);
   if (location.pathname === '/t' && secret) return { name: 'finder', secret };
+  const [, id, claim] = /^chat=([\w-]{43})\.(\d+)$/.exec(secret) ?? []; // A tapped notification.
+  if (id) return { name: 'chat', id, claim: Number(claim) };
   return { name: location.pathname === '/scan' ? 'scan' : 'home' };
 }
 const landed = (): Place => { const view = first(); return { view, depth: 0, scanned: view.name === 'finder' }; };
 let place: Place = history.state?.view ? history.state : landed();
 history.replaceState(place, '');
+if (place.view.name === 'chat' && !place.depth) {
+  // Home goes behind it, so back doesn't close the app.
+  history.replaceState({ view: { name: 'home' }, depth: 0 }, '', '/');
+  history.pushState((place = { ...place, depth: 1 }), '');
+}
 
 let show: (view: View, motion: Motion) => void = () => {};
 export const depth = () => place.depth;
@@ -309,7 +316,11 @@ const flat = (value: unknown) => JSON.stringify(value, (_, v) => (typeof v === '
 
 /** This person's tags. */
 export type List = { tags: Mine[]; locked: number };
-export const loadTags = async (me: string): Promise<List> => (await chain()).myTags(me);
+export const loadTags = async (me: string): Promise<List> => {
+  const list = await (await chain()).myTags(me);
+  import('./ring/bell').then((bell) => bell.nameThings(list)).catch(console.error);
+  return list;
+};
 export const useTags = (me: string) => useLive(() => loadTags(me), 8000, [me], 'tags');
 /** Change one tag on screen. Gives back a way to undo it. */
 export function edit(secret: string, change: Partial<Mine> | null): () => void {
@@ -327,6 +338,10 @@ export function spend(units: bigint): () => void {
 }
 export const WINDOW = 3 * 24 * 60 * 60; // How long a finder is protected, in seconds.
 export const now = () => Math.floor(Date.now() / 1000);
+
+/** Look again now, on every open page. */
+export const lookAgain = () => live.forEach((page) => void page.refresh());
+export const here = () => place.view;
 
 /** The items this person has said they found, so the page can tell when they're paid. */
 export type Claim = { secret: string; returns: number; reward: string };

@@ -1,7 +1,7 @@
 import { ArrowUp, Lock } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Note, Talk } from '../chain/tags';
-import { ago, behind, chain, explain, now, peek, put, talkName, useLive } from '../state';
+import { ago, behind, chain, claims, explain, now, peek, put, talkName, useLive } from '../state';
 import { Problem } from './Bits';
 
 type Which = { me: string; id: string; claim: number };
@@ -58,8 +58,11 @@ export function Chat({ talk, me, id, claim, owner }: Which & { talk?: Talk; owne
       return true;
     };
     try {
-      const { done } = await (await chain()).say(id, claim, me, message);
+      const tags = await chain();
+      const { done } = await tags.say(id, claim, me, message);
       behind(done, failed);
+      const secret = claims().find((c) => tags.nameOf(c.secret) === id)?.secret;
+      done.then(() => tags.ring(id, claim, me, { kind: 'note', text: message }, secret)).catch(console.error);
     } catch (error) {
       failed(error);
     }

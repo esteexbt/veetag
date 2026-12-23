@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { behind, chain, day, edit, goHome, money, now, spend, useDo, useLive, useTags, yours } from '../state';
+import { offerBell } from '../ring/bell';
 import { Back, Main, Problem } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
 
@@ -18,6 +19,7 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
     const back = [spend(units), edit(secret, { reward: (tag?.reward ?? 0n) + units, closing: false })];
     goHome();
     behind(done, () => back.forEach((undo) => undo()), 'Locking…', 'Locked');
+    offerBell('Get a notification the moment someone finds it, and when they write to you.');
   };
   const collect = async () => {
     const { sent, done } = await (await chain()).collect(me);

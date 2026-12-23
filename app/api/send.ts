@@ -27,6 +27,7 @@ const LANES = 8; // One account can only send one transaction at a time.
 /** The only things this service pays for. */
 const allowed: Record<string, string[]> = {
   [live.veetag]: ['register', 'add_reward', 'found', 'drop_claim', 'pay', 'take_back', 'leave_note', 'change_keys', 'retire'],
+  [live.doorbell]: ['hang'],
   [live.testDollars]: ['collect'],
   [live.token]: ['transfer'],
 };

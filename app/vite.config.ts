@@ -3,17 +3,18 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineConfig, type Connect, type Plugin } from 'vite';
 
-/** Runs api/send.ts locally, the way the host does. */
+/** Runs the api folder locally, the way the host does. */
 function sponsor(): Plugin {
   // On your own computer, new throwaway test accounts pay the fees each time you start.
   process.env.SPONSOR_SEED ||= randomBytes(32).toString('hex');
   const handle: Connect.NextHandleFunction = async (req, res, next) => {
-    if (req.url !== '/api/send' || req.method !== 'POST') return next();
-    const { POST } = await import('./api/send.ts');
+    if (!req.url || !['/api/send', '/api/ring'].includes(req.url)) return next();
+    const { GET, POST } = await (req.url === '/api/ring' ? import('./api/ring.ts') : import('./api/send.ts'));
     let body = '';
     for await (const part of req) body += part;
-    const answer = await POST(new Request('http://localhost/api/send', { method: 'POST', body, headers: { origin: req.headers.origin ?? '', host: req.headers.host ?? '' } }));
-    res.writeHead(answer.status, { 'content-type': 'application/json' }).end(await answer.text());
+    const headers = { ...(req.headers.origin && { origin: req.headers.origin }), host: req.headers.host ?? '' };
+    const answer = req.method === 'POST' ? await POST(new Request(`http://localhost${req.url}`, { method: 'POST', body, headers })) : GET();
+    res.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? 'text/plain' }).end(await answer.text());
   };
   return {
     name: 'sponsor',

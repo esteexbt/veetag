@@ -2,6 +2,7 @@ import { Lock } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { State } from '../chain/tags';
 import { WINDOW, behind, chain, claims, day, dropLocalClaim, go, goHome, keepClaim, money, now, put, putHomeBehind, talkName, useDo, useLive, writing } from '../state';
+import { hangHere, offerBell } from '../ring/bell';
 import { Ask } from '../ui/Ask';
 import { Bar, Main, Problem } from '../ui/Bits';
 import { LiveChat } from '../ui/Chat';
@@ -74,7 +75,9 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
   }
 
   const giveUp = () => run('Waiting for you…', async () => {
-    const { done } = await (await chain()).dropClaim(secret);
+    const tags = await chain();
+    const { done } = await tags.dropClaim(secret);
+    done.then(() => tags.ring(value.id, tag.claims, me!, { kind: 'drop' }, secret)).catch(console.error);
     const undo = show({ finder: undefined, claimEnds: 0 });
     dropLocalClaim(secret);
     behind(done, undo, 'Telling them…');
@@ -123,12 +126,15 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
 
   const tell = () => run('Waiting for you…', async () => {
     const note = message.trim();
-    const { done } = await (await chain()).found(secret, me!, note);
+    const tags = await chain();
+    const { done } = await tags.found(secret, me!, note);
     keepClaim({ secret, returns: tag.returns, reward: String(tag.reward) });
     const claim = tag.claims + 1;
     const undo = show({ finder: me!, claimEnds: now() + WINDOW, claims: claim });
     put(talkName(value.id, claim), { finder: me!, notes: note ? [{ fromOwner: false, at: now(), text: note }] : [], open: true, paid: 0n, paidAt: 0 });
     behind(done, () => { undo(); dropLocalClaim(secret); }, 'Telling them…', 'They know');
+    done.then(() => Promise.all([tags.ring(value.id, claim, me!, { kind: 'found', text: note }, secret), hangHere({ id: value.id, claim })])).catch(console.error);
+    offerBell('Get a notification when the owner replies.');
   });
   const rewarded = tag.reward > 0n;
   const asking = telling && !!me; // One question on the page, so nothing else talks over it.

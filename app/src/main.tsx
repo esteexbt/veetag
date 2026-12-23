@@ -14,8 +14,10 @@ import { Notice } from './ui/Notice';
 import { Wallpaper } from './screens/Wallpaper';
 import { TagPage } from './screens/TagPage';
 import { Welcome } from './screens/Welcome';
-import { isTab, type Page, usePages, wallet } from './state';
+import { behind, go, here, isTab, lookAgain, notify, type Page, usePages, wallet } from './state';
+import { endOffer, keepBell, offered, turnOn, useBell } from './ring/bell';
 import './styles.css';
+import { Ask } from './ui/Ask';
 import { Backdrop } from './ui/Backdrop';
 import { Nav } from './ui/Nav';
 import { hasCorner, Top } from './ui/Top';
@@ -38,6 +40,17 @@ function Content({ view, me }: Page) {
   }
 }
 
+/** One question, right after someone marks a thing lost or tells an owner they have it. */
+function BellOffer({ me }: { me: string | null }) {
+  useBell();
+  if (!me || !offered()) return null;
+  return (
+    <Ask title="Want to be told?" yes="Yes, tell me" no="Not now" onNo={endOffer} onYes={() => { endOffer(); const on = turnOn(me); on.catch(() => {}); behind(on, () => {}, 'Turning on…', 'Notifications are on'); }}>
+      {offered()}
+    </Ask>
+  );
+}
+
 function App() {
   const pages = usePages();
   const { id, view, me, top } = pages[pages.length - 1];
@@ -47,6 +60,19 @@ function App() {
     const load = () => wallet().then((w) => me && w.whoIsHere()).catch(console.error);
     const wait = window.setTimeout(load, 250);
     return () => clearTimeout(wait);
+  }, [me]);
+  useEffect(() => {
+    if (!me) return;
+    const wait = window.setTimeout(() => keepBell(me).catch(console.error), 6000); // Long after anything they can see.
+    // News while Veetag is open shows up here, not as a notification.
+    const hear = ({ data }: MessageEvent<{ title?: string; news?: { id: string }; open?: { id: string; claim: number } }>) => {
+      const now = here();
+      if (data.open && !(now.name === 'chat' && now.id === data.open.id)) go({ name: 'chat', ...data.open });
+      if (data.news && !(now.name === 'chat' && now.id === data.news.id) && now.name !== 'finder') notify(data.title!, 'good');
+      lookAgain();
+    };
+    navigator.serviceWorker?.addEventListener('message', hear);
+    return () => { clearTimeout(wait); navigator.serviceWorker?.removeEventListener('message', hear); };
   }, [me]);
   useLayoutEffect(() => scrollTo(0, top), [id]); // After the backdrop has measured the gap.
   return (
@@ -63,6 +89,7 @@ function App() {
       ))}
       <Top view={view} me={me} />
       <Notice beside={!hasCorner(view, me) ? 'nothing' : view.name === 'tag' ? 'button' : 'menu'} />
+      <BellOffer me={me} />
       <Nav here={view.name} hidden={!me || !(isTab(view) || view.name === 'account')} />
     </>
   );

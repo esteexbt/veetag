@@ -2,6 +2,7 @@
 import { Keypair, nativeToScVal, scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { CODE_BYTES } from '../picture/hidden';
 import { bytesFrom, chatLock, keyFrom, openHalf, pad, seal, secretOf, unpad, unseal } from './seal';
+import { type Device, lockFor as lockNews } from '../ring/lock';
 import live from './testnet.json';
 import { act, type Doing, ask, carry, chatSecret, namesSecret, person } from './wallet';
 
@@ -188,6 +189,65 @@ export async function talk(id: string, claim: number, me: string): Promise<Talk 
 export async function myFinds(me: string): Promise<{ id: string; claim: number }[]> {
   const finds: { tag: Uint8Array; claim: number }[] = scValToNative(await ask(live.veetag, 'finds_of', [person(me)]));
   return finds.map(({ tag, claim }) => ({ id: toText(tag), claim })).reverse();
+}
+
+// Notifications. Each side of a chat hangs a bell on Stellar with its phone's address
+// on it. The owner's can be read by whoever holds the sticker, the finder's only by
+// the owner. Hanging one needs no fingerprint: the chat key signs it.
+type Where = { secret: string } | { id: string; claim: number };
+const bellKey = (secret: string) => keyFrom(toBytes(secret), 'bell');
+
+/** Who a bell belongs to on this phone, and what locks it. */
+async function myBell(where: Where): Promise<{ keys: Keys; lock: CryptoKey } | undefined> {
+  if ('secret' in where) return { keys: await chatKeys(nameOf(where.secret)), lock: await bellKey(where.secret) };
+  const [keys, now] = await Promise.all([chatKeys(where.id), chat(where.id, where.claim)]);
+  return now && { keys, lock: await lockFor(keys, where.id, where.claim, now.owner_side.keys.seal, now.finder_side.keys.seal, false) };
+}
+async function devicesOn(bell: Uint8Array, lock: CryptoKey): Promise<Device[]> {
+  const written: Uint8Array = scValToNative(await ask(live.doorbell, 'read', [bytes(bell)]));
+  const list = written.length ? await unseal(lock, written) : undefined;
+  return list ? JSON.parse(list) : [];
+}
+
+/** Add this phone to a bell, or take `gone` off it. `again` hangs it even if nothing changed, as bells only last 60 days. */
+export async function hang(where: Where, device?: Device, gone?: string, again = false): Promise<void> {
+  const mine = await myBell(where);
+  if (!mine) return;
+  const name = mine.keys.sign.rawPublicKey();
+  const before = await devicesOn(name, mine.lock);
+  const after = [...(device ? [device] : []), ...before.filter(({ url }) => url !== device?.url && url !== gone)];
+  while (JSON.stringify(after).length > 1900) after.pop(); // The newest few phones.
+  if (!again && JSON.stringify(after) === JSON.stringify(before)) return;
+  const written = bytes(after.length ? await seal(mine.lock, JSON.stringify(after)) : new Uint8Array());
+  await carry(async () => {
+    const number = whole(BigInt(Date.now()), 'u64');
+    const message = nativeToScVal([nativeToScVal('bell', { type: 'symbol' }), person(live.doorbell), bytes(name), number, written]);
+    return [live.doorbell, 'hang', [bytes(name), number, written, bytes(mine.keys.sign.sign(message.toXdr()))]];
+  }).done;
+}
+
+/** The same for everything this person has tagged, and every item they are returning. */
+export async function hangAll(me: string, tags: Mine[], device?: Device, gone?: string, again = false): Promise<void> {
+  const finds = await myFinds(me);
+  const open = await Promise.all(finds.map(async (find) => { const tag = await read(bytes(toBytes(find.id))); return tag?.finder === me && tag.claims === find.claim ? find : undefined; }));
+  const all: Where[] = [...tags.map(({ secret }) => ({ secret })), ...open.filter((find) => find !== undefined)];
+  await Promise.all(all.map((where) => hang(where, device, gone, again).catch(console.error)));
+}
+
+/** `note`: a message. `found`: they have it. `drop`: they can't return it. `paid`: go and look. */
+export type News = { kind: 'note' | 'found' | 'drop' | 'paid'; text?: string };
+/** Ring the other side. The owner's bell needs the sticker's secret, which the finder has. */
+export async function ring(id: string, claim: number, me: string, news: News, secret?: string): Promise<void> {
+  const [keys, now] = await Promise.all([chatKeys(id), chat(id, claim)]);
+  if (!now) return;
+  const fromOwner = now.finder !== me;
+  if (!fromOwner && !secret) return;
+  const lock = fromOwner ? await lockFor(keys, id, claim, now.owner_side.keys.seal, now.finder_side.keys.seal, true) : await bellKey(secret!);
+  const devices = await devicesOn((fromOwner ? now.finder_side : now.owner_side).keys.sign, lock);
+  await Promise.all(devices.map(async (device) => {
+    const body = toText(await lockNews(device, { ...news, id, claim }));
+    await fetch('/api/ring', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to: device.url, body }) });
+  }));
 }
 
 export const pay = (secret: string, finder: string) => act(live.veetag, 'pay', [idOf(secret), person(finder)]);

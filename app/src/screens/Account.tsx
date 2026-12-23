@@ -1,17 +1,27 @@
-import { Check, ChevronRight, Copy, ExternalLink, LogOut } from 'lucide-preact';
+import { Bell, BellOff, Check, ChevronRight, Copy, ExternalLink, LogOut } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { forgetAll, setMe, useDo, wallet } from '../state';
+import { turnOff, turnOn, useBell } from '../ring/bell';
 import { Ask } from '../ui/Ask';
 import { Problem } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
 import { Gap } from '../ui/Top';
 
+const said = {
+  on: 'On. Tap to turn them off',
+  off: "Off. Tap to know when it's found",
+  blocked: 'Blocked. Allow them in your browser settings',
+  install: 'Add Veetag to your Home Screen first',
+  no: "This browser can't show them",
+};
 const thin = { size: 20, strokeWidth: 1.6 };
 
 export function Account({ me }: { me: string }) {
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState(false);
   const { busy, problem, run } = useDo();
+  const bell = useBell();
+  const toggle = () => run('One moment…', () => (bell === 'on' ? turnOff(me) : turnOn(me)));
   const copy = () =>
     run('', async () => {
       await navigator.clipboard.writeText(me);
@@ -20,6 +30,7 @@ export function Account({ me }: { me: string }) {
     });
   const leave = () =>
     run('Signing out…', async () => {
+      await turnOff().catch(console.error);
       await (await wallet()).signOut();
       forgetAll();
       setMe(null);
@@ -32,6 +43,10 @@ export function Account({ me }: { me: string }) {
         <button className="row" onClick={copy}>
           <span className="round">{copied ? <Check {...thin} /> : <Copy {...thin} />}</span>
           <span><b>{copied ? 'Copied' : 'Copy my address'}</b><small>{me.slice(0, 6)}…{me.slice(-6)}</small></span>
+        </button>
+        <button className="row" onClick={toggle} disabled={!!busy || (bell !== 'on' && bell !== 'off')}>
+          <span className="round">{bell === 'on' ? <Bell {...thin} /> : <BellOff {...thin} />}</span>
+          <span><b>Notifications</b><small>{said[bell]}</small></span>
         </button>
         <a className="row" href={`https://stellar.expert/explorer/testnet/contract/${me}`} target="_blank" rel="noreferrer">
           <span className="round"><ExternalLink {...thin} /></span>

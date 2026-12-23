@@ -38,16 +38,20 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` for the `live` scripts.
 - `contracts/veetag/src/types.rs`: stored data, limits, errors and events
 - `contracts/veetag/src/test.rs`: one test per rule, including cheating attempts
 - `contracts/veetag/src/test_random.rs`: random games that check no money is lost
+- `contracts/doorbell`: where to send each side's notifications, locked. It never touches money
 - `contracts/test-dollars`: free pretend dollars, test network only
 - `app/src/chain/wallet.ts`: passkeys, signing, and the line that signed actions wait in
 - `app/src/chain/tags.ts`: every contract call the app makes
 - `app/src/chain/seal.ts`: locks names and messages. `app/test/chat.test.js` checks who can read them
 - `app/src/picture/hidden.ts`: hides a tag in a picture and reads it back. `app/test/picture.test.js` tests it
 - `app/src/picture/pictures.ts`: opens what people choose, and keeps their pictures on their phone
+- `app/src/ring/bell.ts`: turns notifications on and off on this phone. `lock.ts` locks one for another phone
+- `app/public/sw.js`: shows notifications when the app is closed, and nothing else
+- `app/api/ring.ts`: carries locked notifications to push services. `app/test/ring.test.js` tests it
 - `app/src/state.ts`: pages, what is kept on the phone, and changes shown before Stellar confirms
 - `app/src/ui/liquid.ts`: the glass. One WebGL surface draws every page
 - `app/api/send.ts`: pays fees, only for Veetag's own signed actions
-- `live/deploy.js`: puts the contracts on the test network. `npm run deploy -- veetag` replaces only Veetag. Copy `live/testnet.json` to `app/src/chain/testnet.json` afterwards
+- `live/deploy.js`: puts the contracts on the test network. `npm run deploy -- veetag` replaces only Veetag, and `-- doorbell` only the doorbell. Copy `live/testnet.json` to `app/src/chain/testnet.json` afterwards
 - `live/testnet.json`: the live addresses and the hash of the deployed code
 - `live/story.js`: the full story, start to finish
 - `live/tag.js`: what a sticker signs. `tag.test.js` and `test.rs` share the same values
@@ -66,6 +70,7 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` for the `live` scripts.
 
 10. A picture that was printed keeps working. Nothing marked KEEP in `hidden.ts` may change, nor `secretOf` in `seal.ts`.
 11. People's pictures never leave their phone.
+12. A notification never says Paid. It sends people to the app, which asks Stellar.
 
 If you change a rule, change its test first. Before finishing, run `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and `npm test` in `live`.
 

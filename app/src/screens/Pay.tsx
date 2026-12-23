@@ -14,7 +14,9 @@ export function Pay({ me, secret }: { me: string; secret: string }) {
   if (!tag) return <Screen><Back /></Screen>;
   const pay = async () => {
     const { reward: amount, finder } = tag;
-    const { done } = await (await chain()).pay(secret, finder!);
+    const tags = await chain();
+    const { done } = await tags.pay(secret, finder!);
+    done.then(() => tags.ring(tag.id, tag.claims, me, { kind: 'paid' })).catch(console.error);
     setPaying({ amount, sent: false });
     const undo = edit(secret, { reward: 0n, finder: undefined, closing: false, returns: tag.returns + 1 });
     behind(done.then(() => setPaying({ amount, sent: true })), () => { undo(); setPaying(undefined); });
