@@ -4,7 +4,8 @@ import type { Mine } from './chain/tags';
 
 export type View =
   | { name: 'home' | 'scan' | 'chats' | 'money' | 'add' | 'account' }
-  | { name: 'tag' | 'lost' | 'chat' | 'pay' | 'wallpaper'; secret: string; fresh?: boolean }
+  | { name: 'tag' | 'lost' | 'pay' | 'wallpaper'; secret: string; fresh?: boolean }
+  | { name: 'chat'; id: string; claim: number }
   | { name: 'finder'; secret: string };
 
 /** The Stellar code is heavy, so it loads after the first screen is up. */
@@ -118,13 +119,14 @@ const problems: Record<number, string> = {
   2: "This tag isn't registered.",
   5: "There's no reward on this right now.",
   6: 'Someone else has already said they found this.',
-  7: 'The finder has cancelled.',
+  7: 'This chat has ended.',
   9: 'This is your own tag.',
   10: 'The owner is taking the reward back.',
   11: 'You have 100 tags. Delete one you no longer use.',
   12: 'That message is too long.',
   13: 'Take the reward back first.',
   14: 'That name is too long.',
+  15: 'That message was already sent.',
 };
 
 /** Changing your mind isn't an error, so it isn't red and it doesn't stay. */
@@ -176,7 +178,7 @@ export function useDo() {
 /** What each page last showed. Pages open with it at once, then freshen up. */
 const kept = new Map<string, unknown>();
 const lasting = ['tags', 'balance']; // Also kept on the phone, for the next visit.
-const slot = (name: string) => `veetag.kept.${name}`;
+const slot = (name: string) => `veetag.kept.2.${name}`;
 for (const name of lasting) {
   const saved = localStorage.getItem(slot(name));
   if (saved) kept.set(name, JSON.parse(saved, (_, v) => (v && typeof v === 'object' && '$n' in v ? BigInt(v.$n) : v)));
@@ -226,7 +228,7 @@ export function useNotice(): Notice {
  * was and they are told. For small free things, `sent` lets the notice finish as
  * soon as Stellar has taken it. Anything with a reward in it waits until it is final.
  */
-export async function behind(done: Promise<unknown>, undo: () => void, words?: string, after?: string, sent?: Promise<unknown>) {
+export async function behind(done: Promise<unknown>, undo: (error: unknown) => unknown, words?: string, after?: string, sent?: Promise<unknown>) {
   writes++;
   epoch++;
   if (words) tellNotice({ text: words, kind: 'busy' });
@@ -237,8 +239,8 @@ export async function behind(done: Promise<unknown>, undo: () => void, words?: s
     await done;
     if (!sent) finish();
   } catch (error) {
-    undo();
-    tellNotice({ text: explain(error), kind: 'bad' });
+    // True when the page has already said what went wrong.
+    if (undo(error) !== true) tellNotice({ text: explain(error), kind: 'bad' });
   } finally {
     writes--;
     epoch++;
@@ -325,6 +327,11 @@ export function ago(seconds: number): string {
   const days = Math.round(hours / 24);
   return `${days} day${days === 1 ? '' : 's'} ago`;
 }
+/** "23 December 2026", or "23 Dec" when there is little room. */
+export const date = (seconds: number, short = false) =>
+  new Date(seconds * 1000).toLocaleDateString(undefined, short ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'long', year: 'numeric' });
+/** What a chat is kept under while the app is open. */
+export const talkName = (id: string, claim: number) => `chat ${id} ${claim}`;
 export const day = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
 /** "Black backpack" becomes "Your black backpack", but "ID card" and "MacBook" keep their capitals. */

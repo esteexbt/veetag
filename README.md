@@ -1,77 +1,87 @@
+<p><a href="https://myveetag.vercel.app"><img src="docs/veetag.png" alt="Lost things come back when there's a reward. Three Veetag screens: a bag's tag, the $10 reward waiting for whoever finds it, and the finder's phone saying Paid."></a></p>
+
 # Veetag
 
-**Tag it for free. Pay only when it comes back.**
+**A free tag for anything you own. Lose it, lock a reward, and pay only when it's back in your hands.**
 
-[![Three Veetag screens: a bag's tag, the $10 reward waiting for whoever finds it, and the finder's phone saying Paid](docs/veetag.png)](https://myveetag.vercel.app)
-
-**[Open Veetag](https://myveetag.vercel.app)**, or scan the tag in the picture. It's a real one: a lost bag with $10 of test money waiting on it.
+<p><a href="https://myveetag.vercel.app"><img src="docs/open.svg" height="52" alt="Open Veetag"></a></p>
 
 You leave your bag on a bus. Someone kind picks it up and wants to return it. They have no idea whose it is, and "handsome reward" on a poster has let people down before.
 
-Veetag is a sticker for the things you'd hate to lose. The finder scans it, sees a reward that is really there, and gets paid the moment they hand your bag back.
+It happens more than you'd think. In a single year, London's buses and trains recorded 294,824 lost things. [Only 15.6% went back to their owners](https://deptford.org/beyond/umbrellas).
+
+Veetag is one sticker that fixes both halves. It tells the finder who to talk to, and shows them a reward that is really there.
+
+<p><img src="docs/story.webp" alt="The whole story on two phones. Ada tags her bag, loses it and locks a $10 reward. Bola finds it, scans the tag and says where he is. They meet, Ada checks her bag and pays, and Bola's phone says Paid."></p>
+
+That is the real app. You can be Bola right now: the tag in the first picture belongs to a lost backpack with $10 of test money waiting on it. Scan it.
 
 ## How it works
 
 1. **Tag it.** Name your item, print the sticker, stick it on. This costs nothing.
 2. **Lose it?** Lock a reward. Anyone who scans the sticker can see it's there.
-3. **Someone finds it.** They scan, tap "I found it" and leave you a note. There is nothing to install.
+3. **Someone finds it.** They scan, tap "I found it" and tell you where they are. There is nothing to install.
 4. **Meet.** You see your bag, you tap Pay, their phone says Paid, they hand it over.
-
-Nobody finds it? Take all your money back.
-
-Tagging your phone or laptop? Put the tag on its lock screen, in a wallpaper you'd want anyway.
 
 There's no password, no seed phrase and no fee. Your fingerprint, face or screen lock is the wallet.
 
-## Why both sides can trust it
+<p><img src="docs/tags.webp" alt="A white Veetag sticker that says Found this? Scan me, next to four phone lock screens in blue, orange, purple and green with the same code on them."></p>
 
-The reward sits in a contract on Stellar. We can't touch it, and neither can anyone else.
+A phone or a laptop can wear its tag on the lock screen, in a wallpaper you'd want anyway. The sticker in this picture is that same lost backpack.
 
-| | |
+## Who it's for
+
+People who carry their life around with them: students, commuters, travellers, anyone with a bag, keys, a laptop or a power bank. And the honest stranger who finds it, who today has no way to reach you and no reason to believe you'll pay.
+
+## Where the money can go
+
+<p><img src="docs/reward.webp" alt="A $10 reward is locked in a contract on Stellar that Veetag can't touch. If the item comes back, the owner checks it, taps Pay, and all of it goes to the finder. If it doesn't, all of it goes back to the owner, within 3 days if a finder has already claimed it."></p>
+
+There is no third way out. We can't move the money, and neither can anyone else.
+
+- **The finder is safe to make the trip.** Once they say they found it, the owner can't take the reward back for three days.
+- **The owner is safe too.** Only they can release the money, and only to the finder they're meeting. A false claim ends after three days, and can't be repeated once the owner has asked for the money back.
+
+## A private chat that lasts
+
+You agree where to meet inside Veetag, so nobody has to share a phone number.
+
+- **Only you two can read it.** Messages are end-to-end encrypted on your phones. Veetag, Stellar and anyone else who scans the sticker see scrambled bytes.
+- **One fingerprint, then just type.** Your phone gets a separate key for each chat. It can write messages and nothing else, so you're never asked for your passkey to say "on my way".
+- **It's still there afterwards.** Look back at the day your bag came home, on every phone your passkey reaches.
+
+## Check it yourself
+
+Veetag runs on Stellar's test network, with pretend dollars. Every line here can be confirmed in a minute.
+
+| What we say | Where to see it |
 |---|---|
-| **For the finder** | Once you say you found it, the owner can't take the reward back for three days. Keep hold of the item until your phone says Paid. |
-| **For the owner** | Only you can release the money, and only to the finder you're meeting. A false claim ends after three days and can't be repeated once you've asked for your money back. |
+| It's live | [myveetag.vercel.app](https://myveetag.vercel.app) |
+| The rules are a real contract | [`CBH4XR5N…B7KYNH`](https://stellar.expert/explorer/testnet/contract/CBH4XR5NQC4KZTHBXQW7ZIPNYQR7GPLTIC4EY27G7BROSPHBKCB7KYNH) |
+| Making a tag is free | [Ada tags her bag](https://stellar.expert/explorer/testnet/tx/c6b0c1a2c649e35ed1de55883051e0bb86a794aa909413c8b8e5eba5dc365df6) |
+| The reward is locked before anyone looks | [She locks $10](https://stellar.expert/explorer/testnet/tx/9c6d55d2369e284348db184e4315de64425e5e4232f470b8135b5c05e02162d4) |
+| Finding it needs the sticker | [Bola scans it and says "I found it"](https://stellar.expert/explorer/testnet/tx/6557df99a7782d48827365303a2d6d6ae95b76ff84940109ab92efa66f36f1cd) |
+| Writing a message never touches the wallet | [Ada writes back](https://stellar.expert/explorer/testnet/tx/86f01a9e160f6f4cdc00ba54d199fc6b182bb5f78d0de96b21954687864bee36) |
+| The owner can't back out while he's coming | [She tries, and has to wait](https://stellar.expert/explorer/testnet/tx/0063fcfed9ae2aa1bca17d1f268e5c4c05a10da709643895848d82807c65da5f) |
+| The finder gets all of it | [Bola is paid $10](https://stellar.expert/explorer/testnet/tx/df09ddf31e4f08892bc5bc6fcc7dcad722e301282a0bd9668c5859ed8bdf94c7) |
+| Never found, all of it comes back | [Money back](https://stellar.expert/explorer/testnet/tx/130d841706766f274e3ee8ba5846f758c345a9ca28960a3592bbc0d2acbec777) |
 
-## What Veetag can't do
+A script played both people in those transactions. You can run it too, with two brand new people.
 
-- **It won't stop a thief.** It gives an honest person a reason and a way to return something.
-- **It can't see who is holding the item.** A finder who hands it over before seeing Paid is relying on the owner's word.
-- **A photo of a sticker can open a false claim.** That can delay the owner's refund by up to three days. It can never move the money.
-- **Notes aren't secret from everyone.** They are locked with the sticker's key, so anyone who has scanned that sticker can read them.
-- **It can't reset your passkey.** Your phone's password manager can move it to a new phone. If it's gone for good, so is the account, because a back door for you would be a back door for us. A second, backup passkey comes before real money does.
+## How to run
 
-## See it happen
+You need [Node](https://nodejs.org) 22.18 or newer. There are no keys, accounts or settings to fill in.
 
-Veetag is live on Stellar's test network, using pretend dollars. This is one full story, and every step is public:
+```
+git clone https://github.com/esteexbt/veetag
+cd veetag
+npm install
+npm run dev
+```
 
-| What happened | Proof |
-|---|---|
-| Ada tags her bag, for free | [Tag](https://stellar.expert/explorer/testnet/tx/c1561ac5bfb57ac63fec120816ebec2a273a48460f8f31f8492fc56f4c96e0f1) |
-| She loses it and locks $10 | [Reward](https://stellar.expert/explorer/testnet/tx/ecc6d550db2e4cd6cccdcc8bd58cdbae049f4c58419ea49e2ca41306a1211ba0) |
-| Bola scans it and says "I found it" | [Found](https://stellar.expert/explorer/testnet/tx/3f5a825517997074b59f764e0371defceb45757c2b0fa0fe268338d3b959984d) |
-| Ada tries to take the money back too early and has to wait | [Not yet](https://stellar.expert/explorer/testnet/tx/edc1882062f18a8c5d115af79c56f6e67db9f02543f6a67761620cd0d5092006) |
-| They meet and Bola is paid $10 | [Paid](https://stellar.expert/explorer/testnet/tx/d2724f7943cc570c6dab102a5f30fbc3475f69bfbd141f7a45179259c88657e5) |
-| Lost again, never found, all the money returns | [Money back](https://stellar.expert/explorer/testnet/tx/e3aaaac7bb406ea8c76840b2feb7dde94a6edd3953eaabe8323d89ec4f2a5dba) |
+Open `http://localhost:5173`. It talks to the live test network, so tags you make are real there.
 
-A script played both people here. [See the contract](https://stellar.expert/explorer/testnet/contract/CBG6U6QFLHS5CV24N4SA7YAAPHLEWYQ22X6ON4FJQ65W4EICN3XZTGY4).
-
-## Where it stands
-
-| Part | Status |
-|---|---|
-| Reward contract | Working, with 34 tests. Not audited. |
-| Stellar's test network | Live |
-| [Web app](https://myveetag.vercel.app), stickers and wallpapers | Live on the test network |
-| Passkey wallets | Working. The [wallet kit](https://github.com/stellar/smart-account-kit) they use isn't audited either. |
-| Real money | Not yet. Audits and backup passkeys come first. |
-
-## How it compares
-
-Paying a reward for a lost item isn't new. [Recover](https://www.recover.app/) put rewards behind QR codes on Ethereum, Tr3zor runs a lost-and-found network with bounties, and DokiFinder holds rewards for listed items. Veetag starts on the item itself: no listing to match, nothing to pay until something is lost, and rules that protect the finder's trip as well as the owner's money.
-
-## For developers
-
-**Play the whole story yourself.** You need [Node](https://nodejs.org) 22.12 or newer. This creates two new people on the test network, runs every step, checks every balance and links to each transaction:
+**Replay the whole story.** This makes two new people, runs every step in the table above, checks every balance and links to each transaction. It takes about a minute.
 
 ```
 cd live
@@ -79,40 +89,64 @@ npm install
 npm run live
 ```
 
-**Run the app.** It uses the live test network, so tags you make are real there. `SPONSOR_SEED` is any random text of 32 letters or more. It opens the accounts that pay the fees.
-
-```
-npm install
-SPONSOR_SEED=<32 or more random letters> npm run dev
-```
-
-**Run the tests.** You need [Rust](https://rustup.rs):
+**Run the tests**, from the main folder. The contract needs [Rust](https://rustup.rs).
 
 ```
 cargo test
+npm --prefix app test
 ```
 
-One test plays random moves by an owner and three finders, up to 40 at a time over 128 games. After every move it checks that no money appeared, vanished or got stuck.
+The 43 contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats.
+
+## What's finished, and what isn't
+
+| Part | Status |
+|---|---|
+| Reward contract | Working and tested. Not audited. |
+| [Web app](https://myveetag.vercel.app), stickers, wallpapers, chat | Live on the test network |
+| Passkey wallets | Working. The [wallet kit](https://github.com/stellar/smart-account-kit) they use isn't audited either. |
+| Real money | Not yet. Audits and backup passkeys come first. |
+
+And some things Veetag can't do:
+
+- **It won't stop a thief.** It gives an honest person a reason and a way to return something.
+- **It can't see who is holding the item.** A finder who hands it over before seeing Paid is relying on the owner's word.
+- **A photo of a sticker can open a false claim.** That can delay the owner's refund by up to three days. It can never move the money.
+- **It can't reset your passkey.** Your phone's password manager can move it to a new phone. If it's gone for good, so is the account, because a back door for you would be a back door for us.
+- **Stellar can see that two people wrote to each other, and when.** It can't see what they said.
+
+## How it compares
+
+Paying a reward for a lost item isn't new. [Recover](https://www.recover.app/) put rewards behind QR codes on Ethereum, Tr3zor runs a lost-and-found network with bounties, and DokiFinder holds rewards for listed items. Veetag starts on the item itself: no listing to match, nothing to pay until something is lost, and rules that protect the finder's trip as well as the owner's money.
+
+## How it's built
 
 | Call | Who signs | What it does |
 |---|---|---|
 | `register` | Owner | Puts a new tag in their name |
 | `add_reward` | Owner | Locks a reward, or adds to it |
-| `found` | Finder | Opens a three-day claim, using the sticker's key |
-| `leave_note` | Owner or finder | Leaves an encrypted note |
+| `found` | Finder | Opens a three-day claim and a chat, using the sticker's key |
+| `leave_note` | Either side's chat key | Leaves an encrypted message |
 | `pay` | Owner | Sends the whole reward to the named finder |
 | `take_back` | Owner | Returns the reward, or stops new claims until this one ends |
 | `drop_claim` | Finder | Gives up the claim |
-| `retire` | Owner | Deletes an empty tag |
+| `change_keys` | Finder | Carries on a chat from a new phone |
+| `retire` | Owner | Deletes an empty tag and its chats |
 
 There is no admin, no fee and no way to upgrade the contract. The code is in [`contracts/veetag/src/lib.rs`](contracts/veetag/src/lib.rs).
 
+**How a chat is locked.** Each side publishes an X25519 key through the contract, signed by their own wallet. Each phone combines its secret with the other's public key, HKDF-SHA-256 turns the result into one key for that chat, and AES-256-GCM locks every message with it. The secrets follow from each person's passkey, so a chat opens on their other phones. If a passkey can't share a secret, the chat stays on the phone that made it.
+
+Two things to know. Keeping old chats readable means someone who got into your passkey could read them too. And as with any web app, you're trusting the code the site sends you, which is why it's all here: [`app/src/chain/seal.ts`](app/src/chain/seal.ts).
+
 **How the app stays quick.** Stellar confirms every five seconds, and the app doesn't make people sit through it. It writes out what is being signed on the phone, takes one fingerprint, and moves on. Signed actions go out in order behind the page, and if one fails, the screen goes back to how it was and says so. "Paid" is the exception: it only ever shows once the payment is final.
 
-**What the fee service can do.** [`app/api/send.ts`](app/api/send.ts) pays network fees, so nobody needs to hold XLM. It only sends Veetag's own actions, each already signed by the person's passkey, and it can't change them.
+**What the fee service can do.** [`app/api/send.ts`](app/api/send.ts) pays network fees, so nobody needs to hold XLM. It only sends Veetag's own actions, each already signed, and it can't change them.
 
-The pretend dollars come from a second small contract, [`test-dollars`](contracts/test-dollars/src/lib.rs), which gives anyone $50 a day. The account that issued them is locked, so we can't print any for ourselves.
+**The pretend dollars** come from a second small contract, [`test-dollars`](contracts/test-dollars/src/lib.rs), which gives anyone $50 a day. The account that issued them is locked, so we can't print any for ourselves.
+
+Working on the code, or pointing an AI agent at it? Start with [AGENTS.md](AGENTS.md).
 
 ## Licence
 
-[MIT](LICENSE). Design by Estee.
+[MIT](LICENSE). Made for Stellar Hacks: Full Orbit, starting 22 December 2026. Design by Estee.

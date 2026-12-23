@@ -12,6 +12,10 @@
 //! 3. A claim lasts three days. Once the owner asks for the reward back no new
 //!    claim can start, so nobody can hold the money for longer than that.
 //! 4. There is no admin, no fee and no upgrade. Nobody else can move a reward.
+//!
+//! Each claim has a chat. Notes are locked on the phones, so only the owner and
+//! that finder can read them. They are signed by separate chat keys, which cannot
+//! reach the money.
 
 mod types;
 
@@ -37,13 +41,15 @@ impl Veetag {
         env.storage().instance().set(&DataKey::Token, &token);
     }
 
-    /// Put a new tag in the owner's name. `proof` is the tag key's signature,
-    /// so nobody can register a sticker they have not seen.
+    /// Put a new tag in the owner's name. `keys` are what they will write
+    /// notes with. `proof` is the tag key's signature, so nobody can register a
+    /// sticker they have not seen.
     pub fn register(
         env: Env,
         owner: Address,
         tag: BytesN<32>,
         label: Bytes,
+        keys: ChatKeys,
         proof: BytesN<64>,
     ) -> Result<(), Error> {
         owner.require_auth();
@@ -73,6 +79,8 @@ impl Veetag {
                 claim_ends: 0,
                 closing: false,
                 returns: 0,
+                claims: 0,
+                keys,
             },
         );
         Registered { tag, owner }.publish(&env);
@@ -106,12 +114,14 @@ impl Veetag {
     }
 
     /// Say "I found it". Works before there is a reward, so an owner who has
-    /// not noticed yet can still be told. `note` is the first note, or empty.
-    /// Returns when the claim ends.
+    /// not noticed yet can still be told. `keys` are what the finder will write
+    /// notes with, and `note` is their first one, or empty. Returns when the
+    /// claim ends.
     pub fn found(
         env: Env,
         tag: BytesN<32>,
         finder: Address,
+        keys: ChatKeys,
         note: Bytes,
         proof: BytesN<64>,
     ) -> Result<u64, Error> {
@@ -131,11 +141,37 @@ impl Veetag {
         let claim_ends = env.ledger().timestamp() + CLAIM_WINDOW;
         state.finder = Some(finder.clone());
         state.claim_ends = claim_ends;
+        state.claims += 1;
         save(&env, &DataKey::Tag(tag.clone()), &state);
-        clear_notes(&env, &tag);
+
+        let mut chat = Chat {
+            claim: state.claims,
+            finder: finder.clone(),
+            owner_side: Side {
+                keys: state.keys,
+                last: 0,
+            },
+            finder_side: Side { keys, last: 0 },
+            notes: vec![&env],
+            paid: 0,
+            paid_at: 0,
+        };
         if !note.is_empty() {
-            add_note(&env, &tag, false, note)?;
+            add_note(&env, &tag, &mut chat, false, note)?;
         }
+        save(&env, &DataKey::Chat(tag.clone(), chat.claim), &chat);
+        if chat.claim > MAX_CHATS {
+            delete_chat(&env, &tag, chat.claim - MAX_CHATS);
+        }
+        let mut finds = Self::finds_of(env.clone(), finder.clone());
+        if finds.len() >= MAX_FINDS {
+            finds.pop_front();
+        }
+        finds.push_back(Find {
+            tag: tag.clone(),
+            claim: chat.claim,
+        });
+        save(&env, &DataKey::FindsOf(finder.clone()), &finds);
         Found {
             tag,
             finder,
@@ -151,7 +187,6 @@ impl Veetag {
         let finder = state.finder.take().ok_or(Error::NoClaim)?;
         finder.require_auth();
         save(&env, &DataKey::Tag(tag.clone()), &state);
-        clear_notes(&env, &tag);
         ClaimDropped { tag, finder }.publish(&env);
         Ok(())
     }
@@ -173,7 +208,11 @@ impl Veetag {
         state.closing = false;
         state.returns += 1;
         save(&env, &DataKey::Tag(tag.clone()), &state);
-        clear_notes(&env, &tag);
+        if let Some(mut chat) = Self::chat(env.clone(), tag.clone(), state.claims) {
+            chat.paid = amount;
+            chat.paid_at = env.ledger().timestamp();
+            save(&env, &DataKey::Chat(tag.clone(), state.claims), &chat);
+        }
         token(&env).transfer(&env.current_contract_address(), &finder, &amount);
         Paid {
             tag,
@@ -208,32 +247,62 @@ impl Veetag {
         state.closing = false;
         state.finder = None;
         save(&env, &key, &state);
-        clear_notes(&env, &tag);
         token(&env).transfer(&env.current_contract_address(), &state.owner, &amount);
         TakenBack { tag, amount }.publish(&env);
         Ok(TakeBack::Done(amount))
     }
 
-    /// Leave a note for the other side. Only the owner and the current finder
-    /// can write. The app encrypts notes before they get here.
+    /// Leave a note for the other side, while there is a finder. The app locks
+    /// notes before they get here. `proof` is that side's signing key over the
+    /// note and its `number`, which must be higher than the last. Anyone may
+    /// deliver a signed note, so nobody is asked for their passkey to write one.
     pub fn leave_note(
         env: Env,
         tag: BytesN<32>,
-        author: Address,
+        from_owner: bool,
+        number: u64,
         body: Bytes,
+        proof: BytesN<64>,
     ) -> Result<(), Error> {
-        author.require_auth();
-        let state = load(&env, &tag)?;
-        let finder = state.finder.ok_or(Error::NoClaim)?;
-        let from_owner = author == state.owner;
-        if !from_owner && author != finder {
-            return Err(Error::WrongFinder);
+        let mut chat = open_chat(&env, &tag)?;
+        let message = (
+            symbol_short!("note"),
+            env.current_contract_address(),
+            tag.clone(),
+            chat.claim,
+            number,
+            body.clone(),
+        )
+            .to_xdr(&env);
+        let side = if from_owner {
+            &mut chat.owner_side
+        } else {
+            &mut chat.finder_side
+        };
+        if number <= side.last {
+            return Err(Error::OldNote);
         }
-        add_note(&env, &tag, from_owner, body)
+        env.crypto()
+            .ed25519_verify(&side.keys.sign, &message, &proof);
+        side.last = number;
+        add_note(&env, &tag, &mut chat, from_owner, body)?;
+        save(&env, &DataKey::Chat(tag, chat.claim), &chat);
+        Ok(())
     }
 
-    /// Delete a tag the owner no longer uses. Not while it holds a reward or
-    /// someone has an open claim.
+    /// Use new chat keys, for a finder whose phone no longer has the old ones.
+    /// Notes locked with the old ones could not be read again, so they go.
+    pub fn change_keys(env: Env, tag: BytesN<32>, keys: ChatKeys) -> Result<(), Error> {
+        let mut chat = open_chat(&env, &tag)?;
+        chat.finder.require_auth();
+        chat.finder_side = Side { keys, last: 0 };
+        chat.notes = vec![&env];
+        save(&env, &DataKey::Chat(tag, chat.claim), &chat);
+        Ok(())
+    }
+
+    /// Delete a tag the owner no longer uses, and its chats. Not while it holds a
+    /// reward or someone has an open claim.
     pub fn retire(env: Env, tag: BytesN<32>) -> Result<(), Error> {
         let state = load(&env, &tag)?;
         state.owner.require_auth();
@@ -251,7 +320,9 @@ impl Veetag {
         env.storage()
             .persistent()
             .remove(&DataKey::Tag(tag.clone()));
-        clear_notes(&env, &tag);
+        for claim in state.claims.saturating_sub(MAX_CHATS)..state.claims {
+            delete_chat(&env, &tag, claim + 1);
+        }
         Ok(())
     }
 
@@ -260,10 +331,16 @@ impl Veetag {
         env.storage().persistent().get(&DataKey::Tag(tag))
     }
 
-    pub fn notes(env: Env, tag: BytesN<32>) -> Vec<Note> {
+    /// The chat from one claim. The latest claim's number is in the tag.
+    pub fn chat(env: Env, tag: BytesN<32>, claim: u32) -> Option<Chat> {
+        env.storage().persistent().get(&DataKey::Chat(tag, claim))
+    }
+
+    /// What this person has said they found, so a new phone can list it too.
+    pub fn finds_of(env: Env, finder: Address) -> Vec<Find> {
         env.storage()
             .persistent()
-            .get(&DataKey::Notes(tag))
+            .get(&DataKey::FindsOf(finder))
             .unwrap_or(vec![&env])
     }
 
@@ -300,20 +377,33 @@ where
     env.storage().instance().extend_ttl(life / 2, life);
 }
 
-fn add_note(env: &Env, tag: &BytesN<32>, from_owner: bool, body: Bytes) -> Result<(), Error> {
+/// The chat between the owner and whoever is the finder right now.
+fn open_chat(env: &Env, tag: &BytesN<32>) -> Result<Chat, Error> {
+    let state = load(env, tag)?;
+    if state.finder.is_none() {
+        return Err(Error::NoClaim);
+    }
+    Veetag::chat(env.clone(), tag.clone(), state.claims).ok_or(Error::NoClaim)
+}
+
+fn add_note(
+    env: &Env,
+    tag: &BytesN<32>,
+    chat: &mut Chat,
+    from_owner: bool,
+    body: Bytes,
+) -> Result<(), Error> {
     if body.is_empty() || body.len() > MAX_NOTE_BYTES {
         return Err(Error::BadNote);
     }
-    let mut notes = Veetag::notes(env.clone(), tag.clone());
-    if notes.len() >= MAX_NOTES {
-        notes.pop_front();
+    if chat.notes.len() >= MAX_NOTES {
+        chat.notes.pop_front();
     }
-    notes.push_back(Note {
+    chat.notes.push_back(Note {
         from_owner,
         at: env.ledger().timestamp(),
         body,
     });
-    save(env, &DataKey::Notes(tag.clone()), &notes);
     NoteLeft {
         tag: tag.clone(),
         from_owner,
@@ -322,10 +412,10 @@ fn add_note(env: &Env, tag: &BytesN<32>, from_owner: bool, body: Bytes) -> Resul
     Ok(())
 }
 
-fn clear_notes(env: &Env, tag: &BytesN<32>) {
+fn delete_chat(env: &Env, tag: &BytesN<32>, claim: u32) {
     env.storage()
         .persistent()
-        .remove(&DataKey::Notes(tag.clone()));
+        .remove(&DataKey::Chat(tag.clone(), claim));
 }
 
 fn claim_is_open(env: &Env, state: &Tag) -> bool {

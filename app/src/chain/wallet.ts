@@ -3,6 +3,7 @@
 // and the passkey itself never leaves the phone.
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { Address, contract, hash, type OperationRecord, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
+import { bytesFrom } from './seal';
 import { createExternalSigner, IndexedDBStorage, signAuthEntryWithSigners, SmartAccountKit } from 'smart-account-kit';
 
 export const network = {
@@ -222,6 +223,22 @@ export async function namesSecret(make: boolean): Promise<Uint8Array | undefined
   return kept ? Uint8Array.from(atob(kept), (letter) => letter.charCodeAt(0)) : undefined;
 }
 
+/**
+ * The secret behind this person's keys for one chat. It can't touch money, so the phone
+ * uses it without asking. It follows from their passkey, so their other phones have it
+ * too. If the passkey can't share a secret, this phone makes one and keeps it.
+ */
+export async function chatSecret(about: string): Promise<Uint8Array> {
+  const names = await namesSecret(false);
+  const slot = `veetag.chat.${localStorage.getItem(CREDENTIAL)}.${about}`;
+  const kept = localStorage.getItem(slot);
+  if (kept) return fromText(kept);
+  if (names) return bytesFrom(names, `chat ${about}`);
+  const made = crypto.getRandomValues(new Uint8Array(32));
+  localStorage.setItem(slot, toText(made));
+  return made;
+}
+
 const fromText = (value: string) => Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/')), (letter) => letter.charCodeAt(0));
 const toText = (value: Uint8Array) => btoa(String.fromCharCode(...value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const hex = (value: string) => Uint8Array.from(value.match(/../g)!, (pair) => parseInt(pair, 16));
@@ -304,6 +321,18 @@ export async function act(contractId: string, method: string, args: xdr.ScVal[],
     auth: [signed.toXdr('base64')],
   });
   const sent = (alone.includes(method) ? made : last).then(() => deliver(body, first ? 1 : 5));
+  const done = queue(sent.then(confirm));
+  sent.catch(() => {});
+  return { sent, done };
+}
+
+/**
+ * Do something another key has signed, so nobody is asked for a fingerprint. Only
+ * messages work this way. `write` runs when it is this one's turn to go.
+ */
+export function carry(write: () => Promise<Step>): Doing {
+  const sent = last.then(write).then((step) =>
+    deliver(JSON.stringify({ func: xdr.HostFunction.hostFunctionTypeInvokeContract(invoke(step)).toXdr('base64'), auth: [] }), 5));
   const done = queue(sent.then(confirm));
   sent.catch(() => {});
   return { sent, done };

@@ -1,6 +1,7 @@
 // Pays the network fee, so nobody using Veetag has to hold XLM. It never holds
 // anyone's money: every call it sends was already signed by the person's own
-// passkey, and Stellar checks that signature, not this service.
+// passkey, or for a message by their chat key. Stellar checks that signature,
+// not this service.
 import {
   Account,
   Address,
@@ -25,7 +26,7 @@ const LANES = 8; // One account can only send one transaction at a time.
 
 /** The only things this service pays for. */
 const allowed: Record<string, string[]> = {
-  [live.veetag]: ['register', 'add_reward', 'found', 'drop_claim', 'pay', 'take_back', 'leave_note', 'retire'],
+  [live.veetag]: ['register', 'add_reward', 'found', 'drop_claim', 'pay', 'take_back', 'leave_note', 'change_keys', 'retire'],
   [live.testDollars]: ['collect'],
   [live.token]: ['transfer'],
 };
@@ -120,7 +121,9 @@ export async function POST(request: Request): Promise<Response> {
   account.catch(() => {});
   let check: rpc.Api.SimulateTransactionResponse;
   try {
-    check = await server.simulateTransaction(draft(new Account(lane(first).publicKey(), '0')));
+    // `enforce` tries it with exactly the signatures it came with. Without it Stellar
+    // would say what is missing, and this service could end up signing for itself.
+    check = await server.simulateTransaction(draft(new Account(lane(first).publicKey(), '0')), undefined, 'enforce');
   } catch (error) {
     console.error(error);
     return refuse(503, 'Stellar is busy. Try again.');

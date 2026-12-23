@@ -1,7 +1,10 @@
 //! Thousands of random moves by random people in random order. Whatever happens,
 //! no money may appear, vanish or get stuck.
 
-use super::{test::World, *};
+use super::{
+    test::{keys, World},
+    *,
+};
 use proptest::prelude::*;
 use soroban_sdk::testutils::{Address as _, Ledger as _};
 extern crate std;
@@ -45,7 +48,7 @@ proptest! {
             match step.clone() {
                 Move::AddReward(n) => { let _ = w.app.try_add_reward(&w.tag, &n); }
                 Move::Found(i) => {
-                    let _ = w.app.try_found(&w.tag, &finders[i], &Bytes::new(&w.env), &w.proof("found", &finders[i]));
+                    let _ = w.app.try_found(&w.tag, &finders[i], &keys(&w.env, &w.finder_chat), &Bytes::new(&w.env), &w.proof("found", &finders[i]));
                 }
                 Move::DropClaim => { let _ = w.app.try_drop_claim(&w.tag); }
                 Move::Pay(i) => { let _ = w.app.try_pay(&w.tag, &finders[i]); }
@@ -72,7 +75,7 @@ proptest! {
                 prop_assert!(until <= w.env.ledger().timestamp() + CLAIM_WINDOW);
                 w.env.ledger().set_timestamp(until);
                 for f in &finders {
-                    prop_assert!(w.app.try_found(&w.tag, f, &Bytes::new(&w.env), &w.proof("found", f)).is_err());
+                    prop_assert!(w.app.try_found(&w.tag, f, &keys(&w.env, &w.finder_chat), &Bytes::new(&w.env), &w.proof("found", f)).is_err());
                 }
                 prop_assert_eq!(w.app.take_back(&w.tag), TakeBack::Done(left));
             }

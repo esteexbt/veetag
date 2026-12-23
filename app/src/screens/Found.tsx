@@ -1,10 +1,10 @@
 import { Lock } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import type { State } from '../chain/tags';
-import { WINDOW, behind, chain, claims, day, dropLocalClaim, go, goHome, keepClaim, money, now, put, useDo, useLive, writing } from '../state';
+import { WINDOW, behind, chain, claims, day, dropLocalClaim, go, goHome, keepClaim, money, now, put, talkName, useDo, useLive, writing } from '../state';
 import { Ask } from '../ui/Ask';
 import { Bar, Main, Problem } from '../ui/Bits';
-import { Chat } from '../ui/Chat';
+import { LiveChat } from '../ui/Chat';
 import { Screen } from '../ui/Screen';
 import { Paid } from './Paid';
 import { useSignIn } from './Welcome';
@@ -13,7 +13,7 @@ const steps = ['Tell the owner where you are', 'Meet somewhere busy', 'Hand it o
 
 /** What a stranger sees when they scan a sticker. */
 export function Found({ me, secret }: { me: string | null; secret: string }) {
-  const { value, problem: offline } = useLive(async () => ({ tag: await (await chain()).look(secret) }), 4000, [secret], `look ${secret}`);
+  const { value, problem: offline } = useLive(async () => { const { look, nameOf } = await chain(); return { tag: await look(secret), id: nameOf(secret) }; }, 4000, [secret], `look ${secret}`);
   const [telling, setTelling] = useState(false);
   const [message, setMessage] = useState('');
   const [sure, setSure] = useState(false);
@@ -32,7 +32,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
   }
   const { tag } = value;
   const show = (change: Partial<State>) => {
-    put(`look ${secret}`, { tag: { ...tag, ...change } });
+    put(`look ${secret}`, { ...value, tag: { ...tag, ...change } });
     return () => put(`look ${secret}`, value);
   };
   const home = () => goHome();
@@ -86,7 +86,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
       <Screen>
         <Bar />
         <h1>{tag.reward > 0n ? "Don't hand it over until this says Paid" : 'The owner has been told'}</h1>
-        <section className="glass" data-glass="0.64">
+        <section className="glass owed" data-glass="0.64">
           {tag.reward > 0n && (
             <>
               <p className="money" style={{ fontSize: '52px', margin: '0 0 8px -2px' }}>{money(tag.reward)}</p>
@@ -95,7 +95,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
               </p>
             </>
           )}
-          <Chat me={me} secret={secret} owner={false} />
+          <LiveChat me={me} id={value.id} claim={tag.claims} owner={false} />
         </section>
         <div style={{ display: 'grid', justifyItems: 'center', marginTop: '12px' }}>
           <button className="link" disabled={!!busy} onClick={() => setSure(true)}>{busy || "I can't return it"}</button>
@@ -123,11 +123,13 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
     const note = message.trim();
     const { done } = await (await chain()).found(secret, me!, note);
     keepClaim({ secret, returns: tag.returns, reward: String(tag.reward) });
-    const undo = show({ finder: me!, claimEnds: now() + WINDOW });
-    put(`chat ${secret}`, note ? [{ fromOwner: false, at: now(), text: note }] : []);
+    const claim = tag.claims + 1;
+    const undo = show({ finder: me!, claimEnds: now() + WINDOW, claims: claim });
+    put(talkName(value.id, claim), { finder: me!, notes: note ? [{ fromOwner: false, at: now(), text: note }] : [], open: true, paid: 0n, paidAt: 0 });
     behind(done, () => { undo(); dropLocalClaim(secret); }, 'Telling them…', 'They know');
   });
   const rewarded = tag.reward > 0n;
+  const asking = telling && !!me; // One question on the page, so nothing else talks over it.
   return (
     <Screen>
       <Bar />
@@ -136,19 +138,19 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
         {rewarded ? (
           <>
             <p style={{ fontSize: '15px' }}>Return it and you get</p>
-            <p className="money" style={{ fontSize: '76px', margin: '10px 0 18px -3px' }}>{money(tag.reward)}</p>
-            <p className="locked line"><Lock size={18} strokeWidth={1.7} /> <span>The money is already set aside. Once you say you found it, the owner can't take it back for 3 days.</span></p>
+            <p className="money" style={{ fontSize: '76px', margin: `10px 0 ${asking ? 4 : 18}px -3px` }}>{money(tag.reward)}</p>
+            {!asking && <p className="locked line"><Lock size={18} strokeWidth={1.7} /> <span>The money is already set aside. Once you say you found it, the owner can't take it back for 3 days.</span></p>}
           </>
         ) : (
           <p>The owner may not know it's missing yet. Tell them you have it, and they can still add a reward.</p>
         )}
       </section>
 
-      {telling && !me ? null : telling && me ? (
+      {telling && !me ? null : asking ? (
         <label className="field" style={{ marginTop: '18px' }}>
           <span>Where can they meet you?</span>
-          <textarea rows={2} maxLength={220} value={message} placeholder="I picked it up on the bus. I'm at the shop by the bridge until 6." onInput={(e) => setMessage(e.currentTarget.value)} />
-          <small className="soft">Only the owner can read this, unless someone else has scanned this same sticker.</small>
+          <textarea rows={1} maxLength={220} value={message} placeholder="The shop by the bridge" onInput={(e) => setMessage(e.currentTarget.value)} />
+          <small className="soft">Only the owner can read this.</small>
         </label>
       ) : (
         <ol className="steps">
@@ -168,7 +170,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
             <button className="button" data-glass="0.35" disabled={!!sign.busy} onClick={sign.signIn}>I already have an account</button>
           </>
         )}
-        <p className="soft small">{telling && !me ? 'This makes a wallet for your reward. No password, no form.' : 'Free, with nothing to install'}</p>
+        {!asking && <p className="soft small">{telling ? 'This makes a wallet for your reward. No password, no form.' : 'Free, with nothing to install'}</p>}
       </div>
     </Screen>
   );

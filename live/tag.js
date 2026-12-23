@@ -14,3 +14,11 @@ export function proofMessage(action, contract, person) {
 
 export const prove = (tag, action, contract, person) =>
   tag.sign(proofMessage(action, contract, person));
+
+/** A note's signature, by the chat key of whoever wrote it. */
+export function signNote(chat, contract, tag, claim, number, body) {
+  const value = nativeToScVal(['note', new Address(contract), tag, claim, number, body], {
+    type: ['symbol', 'address', 'bytes', 'u32', 'u64', 'bytes'],
+  });
+  return chat.sign(value.toXdr());
+}

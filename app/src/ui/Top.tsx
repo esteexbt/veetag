@@ -4,6 +4,10 @@ import { go, goBack, goHome, isTab, type View } from '../state';
 import { Logo } from './Logo';
 import { paint, placeOf } from './liquid';
 
+const opens = (view: View) => view.name === 'account' || view.name === 'tag';
+/** Whether this page has the button in the corner. */
+export const hasCorner = (view: View, me: string | null) => !!me && (isTab(view) || opens(view));
+
 /**
  * The logo and the button across from it. There is one of each for the whole app, so
  * they never blink or move when the page changes. The button only turns its picture:
@@ -13,8 +17,8 @@ export function Top({ view, me }: { view: View; me: string | null }) {
   const spot = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const open = view.name === 'account' || view.name === 'tag';
-  const inside = !!me && (isTab(view) || open);
+  const open = opens(view);
+  const inside = hasCorner(view, me);
   const shown = inside || (!me && view.name !== 'finder');
   useLayoutEffect(() => {
     const draw = () => canvas.current && paint(canvas.current, spot.current!, [button.current!], false, placeOf(spot.current!, document.getElementById('root')!));

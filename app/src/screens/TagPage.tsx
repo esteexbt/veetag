@@ -42,10 +42,10 @@ export function TagPage({ me, secret, fresh }: { me: string; secret: string; fre
             )}
             <button className={`button${screen ? '' : ' main'}`} data-glass={screen ? '0.35' : undefined} onClick={() => print()}><Printer size={19} strokeWidth={1.7} /> Print it</button>
           </div>
-          {!fresh && !tag?.reward && !tag?.finder && <button className="link" disabled={!!busy} onClick={() => setSure(true)}>{busy || 'Delete this tag'}</button>}
+          {!fresh && !tag?.reward && !tag?.finder && <button className="link danger" disabled={!!busy} onClick={() => setSure(true)}>{busy || 'Delete this tag'}</button>}
           {sure && (
             <Ask title="Delete this tag?" yes="Delete" no="Keep it" danger onNo={() => setSure(false)} onYes={() => { setSure(false); remove(); }}>
-              Any sticker or wallpaper you made from it will stop working.
+              Any sticker or wallpaper you made from it will stop working.{tag?.claims ? ' Its past chats go too.' : ''}
             </Ask>
           )}
         </div>

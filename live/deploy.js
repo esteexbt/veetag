@@ -1,5 +1,7 @@
 // Puts Veetag on Stellar's test network and writes the addresses to testnet.json.
 // Build first: stellar contract build --locked --optimize=false
+// `npm run deploy` starts from nothing. `npm run deploy -- veetag` replaces only
+// Veetag, so everyone keeps the test dollars they already have.
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { Asset, Operation, TransactionBuilder, contract } from '@stellar/stellar-sdk';
@@ -43,20 +45,29 @@ async function deploy(key, name, args) {
   return { id: sent.result.options.contractId, wasmHash, hash: sent.sendTransactionResponse.hash };
 }
 
-const assetCode = 'TESTUSD';
-const [deployer, issuer] = await Promise.all([newPerson(), newPerson()]);
-const asset = new Asset(assetCode, issuer.publicKey());
-const token = asset.contractId(network.networkPassphrase);
+const file = new URL('./testnet.json', import.meta.url);
 
-await invoke(issuer, Operation.createStellarAssetContract({ asset }));
-const testDollars = await deploy(deployer, 'test_dollars', { token });
+/** Test dollars, and the contract that gives them out. */
+async function makeMoney(deployer) {
+  const assetCode = 'TESTUSD';
+  const issuer = await newPerson();
+  const asset = new Asset(assetCode, issuer.publicKey());
+  const token = asset.contractId(network.networkPassphrase);
+  await invoke(issuer, Operation.createStellarAssetContract({ asset }));
+  const testDollars = await deploy(deployer, 'test_dollars', { token });
+
+  // Hand the test dollars to their contract, then lock the issuing account for
+  // good, so from here nobody can print any except by collecting them.
+  const money = await as(issuer, token);
+  await run(money.set_admin({ new_admin: testDollars.id }));
+  await send(issuer, Operation.setOptions({ masterWeight: 0 }));
+  return { token, assetCode, assetIssuer: issuer.publicKey(), testDollars: testDollars.id };
+}
+
+const deployer = await newPerson();
+const keep = process.argv[2] === 'veetag' && JSON.parse(await readFile(file, 'utf8'));
+const { token, assetCode, assetIssuer, testDollars } = keep || (await makeMoney(deployer));
 const veetag = await deploy(deployer, 'veetag', { token });
-
-// Hand the test dollars to their contract, then lock the issuing account for
-// good, so from here nobody can print any except by collecting them.
-const money = await as(issuer, token);
-await run(money.set_admin({ new_admin: testDollars.id }));
-await send(issuer, Operation.setOptions({ masterWeight: 0 }));
 
 const live = {
   network: 'testnet',
@@ -64,9 +75,9 @@ const live = {
   veetagWasmHash: veetag.wasmHash,
   token,
   assetCode,
-  assetIssuer: issuer.publicKey(),
-  testDollars: testDollars.id,
+  assetIssuer,
+  testDollars,
   deployedIn: veetag.hash,
 };
-await writeFile(new URL('./testnet.json', import.meta.url), `${JSON.stringify(live, null, 2)}\n`);
+await writeFile(file, `${JSON.stringify(live, null, 2)}\n`);
 console.log(live);

@@ -9,7 +9,7 @@ import { Gap } from '../ui/Top';
 const open = (tag: Mine) => tag.claimEnds > now();
 
 function FoundCard({ tag }: { tag: Mine }) {
-  const note = useLive(async () => (await (await chain()).messages(tag.secret)).filter((n) => !n.fromOwner).at(-1)?.text ?? '', 6000, [tag.secret], `note ${tag.secret}`);
+  const note = useLive(async () => (await (await chain()).talk(tag.id, tag.claims, tag.owner))?.notes.filter((n) => !n.fromOwner).at(-1)?.text ?? '', 6000, [tag.id, tag.claims], `note ${tag.id} ${tag.claims}`);
   return (
     <section className="glass" data-glass="0.64">
       <div className="row" style={{ padding: '0 0 12px' }}>
@@ -29,7 +29,7 @@ function FoundCard({ tag }: { tag: Mine }) {
         </div>
       )}
       <div className="pair">
-        <button className="button" onClick={() => go({ name: 'chat', secret: tag.secret })}>Reply</button>
+        <button className="button" onClick={() => go({ name: 'chat', id: tag.id, claim: tag.claims })}>Reply</button>
         {tag.reward > 0n ? (
           <button className="button main" onClick={() => go({ name: 'pay', secret: tag.secret })}>I have it, pay</button>
         ) : (

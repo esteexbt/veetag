@@ -18,7 +18,7 @@ import { isTab, type Page, usePages, wallet } from './state';
 import './styles.css';
 import { Backdrop } from './ui/Backdrop';
 import { Nav } from './ui/Nav';
-import { Top } from './ui/Top';
+import { hasCorner, Top } from './ui/Top';
 
 function Content({ view, me }: Page) {
   if (view.name === 'finder') return <Found me={me} secret={view.secret} />;
@@ -32,7 +32,7 @@ function Content({ view, me }: Page) {
     case 'tag': return <TagPage me={me} secret={view.secret} fresh={view.fresh} />;
     case 'wallpaper': return <Wallpaper me={me} secret={view.secret} />;
     case 'lost': return <Lost me={me} secret={view.secret} />;
-    case 'chat': return <ChatPage me={me} secret={view.secret} />;
+    case 'chat': return <ChatPage me={me} id={view.id} claim={view.claim} />;
     case 'pay': return <Pay me={me} secret={view.secret} />;
     default: return <Home me={me} />;
   }
@@ -62,7 +62,7 @@ function App() {
         </div>
       ))}
       <Top view={view} me={me} />
-      <Notice />
+      <Notice beside={!hasCorner(view, me) ? 'nothing' : view.name === 'tag' ? 'button' : 'menu'} />
       <Nav here={view.name} hidden={!me || !(isTab(view) || view.name === 'account')} />
     </>
   );

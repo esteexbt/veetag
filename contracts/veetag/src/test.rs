@@ -16,6 +16,21 @@ pub struct World {
     pub finder: Address,
     pub secret: SigningKey,
     pub tag: BytesN<32>,
+    /// What each side writes notes with.
+    pub owner_chat: SigningKey,
+    pub finder_chat: SigningKey,
+}
+
+/// What a side publishes. The contract never uses the second key.
+pub fn keys(env: &Env, key: &SigningKey) -> ChatKeys {
+    ChatKeys {
+        sign: public(env, key),
+        seal: BytesN::from_array(env, &[5; 32]),
+    }
+}
+
+pub fn public(env: &Env, key: &SigningKey) -> BytesN<32> {
+    BytesN::from_array(env, &key.verifying_key().to_bytes())
 }
 
 impl World {
@@ -31,7 +46,9 @@ impl World {
         StellarAssetClient::new(&env, &asset).mint(&owner, &100);
         let secret = SigningKey::from_bytes(&[7; 32]);
         World {
-            tag: BytesN::from_array(&env, &secret.verifying_key().to_bytes()),
+            tag: public(&env, &secret),
+            owner_chat: SigningKey::from_bytes(&[21; 32]),
+            finder_chat: SigningKey::from_bytes(&[22; 32]),
             money: TokenClient::new(&env, &asset),
             env,
             app,
@@ -47,6 +64,7 @@ impl World {
             &w.owner,
             &w.tag,
             &Bytes::new(&w.env),
+            &keys(&w.env, &w.owner_chat),
             &w.proof("register", &w.owner),
         );
         w
@@ -67,9 +85,45 @@ impl World {
         self.app.found(
             &self.tag,
             who,
+            &keys(&self.env, &self.finder_chat),
             &Bytes::new(&self.env),
             &self.proof("found", who),
         )
+    }
+
+    /// The latest chat about the tag.
+    pub fn chat(&self) -> Chat {
+        self.app.chat(&self.tag, &self.state().claims).unwrap()
+    }
+
+    /// A note's signature, by any key.
+    pub fn sign_note(&self, key: &SigningKey, claim: u32, number: u64, body: &Bytes) -> BytesN<64> {
+        let message = (
+            Symbol::new(&self.env, "note"),
+            self.app.address.clone(),
+            self.tag.clone(),
+            claim,
+            number,
+            body.clone(),
+        )
+            .to_xdr(&self.env);
+        let bytes: std::vec::Vec<u8> = message.iter().collect();
+        BytesN::from_array(&self.env, &key.sign(&bytes).to_bytes())
+    }
+
+    /// Write a note the way the app does.
+    pub fn say(&self, from_owner: bool, number: u64, body: &Bytes) -> Result<(), Error> {
+        let key = if from_owner {
+            &self.owner_chat
+        } else {
+            &self.finder_chat
+        };
+        let claim = self.app.get(&self.tag).map_or(0, |state| state.claims);
+        let proof = self.sign_note(key, claim, number, body);
+        self.app
+            .try_leave_note(&self.tag, &from_owner, &number, body, &proof)
+            .map(|done| done.unwrap())
+            .map_err(|refused| refused.unwrap())
     }
 
     pub fn wait(&self, seconds: u64) {
@@ -153,8 +207,13 @@ fn a_chain_of_fake_finders_cannot_hold_the_money() {
     w.wait(CLAIM_WINDOW);
     let next = Address::generate(&w.env);
     assert_eq!(
-        w.app
-            .try_found(&w.tag, &next, &Bytes::new(&w.env), &w.proof("found", &next)),
+        w.app.try_found(
+            &w.tag,
+            &next,
+            &keys(&w.env, &w.finder_chat),
+            &Bytes::new(&w.env),
+            &w.proof("found", &next)
+        ),
         Err(Ok(Error::RewardClosing))
     );
     assert_eq!(w.app.take_back(&w.tag), TakeBack::Done(40));
@@ -169,6 +228,7 @@ fn only_one_finder_at_a_time() {
         w.app.try_found(
             &w.tag,
             &other,
+            &keys(&w.env, &w.finder_chat),
             &Bytes::new(&w.env),
             &w.proof("found", &other)
         ),
@@ -275,6 +335,7 @@ fn owner_cannot_claim_their_own_reward() {
         w.app.try_found(
             &w.tag,
             &w.owner,
+            &keys(&w.env, &w.finder_chat),
             &Bytes::new(&w.env),
             &w.proof("found", &w.owner)
         ),
@@ -288,7 +349,13 @@ fn a_claim_needs_the_sticker() {
     let forged = BytesN::from_array(&w.env, &[1; 64]);
     assert!(w
         .app
-        .try_found(&w.tag, &w.finder, &Bytes::new(&w.env), &forged)
+        .try_found(
+            &w.tag,
+            &w.finder,
+            &keys(&w.env, &w.finder_chat),
+            &Bytes::new(&w.env),
+            &forged
+        )
         .is_err());
 }
 
@@ -324,12 +391,24 @@ fn a_proof_is_useless_to_anyone_else_or_for_anything_else() {
     let seen = w.proof("found", &w.finder);
     assert!(w
         .app
-        .try_found(&w.tag, &thief, &Bytes::new(&w.env), &seen)
+        .try_found(
+            &w.tag,
+            &thief,
+            &keys(&w.env, &w.finder_chat),
+            &Bytes::new(&w.env),
+            &seen
+        )
         .is_err());
     let wrong_action = w.proof("register", &thief);
     assert!(w
         .app
-        .try_found(&w.tag, &thief, &Bytes::new(&w.env), &wrong_action)
+        .try_found(
+            &w.tag,
+            &thief,
+            &keys(&w.env, &w.finder_chat),
+            &Bytes::new(&w.env),
+            &wrong_action
+        )
         .is_err());
 }
 
@@ -339,16 +418,24 @@ fn nobody_can_register_a_tag_twice_or_without_the_sticker() {
     let forged = BytesN::from_array(&w.env, &[1; 64]);
     assert!(w
         .app
-        .try_register(&w.finder, &w.tag, &Bytes::new(&w.env), &forged)
+        .try_register(
+            &w.finder,
+            &w.tag,
+            &Bytes::new(&w.env),
+            &keys(&w.env, &w.owner_chat),
+            &forged
+        )
         .is_err());
     let proof = w.proof("register", &w.owner);
+    let chat = keys(&w.env, &w.owner_chat);
     w.app
-        .register(&w.owner, &w.tag, &Bytes::new(&w.env), &proof);
+        .register(&w.owner, &w.tag, &Bytes::new(&w.env), &chat, &proof);
     assert_eq!(
         w.app.try_register(
             &w.finder,
             &w.tag,
             &Bytes::new(&w.env),
+            &chat,
             &w.proof("register", &w.finder)
         ),
         Err(Ok(Error::TagExists))
@@ -443,22 +530,167 @@ fn rejects_bad_amounts() {
 fn notes_are_for_the_owner_and_the_finder_only() {
     let w = World::tagged();
     let body = Bytes::from_slice(&w.env, b"sealed");
-    assert_eq!(
-        w.app.try_leave_note(&w.tag, &w.owner, &body),
-        Err(Ok(Error::NoClaim))
-    );
+    assert_eq!(w.say(true, 1, &body), Err(Error::NoClaim));
     w.scan(&w.finder);
-    w.app.leave_note(&w.tag, &w.finder, &body);
-    w.app.leave_note(&w.tag, &w.owner, &body);
-    let stranger = Address::generate(&w.env);
-    assert_eq!(
-        w.app.try_leave_note(&w.tag, &stranger, &body),
-        Err(Ok(Error::WrongFinder))
-    );
-    let notes = w.app.notes(&w.tag);
+    assert_eq!(w.say(false, 1, &body), Ok(()));
+    assert_eq!(w.say(true, 1, &body), Ok(()));
+    // A stranger's key, or the other side's key, signs for nobody.
+    let stranger = SigningKey::from_bytes(&[23; 32]);
+    for (key, from_owner) in [
+        (&stranger, false),
+        (&stranger, true),
+        (&w.finder_chat, true),
+    ] {
+        let proof = w.sign_note(key, 1, 2, &body);
+        assert!(w
+            .app
+            .try_leave_note(&w.tag, &from_owner, &2, &body, &proof)
+            .is_err());
+    }
+    let notes = w.chat().notes;
     assert_eq!(notes.len(), 2);
     assert!(!notes.get_unchecked(0).from_owner);
     assert!(notes.get_unchecked(1).from_owner);
+}
+
+#[test]
+fn writing_a_note_never_asks_for_the_passkey() {
+    let w = World::tagged();
+    w.scan(&w.finder);
+    w.env.set_auths(&[]); // From here nobody signs with their wallet.
+    let body = Bytes::from_slice(&w.env, b"sealed");
+    assert_eq!(w.say(true, 1, &body), Ok(()));
+    assert_eq!(w.say(false, 1, &body), Ok(()));
+    // And without the wallet, nothing else moves.
+    assert!(w.app.try_add_reward(&w.tag, &1).is_err());
+    assert!(w.app.try_pay(&w.tag, &w.finder).is_err());
+    assert!(w.app.try_take_back(&w.tag).is_err());
+    assert!(w.app.try_drop_claim(&w.tag).is_err());
+    let new = keys(&w.env, &w.owner_chat);
+    assert!(w.app.try_change_keys(&w.tag, &new).is_err());
+}
+
+#[test]
+fn a_note_cannot_be_repeated_or_changed() {
+    let w = World::tagged();
+    w.scan(&w.finder);
+    let (body, other) = (
+        Bytes::from_slice(&w.env, b"I am at the shop"),
+        Bytes::from_slice(&w.env, b"I am at the park"),
+    );
+    let proof = w.sign_note(&w.finder_chat, 1, 5, &body);
+    w.app.leave_note(&w.tag, &false, &5, &body, &proof);
+    assert_eq!(
+        w.app.try_leave_note(&w.tag, &false, &5, &body, &proof),
+        Err(Ok(Error::OldNote))
+    );
+    assert!(w
+        .app
+        .try_leave_note(&w.tag, &false, &6, &body, &proof)
+        .is_err());
+    let proof = w.sign_note(&w.finder_chat, 1, 6, &body);
+    assert!(w
+        .app
+        .try_leave_note(&w.tag, &false, &6, &other, &proof)
+        .is_err());
+    // The same finder claims again, with the same key. Their old note stays old.
+    w.app.drop_claim(&w.tag);
+    w.scan(&w.finder);
+    assert!(w
+        .app
+        .try_leave_note(&w.tag, &false, &6, &body, &proof)
+        .is_err());
+    assert_eq!(w.chat().notes.len(), 0);
+    assert_eq!(w.say(false, 1, &body), Ok(()));
+}
+
+#[test]
+fn a_finder_with_a_new_phone_can_carry_on_and_the_old_key_stops() {
+    let mut w = World::tagged();
+    let body = Bytes::from_slice(&w.env, b"sealed");
+    w.scan(&w.finder);
+    assert_eq!(w.say(false, 1, &body), Ok(()));
+    let old = w.finder_chat.clone();
+    w.finder_chat = SigningKey::from_bytes(&[24; 32]);
+    w.app.change_keys(&w.tag, &keys(&w.env, &w.finder_chat));
+    assert_eq!(w.chat().notes.len(), 0);
+    assert_eq!(w.say(false, 1, &body), Ok(()));
+    let proof = w.sign_note(&old, 1, 2, &body);
+    assert!(w
+        .app
+        .try_leave_note(&w.tag, &false, &2, &body, &proof)
+        .is_err());
+    assert_eq!(w.chat().notes.len(), 1);
+}
+
+#[test]
+fn both_sides_keep_the_chat_after_the_handover() {
+    let w = World::tagged();
+    let body = Bytes::from_slice(&w.env, b"sealed");
+    w.app.add_reward(&w.tag, &40);
+    w.scan(&w.finder);
+    assert_eq!(w.say(false, 1, &body), Ok(()));
+    assert_eq!(w.say(true, 1, &body), Ok(()));
+    w.app.pay(&w.tag, &w.finder);
+    // Finished, so nothing new can be added. What was said is still there.
+    assert_eq!(w.say(true, 2, &body), Err(Error::NoClaim));
+    let chat = w.app.chat(&w.tag, &1).unwrap();
+    assert_eq!((chat.notes.len(), chat.paid), (2, 40));
+    assert_eq!(chat.finder, w.finder);
+    // The finder can list it from any phone.
+    let find = Find {
+        tag: w.tag.clone(),
+        claim: 1,
+    };
+    assert_eq!(w.app.finds_of(&w.finder), vec![&w.env, find]);
+    // Another finder starts a chat of their own.
+    w.scan(&Address::generate(&w.env));
+    assert_eq!(w.app.chat(&w.tag, &2).unwrap().notes.len(), 0);
+    assert_eq!(w.app.chat(&w.tag, &1).unwrap().notes.len(), 2);
+}
+
+#[test]
+fn old_chats_do_not_pile_up_and_go_with_the_tag() {
+    let w = World::tagged();
+    w.env.cost_estimate().budget().reset_unlimited();
+    for _ in 0..=MAX_FINDS {
+        w.scan(&w.finder);
+        w.app.drop_claim(&w.tag);
+    }
+    assert_eq!(w.app.finds_of(&w.finder).len(), MAX_FINDS);
+    let last = w.state().claims;
+    let kept = |claim: u32| w.app.chat(&w.tag, &claim).is_some();
+    assert!(!kept(last - MAX_CHATS) && kept(last - MAX_CHATS + 1) && kept(last));
+    w.app.retire(&w.tag);
+    assert!((1..=last).all(|claim| !kept(claim)));
+}
+
+#[test]
+fn accepts_a_note_signed_by_the_app() {
+    // The app's own test (live/tag.test.js) makes this same signature.
+    let env = Env::default();
+    let contract = Address::from_string(&soroban_sdk::String::from_str(
+        &env,
+        "CAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQC526",
+    ));
+    let key = SigningKey::from_bytes(&[22; 32]);
+    let message = (
+        symbol_short!("note"),
+        contract,
+        public(&env, &SigningKey::from_bytes(&[7; 32])),
+        3u32,
+        1_766_500_000_000u64,
+        Bytes::from_slice(&env, b"sealed"),
+    )
+        .to_xdr(&env);
+    let bytes: std::vec::Vec<u8> = message.iter().collect();
+    let hex: std::string::String = key
+        .sign(&bytes)
+        .to_bytes()
+        .iter()
+        .map(|b| std::format!("{b:02x}"))
+        .collect();
+    assert_eq!(hex, "b9fecb04dd016b4f5dc8c3a42142a90d156fa1819f95457984090708a2716985d7d9c6770544decacc1c27f71a33e57a2f9e424783b9a7dc42af1567d96c7601");
 }
 
 #[test]
@@ -466,8 +698,14 @@ fn a_finder_can_leave_a_note_with_the_claim() {
     let w = World::tagged();
     let note = Bytes::from_slice(&w.env, b"sealed");
     let proof = w.proof("found", &w.finder);
-    w.app.found(&w.tag, &w.finder, &note, &proof);
-    let notes = w.app.notes(&w.tag);
+    w.app.found(
+        &w.tag,
+        &w.finder,
+        &keys(&w.env, &w.finder_chat),
+        &note,
+        &proof,
+    );
+    let notes = w.chat().notes;
     assert_eq!(notes.len(), 1);
     assert_eq!(notes.get_unchecked(0).body, note);
     assert!(!notes.get_unchecked(0).from_owner);
@@ -479,7 +717,13 @@ fn a_note_that_is_too_long_stops_the_claim() {
     let long = Bytes::from_slice(&w.env, &[0; MAX_NOTE_BYTES as usize + 1]);
     let proof = w.proof("found", &w.finder);
     assert_eq!(
-        w.app.try_found(&w.tag, &w.finder, &long, &proof),
+        w.app.try_found(
+            &w.tag,
+            &w.finder,
+            &keys(&w.env, &w.finder_chat),
+            &long,
+            &proof
+        ),
         Err(Ok(Error::BadNote))
     );
     assert_eq!(w.state().finder, None);
@@ -491,11 +735,23 @@ fn the_private_label_is_kept_and_has_a_limit() {
     let proof = w.proof("register", &w.owner);
     let long = Bytes::from_slice(&w.env, &[0; MAX_LABEL_BYTES as usize + 1]);
     assert_eq!(
-        w.app.try_register(&w.owner, &w.tag, &long, &proof),
+        w.app.try_register(
+            &w.owner,
+            &w.tag,
+            &long,
+            &keys(&w.env, &w.owner_chat),
+            &proof
+        ),
         Err(Ok(Error::BadLabel))
     );
     let label = Bytes::from_slice(&w.env, b"sealed");
-    w.app.register(&w.owner, &w.tag, &label, &proof);
+    w.app.register(
+        &w.owner,
+        &w.tag,
+        &label,
+        &keys(&w.env, &w.owner_chat),
+        &proof,
+    );
     w.app.add_reward(&w.tag, &40);
     w.scan(&w.finder);
     w.app.pay(&w.tag, &w.finder);
@@ -507,24 +763,18 @@ fn notes_have_limits_and_do_not_reach_the_next_finder() {
     let w = World::tagged();
     w.scan(&w.finder);
     let long = Bytes::from_slice(&w.env, &[0; MAX_NOTE_BYTES as usize + 1]);
-    assert_eq!(
-        w.app.try_leave_note(&w.tag, &w.finder, &long),
-        Err(Ok(Error::BadNote))
-    );
-    assert_eq!(
-        w.app.try_leave_note(&w.tag, &w.finder, &Bytes::new(&w.env)),
-        Err(Ok(Error::BadNote))
-    );
+    assert_eq!(w.say(false, 1, &long), Err(Error::BadNote));
+    assert_eq!(w.say(false, 1, &Bytes::new(&w.env)), Err(Error::BadNote));
     for i in 0..=MAX_NOTES as u8 {
-        w.app
-            .leave_note(&w.tag, &w.finder, &Bytes::from_slice(&w.env, &[i + 1]));
+        let body = Bytes::from_slice(&w.env, &[i + 1]);
+        assert_eq!(w.say(false, i as u64 + 1, &body), Ok(()));
     }
-    let notes = w.app.notes(&w.tag);
+    let notes = w.chat().notes;
     assert_eq!(notes.len(), MAX_NOTES);
     assert_eq!(notes.get_unchecked(0).body.get_unchecked(0), 2);
     w.wait(CLAIM_WINDOW);
     w.scan(&Address::generate(&w.env));
-    assert_eq!(w.app.notes(&w.tag).len(), 0);
+    assert_eq!(w.chat().notes.len(), 0);
 }
 
 #[test]
@@ -564,6 +814,7 @@ fn one_person_cannot_hold_endless_tags() {
             &w.owner,
             &w.tag,
             &Bytes::new(&w.env),
+            &keys(&w.env, &w.owner_chat),
             &w.proof("register", &w.owner),
         );
         if i < MAX_TAGS {

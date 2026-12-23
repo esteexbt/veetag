@@ -22,13 +22,13 @@ Build what Stellar runs, using Stellar CLI 30.0.1:
 stellar contract build --locked --optimize=false
 ```
 
-Run the web app (needs `SPONSOR_SEED`, 32 or more random characters, never committed):
+Run the web app. On your own computer it makes throwaway accounts to pay the fees. Hosted, it needs `SPONSOR_SEED`: 32 or more random characters, never committed.
 
 ```
 npm install && npm run dev
 ```
 
-Before finishing work on the app, run `npx tsc --noEmit` and `npm run build` in `app`.
+Before finishing work on the app, run `npm test` and `npm run build` in `app`. The tests need Node 22.18 or newer.
 
 Behind a proxy, set `NODE_USE_ENV_PROXY=1` for the `live` scripts.
 
@@ -41,10 +41,11 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` for the `live` scripts.
 - `contracts/test-dollars`: free pretend dollars, test network only
 - `app/src/chain/wallet.ts`: passkeys, signing, and the line that signed actions wait in
 - `app/src/chain/tags.ts`: every contract call the app makes
-- `app/src/chain/seal.ts`: locks names and notes
+- `app/src/chain/seal.ts`: locks names and messages. `app/test/chat.test.js` checks who can read them
 - `app/src/state.ts`: pages, what is kept on the phone, and changes shown before Stellar confirms
 - `app/src/ui/liquid.ts`: the glass. One WebGL surface draws every page
 - `app/api/send.ts`: pays fees, only for Veetag's own signed actions
+- `live/deploy.js`: puts the contracts on the test network. `npm run deploy -- veetag` replaces only Veetag. Copy `live/testnet.json` to `app/src/chain/testnet.json` afterwards
 - `live/testnet.json`: the live addresses and the hash of the deployed code
 - `live/story.js`: the full story, start to finish
 - `live/tag.js`: what a sticker signs. `tag.test.js` and `test.rs` share the same values
@@ -57,7 +58,9 @@ Behind a proxy, set `NODE_USE_ENV_PROXY=1` for the `live` scripts.
 4. Only the owner can pay, and only the finder named in the claim.
 5. No admin, no fee, no upgrade.
 6. The app says Paid only after the payment is final on Stellar.
-7. The app writes what is signed. It never signs something a server suggested.
+7. A chat key can write notes and nothing else. It never reaches the money.
+8. Only the owner and that claim's finder can read a chat. Unlocked words are never saved on the phone.
+9. The app writes what is signed. It never signs something a server suggested.
 
 If you change a rule, change its test first. Before finishing, run `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and `npm test` in `live`.
 

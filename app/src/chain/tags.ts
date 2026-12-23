@@ -1,8 +1,8 @@
 // Everything the app does with a tag, on top of the Veetag contract.
 import { Keypair, nativeToScVal, scValToNative, type xdr } from '@stellar/stellar-sdk';
-import { keyFrom, seal, unseal } from './seal';
+import { bytesFrom, chatLock, keyFrom, openHalf, pad, seal, unpad, unseal } from './seal';
 import live from './testnet.json';
-import { act, type Doing, ask, namesSecret, person } from './wallet';
+import { act, type Doing, ask, carry, chatSecret, namesSecret, person } from './wallet';
 
 export const UNIT = 10_000_000n;
 export type Item = { name: string; kind: string };
@@ -14,11 +14,15 @@ export type State = {
   claimEnds: number;
   closing: boolean;
   returns: number;
+  claims: number;
 };
-export type Mine = State & Item & { secret: string };
-export type Note = { fromOwner: boolean; at: number; text: string };
+export type Mine = State & Item & { secret: string; id: string };
+export type Note = { fromOwner: boolean; at: number; text: string; sending?: boolean };
+/** What an owner and one finder said to each other. `open` while they can still write. */
+export type Talk = { finder: string; notes: Note[]; open: boolean; paid: bigint; paidAt: number };
 
 const bytes = (value: Uint8Array): xdr.ScVal => nativeToScVal(value, { type: 'bytes' });
+const whole = (value: bigint | number, type: 'u32' | 'u64'): xdr.ScVal => nativeToScVal(value, { type });
 const units = (value: bigint): xdr.ScVal => nativeToScVal(value, { type: 'i128' });
 const toText = (value: Uint8Array) =>
   btoa(String.fromCharCode(...value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
@@ -28,7 +32,9 @@ const toBytes = (value: string) =>
 /** The secret travels after the #, so it never reaches a web server. */
 export const linkFor = (secret: string) => `${location.origin}/t#${secret}`;
 const keyOf = (secret: string) => Keypair.fromRawEd25519Seed(toBytes(secret));
-const idOf = (secret: string) => bytes(keyOf(secret).rawPublicKey());
+/** A tag's name on Stellar. Anyone may see it, and it opens nothing. */
+export const nameOf = (secret: string) => toText(keyOf(secret).rawPublicKey());
+const idOf = (secret: string) => bytes(toBytes(nameOf(secret)));
 
 function prove(secret: string, action: string, who: string) {
   const message = nativeToScVal([
@@ -50,6 +56,7 @@ async function read(id: xdr.ScVal): Promise<State | undefined> {
     claimEnds: Number(tag.claim_ends),
     closing: tag.closing,
     returns: tag.returns,
+    claims: tag.claims,
   };
 }
 
@@ -60,8 +67,8 @@ export async function makeTag(owner: string, item: Item): Promise<Doing & { tag:
   const secret = toText(crypto.getRandomValues(new Uint8Array(32)));
   const names = await keyFrom((await namesSecret(true))!, 'names');
   const label = await seal(names, JSON.stringify({ ...item, secret }));
-  const doing = await act(live.veetag, 'register', [person(owner), idOf(secret), bytes(label), prove(secret, 'register', owner)]);
-  return { ...doing, tag: { ...item, secret, owner, label, reward: 0n, claimEnds: 0, closing: false, returns: 0 } };
+  const doing = await act(live.veetag, 'register', [person(owner), idOf(secret), bytes(label), shown(await chatKeys(nameOf(secret))), prove(secret, 'register', owner)]);
+  return { ...doing, tag: { ...item, secret, id: nameOf(secret), owner, label, reward: 0n, claimEnds: 0, closing: false, returns: 0, claims: 0 } };
 }
 
 /**
@@ -77,7 +84,7 @@ export async function myTags(owner: string): Promise<{ tags: Mine[]; locked: num
     ids.map(async (id) => {
       const state = await read(bytes(id));
       const label = state && names && (await unseal(names, state.label));
-      return state && label ? { ...state, ...(JSON.parse(label) as Item & { secret: string }) } : undefined;
+      return state && label ? { ...state, id: toText(id), ...(JSON.parse(label) as Item & { secret: string }) } : undefined;
     }),
   );
   const tags = all.filter((tag) => tag !== undefined).reverse();
@@ -90,30 +97,91 @@ export const addReward = (owner: string, secret: string, amount: bigint) =>
     [live.token, 'transfer', [person(owner), person(live.veetag), units(amount)]],
   ]);
 
-const notesKey = (secret: string) => keyFrom(toBytes(secret), 'messages');
+type Keys = { sign: Keypair; seal: Uint8Array };
+type Chat = {
+  claim: number;
+  finder: string;
+  owner_side: Side;
+  finder_side: Side;
+  notes: { from_owner: boolean; at: bigint; body: Uint8Array }[];
+  paid: bigint;
+  paid_at: bigint;
+};
+type Side = { keys: { sign: Uint8Array; seal: Uint8Array }; last: bigint };
+
+/** What this person writes in one tag's chats with: one key signs, the other locks. */
+async function chatKeys(id: string): Promise<Keys> {
+  const secret = await chatSecret(id);
+  return { sign: Keypair.fromRawEd25519Seed(await bytesFrom(secret, 'sign')), seal: await bytesFrom(secret, 'seal') };
+}
+/** The halves that go on Stellar. */
+const shown = ({ sign, seal: secret }: Keys) =>
+  nativeToScVal({ seal: openHalf(secret), sign: sign.rawPublicKey() }, { type: { seal: ['symbol', 'bytes'], sign: ['symbol', 'bytes'] } });
+
+/** The key both phones arrive at for this one chat. */
+const lockFor = (keys: Keys, id: string, claim: number, owner: Uint8Array, finder: Uint8Array, fromOwner: boolean) =>
+  chatLock(keys.seal, fromOwner ? finder : owner, [live.veetag, id, claim, toText(owner), toText(finder)].join(' '));
+
+const chat = async (id: string, claim: number): Promise<Chat | undefined> =>
+  scValToNative(await ask(live.veetag, 'chat', [bytes(toBytes(id)), whole(claim, 'u32')])) ?? undefined;
 
 /** Say you have it. The first message goes along in the same step. */
 export async function found(secret: string, finder: string, message: string): Promise<Doing> {
-  const note = message ? await seal(await notesKey(secret), message) : new Uint8Array();
-  return act(live.veetag, 'found', [idOf(secret), person(finder), bytes(note), prove(secret, 'found', finder)]);
+  const id = nameOf(secret);
+  const [keys, tag] = await Promise.all([chatKeys(id), ask(live.veetag, 'get', [idOf(secret)]).then(scValToNative)]);
+  if (!tag) throw new Error('Contract, #2');
+  const lock = await lockFor(keys, id, tag.claims + 1, tag.keys.seal, openHalf(keys.seal), false);
+  const note = message ? await seal(lock, pad(message)) : new Uint8Array();
+  return act(live.veetag, 'found', [idOf(secret), person(finder), shown(keys), bytes(note), prove(secret, 'found', finder)]);
 }
 
-export async function say(secret: string, author: string, message: string): Promise<Doing> {
-  return act(live.veetag, 'leave_note', [idOf(secret), person(author), bytes(await seal(await notesKey(secret), message))]);
+/** Send a message. No fingerprint, unless this phone is new to the chat. */
+export async function say(id: string, claim: number, me: string, message: string): Promise<Doing> {
+  const written = BigInt(Date.now());
+  const [keys, before] = await Promise.all([chatKeys(id), chat(id, claim)]);
+  if (before?.finder === me && toText(before.finder_side.keys.sign) !== toText(keys.sign.rawPublicKey()))
+    await act(live.veetag, 'change_keys', [bytes(toBytes(id)), shown(keys)]);
+  // Written when its turn comes: by then anything sent before it, like the claim itself, is in.
+  return carry(async () => {
+    const now = await chat(id, claim);
+    if (!now) throw new Error('Contract, #7');
+    const fromOwner = now.finder !== me;
+    const { last } = fromOwner ? now.owner_side : now.finder_side;
+    const lock = await lockFor(keys, id, claim, now.owner_side.keys.seal, now.finder_side.keys.seal, fromOwner);
+    const body = bytes(await seal(lock, pad(message)));
+    const number = whole(written > last ? written : last + 1n, 'u64');
+    const tag = bytes(toBytes(id));
+    const note = nativeToScVal([nativeToScVal('note', { type: 'symbol' }), person(live.veetag), tag, whole(claim, 'u32'), number, body]);
+    return [live.veetag, 'leave_note', [tag, nativeToScVal(fromOwner), number, body, bytes(keys.sign.sign(note.toXdr()))]];
+  });
 }
 
-export async function messages(secret: string): Promise<Note[]> {
-  const key = await notesKey(secret);
-  const notes: { from_owner: boolean; at: bigint; body: Uint8Array }[] = scValToNative(
-    await ask(live.veetag, 'notes', [idOf(secret)]),
+/** Finished chats never change, so each is read once. Unlocked words stay in memory only. */
+const finished = new Map<string, Talk>();
+
+/** A chat, unlocked. Undefined if there isn't one. */
+export async function talk(id: string, claim: number, me: string): Promise<Talk | undefined> {
+  const slot = `${me} ${id} ${claim}`;
+  if (finished.has(slot)) return finished.get(slot);
+  const [now, tag, keys] = await Promise.all([chat(id, claim), read(bytes(toBytes(id))), chatKeys(id)]);
+  if (!now) return undefined;
+  const lock = await lockFor(keys, id, claim, now.owner_side.keys.seal, now.finder_side.keys.seal, now.finder !== me);
+  const notes = await Promise.all(
+    now.notes.map(async (note) => {
+      const text = await unseal(lock, note.body);
+      return { fromOwner: note.from_owner, at: Number(note.at), text: text === undefined ? "This message can't be read on this phone." : unpad(text) };
+    }),
   );
-  return Promise.all(
-    notes.map(async (note) => ({
-      fromOwner: note.from_owner,
-      at: Number(note.at),
-      text: (await unseal(key, note.body)) ?? '',
-    })),
-  );
+  const open = !!tag?.finder && tag.claims === claim;
+  const all = { finder: now.finder, notes, open, paid: now.paid, paidAt: Number(now.paid_at) };
+  if (!open) finished.set(slot, all);
+  return all;
+}
+
+/** Everything this person has said they found, newest first. */
+export async function myFinds(me: string): Promise<{ id: string; claim: number }[]> {
+  const finds: { tag: Uint8Array; claim: number }[] = scValToNative(await ask(live.veetag, 'finds_of', [person(me)]));
+  return finds.map(({ tag, claim }) => ({ id: toText(tag), claim })).reverse();
 }
 
 export const pay = (secret: string, finder: string) => act(live.veetag, 'pay', [idOf(secret), person(finder)]);
