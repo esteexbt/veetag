@@ -1,0 +1,13 @@
+{
+  "name": "veetag-live",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "live": "node story.js",
+    "deploy": "node deploy.js",
+    "test": "node --test"
+  },
+  "dependencies": { "@stellar/stellar-sdk": "17.5.0" }
+}

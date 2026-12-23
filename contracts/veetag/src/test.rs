@@ -1,6 +1,7 @@
 use super::*;
 use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
+    bytesn,
     testutils::{Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke},
     token::StellarAssetClient,
     IntoVal,
@@ -267,6 +268,31 @@ fn a_claim_needs_the_sticker() {
     let w = World::tagged();
     let forged = BytesN::from_array(&w.env, &[1; 64]);
     assert!(w.app.try_found(&w.tag, &w.finder, &forged).is_err());
+}
+
+/// The app signs in JavaScript and the contract checks in Rust. `live/tag.test.js`
+/// has the same values, so if the two ever disagree one of the tests fails.
+#[test]
+fn accepts_a_sticker_signed_by_the_app() {
+    let env = Env::default();
+    let contract = Address::from_str(
+        &env,
+        "CAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQC526",
+    );
+    let person = Address::from_str(
+        &env,
+        "GABAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEJXA",
+    );
+    let message = (symbol_short!("found"), contract, person).to_xdr(&env);
+    let tag = bytesn!(
+        &env,
+        0xea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c
+    );
+    let proof = bytesn!(
+        &env,
+        0x945ef21c60c8440a6eaf6c6d075434abe87f74c7d5b5be9d0fea688cf63b189607ccab85388e3b24f9be179b09bed071e8c618676635ac8b37c32ed0165ef005
+    );
+    env.crypto().ed25519_verify(&tag, &message, &proof);
 }
 
 #[test]
