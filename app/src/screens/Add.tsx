@@ -34,7 +34,7 @@ export function Add({ me }: { me: string }) {
           <span>Name it</span>
           <input value={name} maxLength={40} placeholder={kind === 'other' ? 'What is it?' : chosen ? `My ${chosen.name.toLowerCase().replace('id', 'ID')}` : 'Black backpack'} onInput={(e) => setName(e.currentTarget.value)} />
         </label>
-        <p style={{ fontSize: '14px' }}>Only you can see this name.</p>
+        <p className="hint">Only you can see this name.</p>
       </section>
       <div className="stack">
         <Problem>{problem}</Problem>

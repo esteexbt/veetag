@@ -28,7 +28,7 @@ export function Money({ me }: { me: string }) {
       <h1>Your money</h1>
       <section className="glass" data-glass="0.64">
         <p className="money" style={{ fontSize: '64px', margin: '0 0 12px -2px' }}>{balance === undefined ? '$ …' : money(balance)}</p>
-        <p style={{ fontSize: '15px', marginBottom: '18px' }}>These are test dollars. They let you try everything, but they aren't worth real money.</p>
+        {!sending && <p style={{ fontSize: '15px', marginBottom: '18px' }}>These are test dollars. They let you try everything, but they aren't worth real money.</p>}
         {sending ? (
           <>
             <label className="field"><span>Send to</span><input value={to} placeholder="A Stellar address" autoCapitalize="characters" spellcheck={false} onInput={(e) => setTo(e.currentTarget.value)} /></label>

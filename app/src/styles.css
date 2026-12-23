@@ -136,6 +136,9 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 ::placeholder { color: #56647f; opacity: 1; }
 .field input, .field textarea, .write textarea { border: 1px solid rgb(20 34 61 / 0.2); }
 .field { display: grid; gap: 7px; margin-bottom: 12px; font-size: 15px; }
+/* Words above or under a round box start where the words inside it start. */
+.field > span, .field > small, .hint { padding: 0 21px; }
+.hint { font-size: 14px; }
 .field input { height: 54px; border-radius: 27px; padding: 0 20px; background: #fff; font-size: 16px; width: 100%; }
 .field textarea { border-radius: 27px; padding: 16px 20px; background: #fff; font-size: 16px; line-height: 1.4; resize: none; field-sizing: content; width: 100%; }
 .field input:focus-visible, .field textarea:focus-visible, .write textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
