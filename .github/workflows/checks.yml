@@ -41,3 +41,21 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Types and lint
+        run: npm run check
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
