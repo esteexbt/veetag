@@ -5,6 +5,7 @@ import { useLive } from '../live.ts';
 import { go } from '../nav.ts';
 import { chain, type List, now, useTags, WINDOW } from '../things.ts';
 import { Problem } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { thin } from '../ui/icons.ts';
 import { KindIcon } from '../ui/kinds.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -14,13 +15,13 @@ import { ago, day, money, yours } from '../words.ts';
 type Of = { tag: Mine };
 
 const SeeTag = ({ tag }: Of) => (
-  <button
+  <Button
     className="round"
     aria-label={`See the tag for ${tag.name}`}
     onClick={() => go({ name: 'tag', secret: tag.secret })}
   >
     <QrCode {...thin} />
-  </button>
+  </Button>
 );
 
 /** The top of a card: what it is, what's happening to it, and the way to its tag. */
@@ -44,9 +45,9 @@ const Reward = ({ tag, children }: Of & { children: string }) => (
 );
 
 const AddTag = ({ className }: { className: string }) => (
-  <button className={className} onClick={() => go({ name: 'add' })}>
+  <Button className={className} onClick={() => go({ name: 'add' })}>
     <Plus size={className === 'link' ? 17 : 19} /> Add a tag
-  </button>
+  </Button>
 );
 
 /** Someone has it. The one card that needs an answer now. */
@@ -73,17 +74,17 @@ function FoundCard({ tag }: Of) {
       )}
       {tag.reward > 0n && <Reward tag={tag}>locked for the finder</Reward>}
       <div className="pair">
-        <button className="button" onClick={() => go({ name: 'chat', id, claim: claims })}>
+        <Button className="button" onClick={() => go({ name: 'chat', id, claim: claims })}>
           Reply
-        </button>
+        </Button>
         {tag.reward > 0n ? (
-          <button className="button main" onClick={() => go({ name: 'pay', secret: tag.secret })}>
+          <Button className="button main" onClick={() => go({ name: 'pay', secret: tag.secret })}>
             I have it, pay
-          </button>
+          </Button>
         ) : (
-          <button className="button main" onClick={() => go({ name: 'lost', secret: tag.secret })}>
+          <Button className="button main" onClick={() => go({ name: 'lost', secret: tag.secret })}>
             Add a reward
-          </button>
+          </Button>
         )}
       </div>
     </section>
@@ -96,26 +97,26 @@ const LostCard = ({ tag }: Of) => (
       {tag.closing && tag.claimEnds > now() ? `Your money is free on ${day(tag.claimEnds)}` : 'Nobody has found it yet'}
     </Head>
     <Reward tag={tag}>for whoever finds it</Reward>
-    <button className="button full" onClick={() => go({ name: 'lost', secret: tag.secret })}>
+    <Button className="button full" onClick={() => go({ name: 'lost', secret: tag.secret })}>
       Change the reward
-    </button>
+    </Button>
   </section>
 );
 
 const SafeRow = ({ tag }: Of) => (
   <div className="row thing">
-    <button className="row" onClick={() => go({ name: 'tag', secret: tag.secret })}>
+    <Button className="row" onClick={() => go({ name: 'tag', secret: tag.secret })}>
       <span className="round">
         <KindIcon kind={tag.kind} />
       </span>
       <span>
         <b>{tag.name}</b>
       </span>
-    </button>
+    </Button>
     <SeeTag tag={tag} />
-    <button className="link" onClick={() => go({ name: 'lost', secret: tag.secret })}>
+    <Button className="link" onClick={() => go({ name: 'lost', secret: tag.secret })}>
       I lost it
-    </button>
+    </Button>
   </div>
 );
 
@@ -125,9 +126,9 @@ const FirstTag = () => (
       Keys, a laptop, your school bag. Tags are free, and you only add a reward if something goes missing.
     </p>
     <div className="pair">
-      <button className="button main" onClick={() => go({ name: 'add' })}>
+      <Button className="button main" onClick={() => go({ name: 'add' })}>
         <Plus size={19} /> Make a tag
-      </button>
+      </Button>
     </div>
   </section>
 );

@@ -5,6 +5,7 @@ import { useLive, writing } from '../live.ts';
 import { go, type View } from '../nav.ts';
 import { chain, claims, loadTags } from '../things.ts';
 import { Problem } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { beside } from '../ui/icons.ts';
 import { KindIcon } from '../ui/kinds.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -57,7 +58,7 @@ const whenOf = ({ at, open }: Row) => (!at ? '' : open ? ago(at).replace(' ago',
 const Rows = ({ rows }: { rows: Row[] }) => (
   <section className="glass rows" data-glass="0.64">
     {rows.map((row) => (
-      <button className="row" key={row.key} onClick={() => go(row.view)}>
+      <Button className="row" key={row.key} onClick={() => go(row.view)}>
         <span className="round">
           <KindIcon kind={row.kind} />
         </span>
@@ -67,7 +68,7 @@ const Rows = ({ rows }: { rows: Row[] }) => (
         </span>
         <small>{whenOf(row)}</small>
         <ChevronRight {...beside} />
-      </button>
+      </Button>
     ))}
   </section>
 );

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { Button } from './Button.tsx';
 
 /** Asks before something that's hard to take back. Tapping outside means no. */
 export function Ask({
@@ -46,12 +47,12 @@ export function Ask({
         <h2 id="ask-title">{title}</h2>
         <p>{children}</p>
         <div className="pair">
-          <button className="button" onClick={() => close(onNo)}>
+          <Button className="button" onClick={() => close(onNo)}>
             {no}
-          </button>
-          <button className={`button main${danger ? ' red' : ''}`} onClick={() => close(onYes)}>
+          </Button>
+          <Button className={`button main${danger ? ' red' : ''}`} onClick={() => close(onYes)}>
             {yes}
-          </button>
+          </Button>
         </div>
       </div>
     </dialog>

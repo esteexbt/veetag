@@ -5,6 +5,7 @@ import { goBack, goHome } from '../nav.ts';
 import { useDo } from '../problems.ts';
 import { chain, edit, useTag } from '../things.ts';
 import { Back, Main, Problem } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { money, yours } from '../words.ts';
 import { Paid } from './Paid.tsx';
@@ -53,9 +54,9 @@ export function Pay({ me, secret }: { me: string; secret: string }) {
         <Main busy={busy} onClick={() => run(() => pay(tag))}>
           Yes, pay {money(tag.reward)}
         </Main>
-        <button className="button" data-glass="0.35" disabled={!!busy} onClick={goBack}>
+        <Button className="button" data-glass="0.35" disabled={!!busy} onClick={goBack}>
           Not yet
-        </button>
+        </Button>
       </div>
     </Screen>
   );

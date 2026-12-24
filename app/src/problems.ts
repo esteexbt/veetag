@@ -1,6 +1,7 @@
 // What went wrong, in words for the person it happened to.
 import { useEffect, useState } from 'preact/hooks';
 import { Refused, Told } from './errors.ts';
+import { feel } from './feel.ts';
 
 /** What the Veetag contract's errors mean. Numbers match `Error` in contracts/veetag/src/types.rs. */
 const veetag: Record<number, string> = {
@@ -73,7 +74,9 @@ export function useDo() {
     try {
       await action();
     } catch (error) {
-      setProblem(explain(error));
+      const words = explain(error);
+      setProblem(words);
+      if (!isCalm(words)) feel('bad');
     } finally {
       setBusy('');
     }

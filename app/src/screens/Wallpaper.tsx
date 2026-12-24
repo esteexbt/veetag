@@ -9,6 +9,7 @@ import { useWorn, type Worn, wear } from '../picture/pictures.ts';
 import { useDo } from '../problems.ts';
 import { useTag } from '../things.ts';
 import { Back, Main, Problem } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { beside, thin } from '../ui/icons.ts';
 import { Pick } from '../ui/Pick.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -136,7 +137,7 @@ export function Wallpaper({ me, secret }: { me: string; secret: string }) {
             onProblem={setProblem}
           />
           {looks.map(({ name, colours: [dark, main, light, glow] }, look) => (
-            <button
+            <Button
               key={name}
               role="radio"
               aria-label={name}
@@ -147,7 +148,7 @@ export function Wallpaper({ me, secret }: { me: string; secret: string }) {
               }}
             >
               <i style={{ background: `linear-gradient(140deg, ${dark}, ${main} 45%, ${light} 75%, ${glow})` }} />
-            </button>
+            </Button>
           ))}
         </div>
         <div className="words">
@@ -156,23 +157,23 @@ export function Wallpaper({ me, secret }: { me: string; secret: string }) {
               <ImagePlus {...thin} />
             </Pick>
           ) : (
-            <button
+            <Button
               className="round big"
               aria-label="Change the shape"
               onClick={() => setStyle({ ...style, seed: style.seed + 0.9 + Math.random() * 1.6 })}
             >
               <Shuffle {...thin} />
-            </button>
+            </Button>
           )}
           {/* A phone's tag goes on the phone, and a laptop's on the laptop. Anything else could go on either. */}
           {tag?.kind === 'other' && (
-            <button
+            <Button
               className="round big"
               aria-label={device === 'phone' ? 'Make it for a laptop' : 'Make it for a phone'}
               onClick={() => setDevice(device === 'phone' ? 'laptop' : 'phone')}
             >
               {device === 'phone' ? <Laptop {...thin} /> : <Smartphone {...thin} />}
-            </button>
+            </Button>
           )}
           <input
             value={style.words}
@@ -223,9 +224,9 @@ function OwnLook({ tag, worn, chosen, busy, onChoose, onFile, onProblem }: OwnPr
   );
   if (worn)
     return (
-      <button className="own" role="radio" aria-label="Your picture" aria-checked={chosen} onClick={onChoose}>
+      <Button className="own" role="radio" aria-label="Your picture" aria-checked={chosen} onClick={onChoose}>
         <i style={{ backgroundImage: `url(${worn.whole})` }} />
-      </button>
+      </Button>
     );
   if (tag?.code)
     return (
@@ -234,8 +235,8 @@ function OwnLook({ tag, worn, chosen, busy, onChoose, onFile, onProblem }: OwnPr
       </Pick>
     );
   return (
-    <button className="own" aria-label="Use a picture" onClick={() => onProblem(NO_PICTURE)}>
+    <Button className="own" aria-label="Use a picture" onClick={() => onProblem(NO_PICTURE)}>
       {plus}
-    </button>
+    </Button>
   );
 }

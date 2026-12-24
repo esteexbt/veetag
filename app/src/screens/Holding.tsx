@@ -6,6 +6,7 @@ import { useDo } from '../problems.ts';
 import { chain, claims, dropClaim, editScan, keepClaim, now } from '../things.ts';
 import { Ask } from '../ui/Ask.tsx';
 import { Bar, Problem } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { LiveChat } from '../ui/Chat.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { day, money } from '../words.ts';
@@ -56,9 +57,9 @@ export function Holding(props: Props) {
         <LiveChat me={me} id={id} claim={tag.claims} owner={false} />
       </section>
       <div className="last">
-        <button className="link" disabled={!!busy} onClick={() => setSure(true)}>
+        <Button className="link" disabled={!!busy} onClick={() => setSure(true)}>
           {busy || "I can't return it"}
-        </button>
+        </Button>
         <Problem>{problem}</Problem>
       </div>
       {sure && (

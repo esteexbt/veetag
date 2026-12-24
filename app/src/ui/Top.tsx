@@ -1,6 +1,7 @@
 import { UserRound, X } from 'lucide-preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { go, goBack, goHome, isOpen, isTab, type View } from '../nav.ts';
+import { Button } from './Button.tsx';
 import { thin } from './icons.ts';
 import { Logo } from './Logo.tsx';
 import { paint, placeOf } from './liquid.ts';
@@ -41,7 +42,7 @@ export function Top({ view, me }: { view: View; me: string | null }) {
       <Logo />
       <span ref={spot} className={`corner${inside ? '' : ' away'}`} inert={!inside}>
         <canvas ref={canvas} aria-hidden="true" />
-        <button
+        <Button
           ref={button}
           className={`round${open ? ' open' : ''}`}
           data-glass="0.12"
@@ -50,7 +51,7 @@ export function Top({ view, me }: { view: View; me: string | null }) {
         >
           <UserRound {...thin} />
           <X {...thin} />
-        </button>
+        </Button>
       </span>
     </header>
   );

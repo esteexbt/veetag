@@ -1,20 +1,22 @@
 // Small pieces that many pages share.
+
 import { ArrowLeft, House } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { depth, go, goBack, goHome, scanned } from '../nav.ts';
 import { isCalm } from '../problems.ts';
+import { Button } from './Button.tsx';
 import { thin } from './icons.ts';
 import { Logo } from './Logo.tsx';
 
 const HomeButton = () => (
-  <button className="round" data-glass="0.12" aria-label="Home" onClick={() => goHome()}>
+  <Button className="round" data-glass="0.12" aria-label="Home" onClick={() => goHome()}>
     <House {...thin} />
-  </button>
+  </Button>
 );
 const BackButton = () => (
-  <button className="round" data-glass="0.12" aria-label="Back" onClick={goBack}>
+  <Button className="round" data-glass="0.12" aria-label="Back" onClick={goBack}>
     <ArrowLeft {...thin} />
-  </button>
+  </Button>
 );
 
 /**
@@ -39,7 +41,7 @@ export const Back = ({ children }: { children?: ComponentChildren }) => (
 type MainProps = { busy?: string; disabled?: boolean; onClick: () => void; children: ComponentChildren };
 /** The main button. Shows what is happening while it happens. */
 export const Main = ({ busy, disabled, onClick, children }: MainProps) => (
-  <button className="button main" onClick={onClick} disabled={!!busy || disabled} aria-live="polite">
+  <Button className="button main" onClick={onClick} disabled={!!busy || disabled} aria-live="polite">
     {busy ? (
       <>
         <span className="spin" /> {busy}
@@ -47,19 +49,19 @@ export const Main = ({ busy, disabled, onClick, children }: MainProps) => (
     ) : (
       children
     )}
-  </button>
+  </Button>
 );
 
 /** Links to both pages, for the moment someone makes an account and for the account page. */
 export const TermsLink = () => (
-  <button className="inline" onClick={() => go({ name: 'terms' })}>
+  <Button className="inline" onClick={() => go({ name: 'terms' })}>
     terms
-  </button>
+  </Button>
 );
 export const PrivacyLink = () => (
-  <button className="inline" onClick={() => go({ name: 'privacy' })}>
+  <Button className="inline" onClick={() => go({ name: 'privacy' })}>
     privacy policy
-  </button>
+  </Button>
 );
 
 export const Problem = ({ children }: { children?: string }) =>

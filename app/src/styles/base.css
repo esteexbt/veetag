@@ -22,7 +22,11 @@
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 #root { position: relative; min-height: 100dvh; overflow-x: clip; }
 body { background: #dfe8f3; }
-button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+button { position: relative; font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+/* See ui/Button.tsx. */
+.tick { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.tick input { visibility: hidden; position: absolute; width: 1px; height: 1px; }
+button:disabled .tick { pointer-events: none; }
 :focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
 
 .screen { position: relative; isolation: isolate; min-height: 100dvh; padding: 16px max(20px, (100% - 440px) / 2) 28px; display: flex; flex-direction: column; }
@@ -49,9 +53,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .corner canvas { position: absolute; left: 0; top: 0; width: 100%; }
 .corner .round { position: relative; pointer-events: auto; }
 .corner svg { grid-area: 1 / 1; transition: opacity 0.2s, transform 0.4s var(--give); }
-.corner .round > :last-child, .corner .open > :first-child { opacity: 0; transform: rotate(-45deg) scale(0.6); }
-.corner .open > :last-child { opacity: 1; transform: none; }
-.corner .round:not(.open) > :first-child { transform: none; }
+.corner svg:last-of-type, .corner .open svg:first-of-type { opacity: 0; transform: rotate(-45deg) scale(0.6); }
+.corner .open svg:last-of-type { opacity: 1; transform: none; }
+.corner .round:not(.open) svg:first-of-type { transform: none; }
 
 h1 { font-weight: 400; font-size: 31px; line-height: 1.14; letter-spacing: -0.035em; text-wrap: balance; }
 h2 { font-weight: 500; font-size: 17px; letter-spacing: -0.015em; }

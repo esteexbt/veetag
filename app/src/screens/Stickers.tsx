@@ -2,6 +2,7 @@ import { Printer } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { linkFor, newSecret } from '../link.ts';
 import { Back } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { beside } from '../ui/icons.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { A_SHEET, Sheet, Sticker } from '../ui/Tag.tsx';
@@ -30,9 +31,9 @@ export function Stickers() {
         </section>
         <p className="soft small under">Stick one on, scan it and name it. Then it's yours.</p>
         <div className="stack">
-          <button className="button main" onClick={() => print()}>
+          <Button className="button main" onClick={() => print()}>
             <Printer {...beside} /> Print {A_SHEET} different ones
-          </button>
+          </Button>
           <p className="soft tiny">Free. They come out 5 cm wide on A4 paper or sticker sheets.</p>
         </div>
       </Screen>

@@ -1,6 +1,7 @@
 import { Fingerprint, HandCoins, QrCode } from 'lucide-preact';
 import { go } from '../nav.ts';
 import { Main, PrivacyLink, Problem, TermsLink } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { thin } from '../ui/icons.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Gap } from '../ui/Top.tsx';
@@ -33,12 +34,12 @@ export function Welcome() {
         <Main busy={busy} onClick={signUp}>
           Get started
         </Main>
-        <button className="button" data-glass="0.14" disabled={!!busy} onClick={signIn}>
+        <Button className="button" data-glass="0.14" disabled={!!busy} onClick={signIn}>
           I already have an account
-        </button>
-        <button className="link" onClick={() => go({ name: 'scan' })}>
+        </Button>
+        <Button className="link" onClick={() => go({ name: 'scan' })}>
           Found something? Scan its tag
-        </button>
+        </Button>
         <p className="soft tiny">
           No password needed. By starting, you agree to our <TermsLink /> and <PrivacyLink />.
         </p>

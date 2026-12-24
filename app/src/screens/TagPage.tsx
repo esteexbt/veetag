@@ -10,6 +10,7 @@ import { useDo } from '../problems.ts';
 import { chain, edit, useTags } from '../things.ts';
 import { Ask } from '../ui/Ask.tsx';
 import { Problem } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { beside } from '../ui/icons.ts';
 import { Pick } from '../ui/Pick.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -53,13 +54,13 @@ function Uses({ tag, secret }: { tag?: Mine; secret: string }) {
   return (
     <div className="pair tall">
       {wallpaper && (
-        <button {...look(first)} onClick={() => go({ name: 'wallpaper', secret })}>
+        <Button {...look(first)} onClick={() => go({ name: 'wallpaper', secret })}>
           <Icon {...beside} /> Wallpaper
-        </button>
+        </Button>
       )}
-      <button {...look(!first)} onClick={() => print()}>
+      <Button {...look(!first)} onClick={() => print()}>
         <Printer {...beside} /> Print it
-      </button>
+      </Button>
     </div>
   );
 }
@@ -92,9 +93,9 @@ export function TagPage({ me, secret, fresh }: { me: string; secret: string; fre
         <div className="stack">
           <Problem>{tag ? '' : missing}</Problem>
           {fresh === 'stuck' ? (
-            <button className="button main" onClick={() => goHome()}>
+            <Button className="button main" onClick={() => goHome()}>
               Done
-            </button>
+            </Button>
           ) : (
             <Uses tag={tag} secret={secret} />
           )}
@@ -104,9 +105,9 @@ export function TagPage({ me, secret, fresh }: { me: string; secret: string; fre
               <PictureLink tag={tag} worn={!!picture} onFile={choose} onProblem={setProblem} />
             )}
             {!busy && canDelete && (
-              <button className="link danger" onClick={() => setSure(true)}>
+              <Button className="link danger" onClick={() => setSure(true)}>
                 Delete this tag
-              </button>
+              </Button>
             )}
           </div>
           {sure && tag && (
@@ -136,9 +137,9 @@ type PictureProps = { tag: Mine; worn: boolean; onFile: (file: File) => void; on
 function PictureLink({ tag, worn, onFile, onProblem }: PictureProps) {
   if (worn)
     return (
-      <button className="link" onClick={() => takeOff(tag.id)}>
+      <Button className="link" onClick={() => takeOff(tag.id)}>
         Use a code
-      </button>
+      </Button>
     );
   if (tag.code)
     return (
@@ -147,8 +148,8 @@ function PictureLink({ tag, worn, onFile, onProblem }: PictureProps) {
       </Pick>
     );
   return (
-    <button className="link" onClick={() => onProblem(NO_PICTURE)}>
+    <Button className="link" onClick={() => onProblem(NO_PICTURE)}>
       Use a picture
-    </button>
+    </Button>
   );
 }

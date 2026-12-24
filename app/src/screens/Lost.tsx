@@ -7,6 +7,7 @@ import { useDo } from '../problems.ts';
 import { offerBell } from '../ring/bell.ts';
 import { chain, collect, edit, now, spend, useBalance, useTag } from '../things.ts';
 import { Back, Main, Problem } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { beside } from '../ui/icons.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { amountIn, day, money, toUnits, yours } from '../words.ts';
@@ -74,9 +75,9 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
         </label>
         <div className="pair amounts">
           {['5', '10', '20'].map((n) => (
-            <button key={n} className="button" aria-pressed={amount === n} onClick={() => setAmount(n)}>
+            <Button key={n} className="button" aria-pressed={amount === n} onClick={() => setAmount(n)}>
               ${n}
-            </button>
+            </Button>
           ))}
         </div>
         <p className="locked">
@@ -100,14 +101,14 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
           </Main>
         )}
         {has && (
-          <button
+          <Button
             className="button"
             data-glass="0.35"
             disabled={!!busy}
             onClick={() => run(async () => setAnswer(await takeBack(tag)))}
           >
             Take it all back
-          </button>
+          </Button>
         )}
       </div>
     </Screen>

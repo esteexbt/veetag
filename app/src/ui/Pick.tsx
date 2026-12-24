@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
+import { Button } from './Button.tsx';
 
 /** A button that opens the phone's photos. */
 export function Pick({
@@ -18,9 +19,9 @@ export function Pick({
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button className={className} disabled={disabled} aria-label={label} onClick={() => input.current!.click()}>
+      <Button className={className} disabled={disabled} aria-label={label} onClick={() => input.current!.click()}>
         {children}
-      </button>
+      </Button>
       <input
         ref={input}
         type="file"

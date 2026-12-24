@@ -1,12 +1,14 @@
 import { ArrowUp, Lock } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Note, Talk } from '../chain/index.ts';
+import { feel } from '../feel.ts';
 import { peek, put } from '../kept.ts';
 import { behind, later, useLive } from '../live.ts';
 import { explain } from '../problems.ts';
 import { chain, claims, now, talkName } from '../things.ts';
 import { ago } from '../words.ts';
 import { Problem } from './Bits.tsx';
+import { Button } from './Button.tsx';
 import { thin } from './icons.ts';
 
 type Which = { me: string; id: string; claim: number };
@@ -43,7 +45,8 @@ function useNewest(notes: Note[] | undefined, owner: boolean) {
     return () => size.disconnect();
   }, []);
   const onScroll = () => {
-    const list = box.current!;
+    const list = box.current;
+    if (!list) return; // The last bit of a scroll can come after the chat has closed.
     list.toggleAttribute('data-more', list.scrollTop > 6);
     // Only moving up means they are reading back. Messages gliding in change the list's length too.
     if (list.scrollHeight - list.clientHeight - list.scrollTop < NEAR) atEnd.current = true;
@@ -122,9 +125,9 @@ function Write({ ready, onSend }: { ready: boolean; onSend: (text: string, back:
         onInput={(event) => setText(event.currentTarget.value)}
         onKeyDown={onKeyDown}
       />
-      <button className="round" aria-label="Send" disabled={!text.trim() || !ready}>
+      <Button className="round" aria-label="Send" onClick={submit} disabled={!text.trim() || !ready}>
         <ArrowUp {...thin} />
-      </button>
+      </Button>
     </form>
   );
 }
@@ -143,6 +146,7 @@ export function Chat({ talk, owner, ...which }: Which & { talk?: Talk; owner: bo
     send(which, owner, text, (error) => {
       back();
       setProblem(explain(error));
+      feel('bad');
     });
   };
   return (

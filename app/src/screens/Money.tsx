@@ -4,6 +4,7 @@ import { behind } from '../live.ts';
 import { useDo } from '../problems.ts';
 import { chain, collect, spend, useBalance } from '../things.ts';
 import { Main, Problem } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Gap } from '../ui/Top.tsx';
 import { amountIn, money, toUnits } from '../words.ts';
@@ -52,9 +53,9 @@ function SendForm({ me, balance, onClose }: { me: string; balance?: bigint; onCl
       </label>
       <Problem>{problem}</Problem>
       <div className="pair">
-        <button className="button" disabled={!!busy} onClick={onClose}>
+        <Button className="button" disabled={!!busy} onClick={onClose}>
           Cancel
-        </button>
+        </Button>
         <Main busy={busy} disabled={!units || !to} onClick={onSend}>
           Send {units ? money(units) : ''}
         </Main>
@@ -82,9 +83,9 @@ export function Money({ me }: { me: string }) {
             </p>
             <Problem>{problem}</Problem>
             <div className="pair">
-              <button className="button" disabled={!balance || !!busy} onClick={() => setSending(true)}>
+              <Button className="button" disabled={!balance || !!busy} onClick={() => setSending(true)}>
                 Send
-              </button>
+              </Button>
               <Main busy={busy} onClick={() => run(() => collect(me), 'Waiting…')}>
                 Get $50
               </Main>

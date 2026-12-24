@@ -1,6 +1,7 @@
 import { MessageCircle, ScanLine, Tag as TagIcon, Wallet } from 'lucide-preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { go, type View } from '../nav.ts';
+import { Button } from './Button.tsx';
 import { lensMap } from './liquid.ts';
 
 // Only Chrome and Android browsers can bend live content. Others get clear glass.
@@ -49,14 +50,14 @@ export function Nav({ here, hidden }: { here: View['name']; hidden: boolean }) {
           <i key={last.current} />
         </span>
         {places.map(({ view, name, Icon }) => (
-          <button
+          <Button
             key={view}
             aria-label={name}
             aria-current={view === here ? 'page' : undefined}
             onClick={() => go({ name: view })}
           >
             <Icon size={24} strokeWidth={view === here ? 2.1 : 1.6} />
-          </button>
+          </Button>
         ))}
       </nav>
     </>

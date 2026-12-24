@@ -5,6 +5,7 @@ import { setMe } from '../nav.ts';
 import { useDo } from '../problems.ts';
 import { chain } from '../things.ts';
 import { Main, PrivacyLink, Problem, TermsLink } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 
 /** In at once. The wallet finishes opening behind the page. */
 function enter({ address, done }: Started, busy?: string) {
@@ -32,9 +33,9 @@ export function Join({ why }: { why: string }) {
       <Main busy={busy} onClick={signUp}>
         Continue with my fingerprint
       </Main>
-      <button className="button" data-glass="0.35" disabled={!!busy} onClick={signIn}>
+      <Button className="button" data-glass="0.35" disabled={!!busy} onClick={signIn}>
         I already have an account
-      </button>
+      </Button>
       <p className="soft tiny">
         {why} By going on, you agree to our <TermsLink /> and <PrivacyLink />.
       </p>

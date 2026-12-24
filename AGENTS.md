@@ -65,6 +65,7 @@ The app, in `app/src`. Each file has one job, said in its first lines.
 - `live.ts`: keeps what's on screen fresh, and undoes a change if Stellar says no. `kept.ts` is what it remembers, `safe.ts` is where chats are kept, locked
 - `problems.ts`: what people are told when something goes wrong. A contract's error is a number that means different things in different contracts, so `errors.ts` keeps which action it came from
 - `link.ts`: what is written in a sticker's code
+- `feel.ts`: the small buzzes, on phones that allow it
 
 What talks to Stellar, in `app/src/chain`. Pages only ever import `index.ts`, and it loads after the first page is up.
 

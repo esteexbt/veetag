@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { feel } from '../feel.ts';
 import { secretIn } from '../link.ts';
 import { go } from '../nav.ts';
 import { lookAt } from '../picture/pictures.ts';
@@ -41,7 +42,10 @@ export function Scan({ me }: { me: string | null }) {
       const { link, code } = frame ? await lookAt(frame) : {};
       const secret = link ? secretIn(link) : code && (await (await chain()).secretFrom(code));
       if (!on) return;
-      if (secret) return go({ name: 'finder', secret });
+      if (secret) {
+        feel('seen');
+        return go({ name: 'finder', secret });
+      }
       if (link) setProblem("That code isn't a Veetag.");
       timer = window.setTimeout(look, REST);
     };

@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { App } from './App.tsx';
+import { feelPresses } from './feel.ts';
 import './styles/index.css';
 
 const REST = 700;
@@ -20,4 +21,5 @@ addEventListener(
   { capture: true, passive: true },
 );
 
+feelPresses();
 render(<App />, document.getElementById('root')!);

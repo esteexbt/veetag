@@ -1,10 +1,14 @@
 // The one line at the top that says what is finishing behind the page.
 import { useEffect, useState } from 'preact/hooks';
+import { feel } from './feel.ts';
 
 export type Notice = { text: string; kind: 'busy' | 'good' | 'bad' } | null;
 
 let show: (notice: Notice) => void = () => {};
-export const notify = (text: string, kind: 'busy' | 'good' | 'bad') => show({ text, kind });
+export function notify(text: string, kind: 'busy' | 'good' | 'bad') {
+  show({ text, kind });
+  if (kind !== 'busy') feel(kind);
+}
 export const endNotice = () => show(null);
 
 /** Long enough to read, and bad news stays longer. */

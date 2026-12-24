@@ -2,6 +2,7 @@ import { peek } from '../kept.ts';
 import { go, goHome } from '../nav.ts';
 import { claims, dropClaim, type List, now, useScan } from '../things.ts';
 import { Bar } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { day } from '../words.ts';
 import { Holding } from './Holding.tsx';
@@ -55,12 +56,12 @@ const Yours = ({ secret }: { secret: string }) => (
       <p>The sticker works. Anyone else who scans it can tell you they found it.</p>
     </section>
     <div className="stack">
-      <button className="button main" onClick={() => go({ name: 'tag', secret }, true)}>
+      <Button className="button main" onClick={() => go({ name: 'tag', secret }, true)}>
         See this tag
-      </button>
-      <button className="button" data-glass="0.35" onClick={() => goHome()}>
+      </Button>
+      <Button className="button" data-glass="0.35" onClick={() => goHome()}>
         All my things
-      </button>
+      </Button>
     </div>
   </Screen>
 );

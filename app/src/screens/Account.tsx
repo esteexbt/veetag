@@ -7,6 +7,7 @@ import { type Bell as BellState, turnOff, turnOn, useBell } from '../ring/bell.t
 import { chain } from '../things.ts';
 import { Ask } from '../ui/Ask.tsx';
 import { PrivacyLink, Problem, TermsLink } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { beside, thin } from '../ui/icons.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Gap } from '../ui/Top.tsx';
@@ -44,7 +45,7 @@ export function Account({ me }: { me: string }) {
       <Gap />
       <h1>Your account</h1>
       <section className="glass rows" data-glass="0.64">
-        <button className="row" onClick={copy}>
+        <Button className="row" onClick={copy}>
           <span className="round">{copied ? <Check {...thin} /> : <Copy {...thin} />}</span>
           <span>
             <b>{copied ? 'Copied' : 'Copy my address'}</b>
@@ -52,14 +53,14 @@ export function Account({ me }: { me: string }) {
               {me.slice(0, 6)}…{me.slice(-6)}
             </small>
           </span>
-        </button>
-        <button className="row" onClick={toggle} disabled={!!busy || !canRing}>
+        </Button>
+        <Button className="row" onClick={toggle} disabled={!!busy || !canRing}>
           <span className="round">{bell === 'on' ? <Bell {...thin} /> : <BellOff {...thin} />}</span>
           <span>
             <b>Notifications</b>
             <small>{bellWords[bell]}</small>
           </span>
-        </button>
+        </Button>
         <a
           className="row"
           href={`https://stellar.expert/explorer/testnet/contract/${me}`}
@@ -78,7 +79,7 @@ export function Account({ me }: { me: string }) {
       </section>
       <p className="soft tiny under">Only your fingerprint, face or screen lock can open this wallet. Veetag can't.</p>
       <section className="glass rows" data-glass="0.64">
-        <button className="row danger" onClick={() => setAsking(true)} disabled={!!busy}>
+        <Button className="row danger" onClick={() => setAsking(true)} disabled={!!busy}>
           <span className="round">
             <LogOut {...thin} />
           </span>
@@ -86,7 +87,7 @@ export function Account({ me }: { me: string }) {
             <b>{busy || 'Sign out'}</b>
             <small>The same passkey lets you back in</small>
           </span>
-        </button>
+        </Button>
       </section>
       <p className="soft tiny under">
         Our <TermsLink /> and <PrivacyLink />

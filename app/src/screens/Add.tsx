@@ -5,6 +5,7 @@ import { useDo } from '../problems.ts';
 import { hangHere } from '../ring/bell.ts';
 import { addTag, chain, edit } from '../things.ts';
 import { Back, Main, Problem } from '../ui/Bits.tsx';
+import { Button } from '../ui/Button.tsx';
 import { thin } from '../ui/icons.ts';
 import { type Kind, kinds } from '../ui/kinds.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -32,12 +33,12 @@ export function Add({ me, blank }: { me: string; blank?: string }) {
       <section className="glass" data-glass="0.64">
         <div className="kinds" role="radiogroup" aria-label="Kind of item">
           {kinds.map((kind) => (
-            <button key={kind.kind} role="radio" aria-checked={kind === chosen} onClick={() => setChosen(kind)}>
+            <Button key={kind.kind} role="radio" aria-checked={kind === chosen} onClick={() => setChosen(kind)}>
               <span className="round">
                 <kind.Icon {...thin} />
               </span>
               {kind.name}
-            </button>
+            </Button>
           ))}
         </div>
         <label className="field">
@@ -57,9 +58,9 @@ export function Add({ me, blank }: { me: string; blank?: string }) {
           {blank ? 'Make it mine' : 'Make my tag'}
         </Main>
         {!blank && (
-          <button className="link" onClick={() => go({ name: 'stickers' })}>
+          <Button className="link" onClick={() => go({ name: 'stickers' })}>
             Print blank stickers for later
-          </button>
+          </Button>
         )}
       </div>
     </Screen>
