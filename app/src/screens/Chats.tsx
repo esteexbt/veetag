@@ -1,7 +1,6 @@
 import { ChevronRight, MessageCircle } from 'lucide-preact';
 import type { Find, Talk } from '../chain/index.ts';
-import { put } from '../kept.ts';
-import { useLive, writing } from '../live.ts';
+import { useLive } from '../live.ts';
 import { go, type View } from '../nav.ts';
 import { chain, claims, loadTags } from '../things.ts';
 import { Problem } from '../ui/Bits.tsx';
@@ -10,9 +9,10 @@ import { beside } from '../ui/icons.ts';
 import { KindIcon } from '../ui/kinds.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Gap } from '../ui/Top.tsx';
+import { isNew, type Unread, useUnread } from '../unread.ts';
 import { ago, money, shortDate } from '../words.ts';
 
-type Row = { key: string; name: string; kind: string; text: string; at: number; open: boolean; view: View };
+type Row = { key: string; name: string; kind: string; text: string; at: number; view: View } & Unread;
 type Known = Find & { name: string; kind: string; owner: boolean };
 const KEPT = 20; // The contract keeps this many chats for each tag.
 
@@ -41,16 +41,11 @@ async function load(me: string): Promise<Row[]> {
       const secret = scanned.get(id);
       const view: View = !owner && chat.open && secret ? { name: 'finder', secret } : { name: 'chat', id, claim };
       const at = chat.paidAt || last?.at || 0;
-      return { key: `${id} ${claim}`, name, kind, text: lastWords(chat, owner), at, open: chat.open, view };
+      const theirs = last && last.fromOwner !== owner ? last.at : undefined;
+      return { theirs, key: `${id} ${claim}`, name, kind, text: lastWords(chat, owner), at, open: chat.open, view };
     }),
   );
   return rows.filter((row) => row !== undefined).sort((a, b) => b.at - a.at);
-}
-
-/** Get them ready before anyone asks, so the page never has to wait. */
-export async function readyChats(me: string) {
-  const rows = await load(me);
-  if (!writing()) put('chats', rows);
 }
 
 const whenOf = ({ at, open }: Row) => (!at ? '' : open ? ago(at).replace(' ago', '') : shortDate(at));
@@ -61,6 +56,7 @@ const Rows = ({ rows }: { rows: Row[] }) => (
       <Button className="row" key={row.key} onClick={() => go(row.view)}>
         <span className="round">
           <KindIcon kind={row.kind} />
+          {isNew(row) && <i className="dot" role="img" aria-label="New message" />}
         </span>
         <span>
           <b>{row.name}</b>
@@ -90,6 +86,12 @@ const Opening = () => (
     <i />
   </section>
 );
+
+/** How many chats have something new. Kept fresh on every page, so the menu can say so. */
+export function useNewChats(me: string | null): number {
+  const { value } = useLive(async () => (me ? load(me) : []), 12000, [me], me ? 'chats' : undefined);
+  return useUnread(me ? value : []);
+}
 
 export function Chats({ me }: { me: string }) {
   const { value: rows, problem } = useLive(() => load(me), 6000, [me], 'chats');

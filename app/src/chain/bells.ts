@@ -1,12 +1,13 @@
 // Notifications. Each side of a chat hangs a bell on Stellar with its phone's address
 // on it. The owner's can be read by whoever holds the sticker, the finder's only by
 // the owner. Hanging one needs no fingerprint: the chat key signs it.
-import { scValToNative } from '@stellar/stellar-sdk';
+import { nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { toBytes, toText } from '../bytes.ts';
 import { type Device, lockFor } from '../ring/lock.ts';
 import { carry } from './act.ts';
 import { type Find, myFinds } from './chats.ts';
 import type { Keys } from './keys.ts';
+import { allDone } from './line.ts';
 import { ask } from './network.ts';
 import { chat, lockTo } from './note.ts';
 import { chatKeys } from './passkey.ts';
@@ -38,56 +39,83 @@ async function devicesOn(bell: Uint8Array, lock: CryptoKey): Promise<Device[]> {
   return list ? JSON.parse(list) : [];
 }
 
-/** Add this phone to a bell, or take an old address off it. */
-export async function hang(where: Where, { device, gone, again }: Change): Promise<void> {
+/** What has to be written on one bell, or nothing if it already says the right thing. */
+async function noticeFor(where: Where, { device, gone, again }: Change) {
   const mine = await myBell(where);
-  if (!mine) return;
-  const name = mine.keys.sign.rawPublicKey();
-  const before = await devicesOn(name, mine.lock);
+  if (!mine) return undefined;
+  const bell = mine.keys.sign.rawPublicKey();
+  const before = await devicesOn(bell, mine.lock);
   const others = before.filter(({ url }) => url !== device?.url && url !== gone);
   const after = device ? [device, ...others] : others;
   while (JSON.stringify(after).length > ROOM) after.pop(); // The newest few phones.
-  if (!again && JSON.stringify(after) === JSON.stringify(before)) return;
-  const written = bytes(after.length ? await seal(mine.lock, JSON.stringify(after)) : new Uint8Array());
-  await carry(live.doorbell, 'hang', async () => {
-    const number = whole(BigInt(Date.now()), 'u64');
-    const signed = mine.keys.sign.sign(message(symbol('bell'), person(live.doorbell), bytes(name), number, written));
-    return [bytes(name), number, written, bytes(signed)];
-  }).done;
+  if (!again && JSON.stringify(after) === JSON.stringify(before)) return undefined;
+  const address = bytes(after.length ? await seal(mine.lock, JSON.stringify(after)) : new Uint8Array());
+  const number = whole(BigInt(Date.now()), 'u64');
+  const proof = mine.keys.sign.sign(message(symbol('bell'), person(live.doorbell), bytes(bell), number, address));
+  return nativeToScVal(
+    { address, bell: bytes(bell), number, proof: bytes(proof) },
+    { type: { address: ['symbol'], bell: ['symbol'], number: ['symbol'], proof: ['symbol'] } },
+  );
 }
 
-/** The same for everything this person has tagged, and every item they are returning. */
-export async function hangAll(me: string, tags: Mine[], change: Change): Promise<void> {
+const AT_ONCE = 10; // How many bells fit in one transaction, with room to spare.
+
+/**
+ * Write this phone's address on these bells, or take it off. It reads each one first and
+ * only writes where something is missing, so it can run as often as we like. Comes back
+ * once Stellar has taken it all, and from then on the app can be closed. `done` is when
+ * the other side can ring it.
+ */
+export async function hang(places: Where[], change: Change): Promise<{ done: Promise<unknown> }> {
+  const notices = (await Promise.all(places.map((where) => noticeFor(where, change)))).filter((one) => !!one);
+  const batches = Array.from({ length: Math.ceil(notices.length / AT_ONCE) }, (_, i) =>
+    notices.slice(i * AT_ONCE, (i + 1) * AT_ONCE),
+  );
+  const all = batches.map((batch) => carry(live.doorbell, 'hang', async () => [xdr.ScVal.scvVec(batch)]));
+  const done = Promise.all(all.map((one) => one.done));
+  done.catch(console.error);
+  await Promise.all(all.map(({ sent }) => sent));
+  return { done };
+}
+
+/** Everything this person has tagged, and every item they are returning, one said a second ago included. */
+export async function bellsOf(me: string, tags: Mine[]): Promise<Where[]> {
+  await allDone();
   const stillMine = async ({ id, claim }: Find) => {
     const tag = await read(bytes(toBytes(id)));
     return tag?.finder === me && tag.claims === claim;
   };
   const finds = await myFinds(me);
   const holding = await Promise.all(finds.map(stillMine));
-  const all: Where[] = [...tags, ...finds.filter((_, i) => holding[i])];
-  await Promise.all(all.map((where) => hang(where, change).catch(console.error)));
+  return [...finds.filter((_, i) => holding[i]), ...tags];
 }
 
 /** `note`: a message. `found`: they have it. `drop`: they can't return it. `paid`: go and look. */
 export type News = { kind: 'note' | 'found' | 'drop' | 'paid'; text?: string };
 
+/** Ring one device. Its push service says whether it knows the address. */
+export async function ringDevice(device: Device, news: object): Promise<boolean> {
+  const body = toText(await lockFor(device, news));
+  const answer = await fetch('/api/ring', {
+    method: 'POST',
+    keepalive: true, // Goes out even if they close Veetag right after.
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ to: device.url, body }),
+  });
+  return answer.ok && (await answer.json()).rang;
+}
+
+/** The other side's phones. The owner's bell needs only the tag, so it rings before a new chat is even final. */
+async function listeners({ id, claim }: Find, me: string, secret?: string): Promise<Device[]> {
+  const tag = await read(bytes(toBytes(id)));
+  if (!tag) return [];
+  if (tag.owner !== me) return secret ? devicesOn(tag.ownerSign, await ownerLock(secret)) : [];
+  const [keys, now] = await Promise.all([chatKeys(id), chat(id, claim)]);
+  return now ? devicesOn(now.finder_side.keys.sign, await lockTo(keys, id, claim, now, true)) : [];
+}
+
 /** Ring the other side. The owner's bell needs the sticker's secret, which the finder has. */
 export async function ring({ id, claim }: Find, me: string, news: News, secret?: string): Promise<void> {
-  const [keys, now] = await Promise.all([chatKeys(id), chat(id, claim)]);
-  if (!now) return;
-  const fromOwner = now.finder !== me;
-  if (!fromOwner && !secret) return;
-  const lock = fromOwner ? await lockTo(keys, id, claim, now, true) : await ownerLock(secret!);
-  const devices = await devicesOn((fromOwner ? now.finder_side : now.owner_side).keys.sign, lock);
-  await Promise.all(
-    devices.map(async (device) => {
-      const body = toText(await lockFor(device, { ...news, id, claim }));
-      await fetch('/api/ring', {
-        method: 'POST',
-        keepalive: true, // Goes out even if they close Veetag right after.
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ to: device.url, body }),
-      });
-    }),
-  );
+  const devices = await listeners({ id, claim }, me, secret);
+  await Promise.all(devices.map((device) => ringDevice(device, { ...news, id, claim })));
 }

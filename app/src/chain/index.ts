@@ -1,5 +1,5 @@
 // Everything the pages can do on Stellar. It loads after the first screen is up.
-export { type Change, hang, hangAll, type News, ring, type Where } from './bells.ts';
+export { bellsOf, type Change, hang, type News, ring, ringDevice, type Where } from './bells.ts';
 export { dropClaim, type Find, found, myFinds, type Note, say, type Talk, talk } from './chats.ts';
 export { type History, history, type Move, type MoveKind } from './history.ts';
 export { balance, collect, sendMoney } from './money.ts';

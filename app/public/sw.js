@@ -27,6 +27,16 @@ self.addEventListener('push', (event) =>
   event.waitUntil(
     (async () => {
       const news = event.data.json();
+      if (news.kind === 'test') {
+        // Someone has just turned notifications on. This proves the whole way round works.
+        for (const page of await clients.matchAll({ type: 'window' })) page.postMessage({ test: true });
+        return self.registration.showNotification('Notifications are on', {
+          body: "This is how you'll hear from Veetag.",
+          icon: '/icon-192.png',
+          badge: '/badge.png',
+          tag: 'test',
+        });
+      }
       const said = await words(news);
       if (!said) return;
       const open = await clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -48,11 +58,11 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
     (async () => {
-      const { id, claim } = event.notification.data;
+      const { id, claim } = event.notification.data ?? {};
       const [page] = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-      if (!page) return clients.openWindow(`/#chat=${id}.${claim}`);
+      if (!page) return clients.openWindow(id ? `/#chat=${id}.${claim}` : '/');
       await page.focus();
-      page.postMessage({ open: { id, claim } });
+      if (id) page.postMessage({ open: { id, claim } });
     })(),
   );
 });

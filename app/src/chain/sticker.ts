@@ -17,8 +17,8 @@ export type State = {
   /** Not really lost. Our own server owns it, so people can try being a finder. */
   practice?: boolean;
 };
-/** The locked parts, which pages have no use for. `ownerSeal` is the owner's half of the key for every chat. */
-type Locked = { label: Uint8Array; ownerSeal: Uint8Array };
+/** The locked parts, which pages have no use for. `ownerSeal` is the owner's half of the key for every chat, and `ownerSign` names their bell. */
+type Locked = { label: Uint8Array; ownerSeal: Uint8Array; ownerSign: Uint8Array };
 
 /** What a practice tag has where others have a locked name. */
 export const PRACTICE = new TextEncoder().encode('practice');
@@ -45,6 +45,7 @@ export async function read(id: xdr.ScVal): Promise<(State & Locked) | undefined>
     returns: tag.returns,
     claims: tag.claims,
     ownerSeal: tag.keys.seal,
+    ownerSign: tag.keys.sign,
     practice: sameBytes(tag.label, PRACTICE),
   };
 }

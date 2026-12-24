@@ -11,6 +11,7 @@ import { Button } from '../ui/Button.tsx';
 import { beside, thin } from '../ui/icons.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Gap } from '../ui/Top.tsx';
+import { forgetSeen } from '../unread.ts';
 
 const bellWords: Record<BellState, string> = {
   on: 'On. Tap to turn them off',
@@ -24,6 +25,7 @@ async function leave() {
   await turnOff().catch(console.error); // Signing out matters more than this.
   await (await chain()).signOut();
   forgetAll();
+  forgetSeen();
   setMe(null);
 }
 
@@ -34,7 +36,11 @@ export function Account({ me }: { me: string }) {
   const ringing = useDo(); // Each row says what it is doing itself.
   const bell = useBell();
   const canRing = bell === 'on' || bell === 'off';
-  const toggle = () => ringing.run(() => (bell === 'on' ? turnOff(me) : turnOn(me)), 'One moment…');
+  const toggle = () =>
+    ringing.run(
+      () => (bell === 'on' ? turnOff(me) : turnOn(me)),
+      bell === 'on' ? 'Turning off…' : 'Turning on. Keep this open',
+    );
   const copy = () =>
     navigator.clipboard.writeText(me).then(() => {
       setCopied(true);

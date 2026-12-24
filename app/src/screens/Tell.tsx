@@ -20,7 +20,7 @@ const steps = ['Tell the owner where you are', 'Meet somewhere busy', 'Hand it o
 /** Says they have it. The page moves on at once, and goes back if Stellar says no. */
 async function tellOwner({ secret, id, tag }: Props, me: string, text: string) {
   const { found, ring } = await chain();
-  const { done } = await found(secret, me, text);
+  const { sent, done } = await found(secret, me, text);
   const claim = tag.claims + 1;
   keepClaim({ secret, returns: tag.returns, reward: String(tag.reward) });
   const putBack = editScan(secret, { finder: me, claimEnds: now() + WINDOW, claims: claim });
@@ -31,7 +31,8 @@ async function tellOwner({ secret, id, tag }: Props, me: string, text: string) {
     dropClaim(secret);
   };
   behind(done, { undo, busy: 'Telling them…', good: 'They know' });
-  later(done, () => Promise.all([ring({ id, claim }, me, { kind: 'found', text }, secret), hangHere({ id, claim })]));
+  later(sent, () => ring({ id, claim }, me, { kind: 'found', text }, secret));
+  later(done, () => hangHere({ id, claim }));
   if (tag.practice) later(done, () => ownerAnswers(secret));
   else offerBell('Get a notification when the owner replies.');
 }

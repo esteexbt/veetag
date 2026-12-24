@@ -15,7 +15,8 @@ const places = [
 ] as const;
 
 /** The menu. It stays put while pages move, and its marker slides to where you went. */
-export function Nav({ here, hidden }: { here: View['name']; hidden: boolean }) {
+type Props = { here: View['name']; hidden: boolean; news: boolean };
+export function Nav({ here, hidden, news }: Props) {
   const bar = useRef<HTMLElement>(null);
   const [map, setMap] = useState<{ url: string; w: number; h: number }>();
   const at = places.findIndex(({ view }) => view === here);
@@ -54,9 +55,11 @@ export function Nav({ here, hidden }: { here: View['name']; hidden: boolean }) {
             key={view}
             aria-label={name}
             aria-current={view === here ? 'page' : undefined}
+            aria-description={news && view === 'chats' ? 'You have a new message' : undefined}
             onClick={() => go({ name: view })}
           >
             <Icon size={24} strokeWidth={view === here ? 2.1 : 1.6} />
+            {news && view === 'chats' && <i className="dot" />}
           </Button>
         ))}
       </nav>

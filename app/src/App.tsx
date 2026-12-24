@@ -1,13 +1,14 @@
 // Every page, what moves between them, and what stays put while they do.
 import { useEffect, useLayoutEffect } from 'preact/hooks';
-import { behind, lookAgain } from './live.ts';
+import { lookAgain } from './live.ts';
 import { go, here, isTab, type Page, usePages, type View } from './nav.ts';
 import { notify } from './notice.ts';
+import { explain } from './problems.ts';
 import { endOffer, keepBell, offered, turnOn, useBell } from './ring/bell.ts';
 import { Account } from './screens/Account.tsx';
 import { Add } from './screens/Add.tsx';
 import { ChatPage } from './screens/ChatPage.tsx';
-import { Chats, readyChats } from './screens/Chats.tsx';
+import { Chats, useNewChats } from './screens/Chats.tsx';
 import { Found } from './screens/Found.tsx';
 import { Home } from './screens/Home.tsx';
 import { PrivacyPage, TermsPage } from './screens/Legal.tsx';
@@ -77,7 +78,11 @@ function BellOffer({ me }: { me: string | null }) {
   if (!me || !offered()) return null;
   const accept = () => {
     endOffer();
-    behind(turnOn(me), { undo: () => {}, busy: 'Turning on…', good: 'Notifications are on' });
+    notify('Turning on…', 'busy');
+    turnOn(me).then(
+      () => notify('Notifications are on', 'good'),
+      (error) => notify(explain(error), 'bad'),
+    );
   };
   return (
     <Ask title="Want to be told?" yes="Yes, tell me" no="Not now" onNo={endOffer} onYes={accept}>
@@ -92,9 +97,7 @@ function useWarmUp(me: string | null) {
     fetch('/api/send').catch(() => {}); // Wake the fee service.
     const warm = async () => {
       const { whoIsHere } = await chain();
-      if (!me) return;
-      await whoIsHere();
-      await readyChats(me);
+      if (me) await whoIsHere();
     };
     const wait = setTimeout(() => warm().catch(console.error), 250);
     return () => clearTimeout(wait);
@@ -108,7 +111,9 @@ type Heard = { title?: string; news?: { id: string }; open?: { id: string; claim
 function useNews(me: string | null) {
   useEffect(() => {
     if (!me) return;
-    const wait = setTimeout(() => keepBell(me).catch(console.error), 6000); // Long after anything they can see.
+    const check = () => !document.hidden && void keepBell(me).catch(console.error);
+    const wait = setTimeout(check, 2500); // Once the page is up.
+    document.addEventListener('visibilitychange', check);
     const hear = ({ data: { title, news, open } }: MessageEvent<Heard>) => {
       const now = here();
       const reading = (id: string) => now.name === 'chat' && now.id === id;
@@ -119,6 +124,7 @@ function useNews(me: string | null) {
     navigator.serviceWorker?.addEventListener('message', hear);
     return () => {
       clearTimeout(wait);
+      document.removeEventListener('visibilitychange', check);
       navigator.serviceWorker?.removeEventListener('message', hear);
     };
   }, [me]);
@@ -134,6 +140,7 @@ export function App() {
   const { id, view, me, top } = pages.at(-1)!;
   useWarmUp(me);
   useNews(me);
+  const news = useNewChats(me) > 0;
   useLayoutEffect(() => scrollTo(0, top), [id]); // After the backdrop has measured the gap.
   const corner = hasCorner(view, me);
   return (
@@ -150,7 +157,7 @@ export function App() {
       <Top view={view} me={me} />
       <Notice beside={!corner ? 'nothing' : view.name === 'tag' ? 'button' : 'menu'} />
       <BellOffer me={me} />
-      <Nav here={view.name} hidden={!me || !(isTab(view) || view.name === 'account')} />
+      <Nav news={news} here={view.name} hidden={!me || !(isTab(view) || view.name === 'account')} />
     </>
   );
 }

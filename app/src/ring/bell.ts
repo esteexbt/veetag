@@ -1,5 +1,5 @@
 // Notifications for this phone: whether they're on, and telling Veetag where to ring.
-import type { Change, Where } from '../chain/index.ts';
+import type { Where } from '../chain/index.ts';
 import { Told } from '../errors.ts';
 import { onKept, peek } from '../kept.ts';
 import { chain, type List, loadTags } from '../things.ts';
@@ -29,21 +29,31 @@ export function useBell(): Bell {
   return state();
 }
 
+/** The worker that shows notifications, once its newest version is running. */
+async function worker(): Promise<ServiceWorkerRegistration> {
+  const registration = await navigator.serviceWorker.register('/sw.js');
+  await registration.update().catch(console.error); // Offline is fine if there is one already.
+  const fresh = registration.installing ?? registration.waiting;
+  if (fresh)
+    await new Promise<void>((done) => {
+      const look = () => /activated|redundant/.test(fresh.state) && done();
+      fresh.addEventListener('statechange', look);
+      look();
+    });
+  await navigator.serviceWorker.ready;
+  return registration;
+}
+
 /** This phone's address, making one if it has none. */
 async function address(): Promise<Device> {
-  const worker = await navigator.serviceWorker.register('/sw.js');
-  await navigator.serviceWorker.ready;
-  let made = await worker.pushManager.getSubscription();
+  const { pushManager } = await worker();
+  let made = await pushManager.getSubscription();
   if (!made) {
     const { key } = await (await fetch('/api/ring')).json();
-    made = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    made = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   }
   const { endpoint, keys } = made.toJSON();
   return { url: endpoint!, key: keys!.p256dh, auth: keys!.auth };
-}
-function remember({ url }: Device) {
-  localStorage.setItem(HUNG, url);
-  localStorage.setItem(WHEN, String(Date.now()));
 }
 const myTags = async (me: string) => (peek<List>('tags') ?? (await loadTags(me))).tags;
 
@@ -57,13 +67,33 @@ onKept((name, value) => {
   if (name === 'tags' && value) nameThings((value as List).tags).catch(console.error);
 });
 
-/**
- * Put this phone's address on everything, or take it off. The switch has already moved,
- * so nobody waits for this. One at a time, so on and then off ends up off.
- */
-let hanging: Promise<unknown> = Promise.resolve();
-function hangEverywhere(me: string, change: Change) {
-  hanging = hanging.then(async () => (await chain()).hangAll(me, await myTags(me), change)).catch(console.error);
+/** Put this phone's address everywhere it is missing. Only then is it called on. */
+async function hangEverywhere(me: string, device: Device) {
+  const old = localStorage.getItem(HUNG);
+  // Bells only last 60 days, so write them again every week. And always after switching on:
+  // part of Stellar may still show what was there before they switched off.
+  const again = !old || Date.now() - Number(localStorage.getItem(WHEN)) > WEEK;
+  const { bellsOf, hang } = await chain();
+  const gone = old && old !== device.url ? old : undefined; // Browsers change a phone's address now and then.
+  const { done } = await hang(await bellsOf(me, await myTags(me)), { device, gone, again });
+  localStorage.setItem(HUNG, device.url);
+  if (again) localStorage.setItem(WHEN, String(Date.now()));
+  changed();
+  return { done };
+}
+
+/** Rings this very phone, all the way round, and waits to hear it. */
+async function test(device: Device): Promise<boolean> {
+  const heard = new Promise<boolean>((done) => {
+    const hear = ({ data }: MessageEvent) => {
+      if (!data.test) return;
+      navigator.serviceWorker.removeEventListener('message', hear);
+      done(true);
+    };
+    navigator.serviceWorker.addEventListener('message', hear);
+    setTimeout(() => done(false), 15_000);
+  });
+  return (await (await chain()).ringDevice(device, { kind: 'test' })) && heard;
 }
 
 /** Called from a tap: the browser asks the person itself. */
@@ -76,39 +106,44 @@ export async function turnOn(me: string) {
     console.error(error);
     throw new Told("This browser wouldn't turn notifications on. Try Chrome.");
   });
-  remember(device);
-  changed();
+  const { done } = await hangEverywhere(me, device);
   myTags(me).then(nameThings).catch(console.error);
-  hangEverywhere(me, { device });
+  const [heard] = await Promise.all([test(device), done]);
+  if (!heard)
+    throw new Told("They're on, but our test hasn't reached this phone. Check that your phone lets Veetag notify you.");
 }
 
 /** `me` takes the address off everything too. Without it, only this phone stops listening. */
 export async function turnOff(me?: string) {
   const url = localStorage.getItem(HUNG);
   localStorage.removeItem(HUNG);
+  localStorage.removeItem(WHEN);
   changed();
   if (!able) return;
   await caches.delete(NAMES);
-  const worker = await navigator.serviceWorker.getRegistration();
-  await (await worker?.pushManager.getSubscription())?.unsubscribe();
-  if (me && url) hangEverywhere(me, { gone: url });
+  const registration = await navigator.serviceWorker.getRegistration();
+  await (await registration?.pushManager.getSubscription())?.unsubscribe();
+  if (!me || !url) return;
+  const { bellsOf, hang } = await chain();
+  await hang(await bellsOf(me, await myTags(me)), { gone: url });
 }
 
-/** Browsers change a phone's address now and then, and a bell only lasts 60 days. Hang it again in good time. */
+let checked = 0;
+/** Look over every bell, and hang what is missing. Whatever went wrong before, this puts it right. */
 export async function keepBell(me: string) {
-  if (state() !== 'on') return;
-  const device = await address();
-  const old = localStorage.getItem(HUNG)!;
-  const moved = device.url !== old;
-  const again = Date.now() - Number(localStorage.getItem(WHEN)) > WEEK;
-  if (!moved && !again) return;
-  remember(device);
-  await (await chain()).hangAll(me, await myTags(me), { device, gone: moved ? old : undefined, again });
+  if (state() !== 'on' || Date.now() - checked < 10 * 60_000) return;
+  checked = Date.now();
+  try {
+    await hangEverywhere(me, await address());
+  } catch (error) {
+    checked = 0; // Next time they look, try again.
+    throw error;
+  }
 }
 
 /** Hang this phone's bell on something new, if notifications are on. */
 export async function hangHere(where: Where) {
-  if (state() === 'on') await (await chain()).hang(where, { device: await address() });
+  if (state() === 'on') await (await chain()).hang([where], { device: await address() });
 }
 
 // One question, asked once, right when it matters.

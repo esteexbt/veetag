@@ -18,6 +18,11 @@ export function lookAgain() {
   for (const page of pages) void page.refresh();
 }
 
+// A phone slows down an app nobody is looking at. The moment they come back, look again.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) lookAgain();
+});
+
 let writes = 0;
 let epoch = 0; // Goes up with every change, so an answer from before it is thrown away.
 export const writing = () => writes > 0;

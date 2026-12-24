@@ -189,7 +189,7 @@ cargo test
 npm --prefix app test
 ```
 
-There are 48 contract tests and 41 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
+There are 49 contract tests and 41 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
 
 `npm --prefix app run check` checks every type and runs the linter.
 
@@ -238,7 +238,7 @@ Two things to know. Keeping old chats readable means someone who got into your p
 
 We tried it on 37 pictures, from photos to cartoons to a blank white square, each in 11 kinds of simulated photo: dark, blurred, tilted, far away, badly printed and so on. 740 of 740 were read, and none as the wrong tag. The one it struggles with is a thumb covering a whole edge, which it reads about half the time (35 of 74). These are simulations. We haven't measured it across many real printers and phones yet.
 
-**How a notification stays private.** Your phone's address for notifications is kept on Stellar in a small contract of its own, [`doorbell`](contracts/doorbell/src/lib.rs), locked so that only the other side of that chat can read it. Their phone writes the notification and locks it for yours, using the web's own standard for this. Our server, [`app/api/ring.ts`](app/api/ring.ts), and Google, Mozilla or Apple only carry it. A notification never says you've been paid. It asks you to open Veetag, which checks Stellar first.
+**How a notification stays private.** Your phone's address for notifications is kept on Stellar in a small contract of its own, [`doorbell`](contracts/doorbell/src/lib.rs), locked so that only the other side of that chat can read it. Their phone writes the notification and locks it for yours, using the web's own standard for this. Our server, [`app/api/ring.ts`](app/api/ring.ts), and Google, Mozilla or Apple only carry it. When you switch notifications on, Veetag rings your own phone first, so On means it really works. A notification never says you've been paid. It asks you to open Veetag, which checks Stellar first.
 
 **How the app stays quick.** Stellar confirms every five seconds, and the app doesn't make people sit through it. It writes out what is being signed on the phone, takes one fingerprint, and moves on. Signed actions go out in order behind the page, and if one fails, the screen goes back to how it was and says so. "Paid" is the exception: it only ever shows once the payment is final.
 

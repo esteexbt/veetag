@@ -55,3 +55,9 @@
 .nav::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.3px; background: linear-gradient(118deg, #fff 6%, rgb(255 255 255 / 0.25) 34%, rgb(255 255 255 / 0.25) 66%, #fff 94%); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
 .nav button { position: relative; height: 52px; border-radius: 26px; display: grid; place-items: center; padding: 0; transition: color 0.25s, scale 0.35s var(--give); }
 .nav button[aria-current] { color: var(--blue); }
+
+/* Something new. */
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
+.nav .dot { position: absolute; top: 11px; left: 50%; margin-left: 7px; box-shadow: 0 0 0 2px #fff; }
+.row .round { position: relative; }
+.row .dot { position: absolute; top: 1px; right: 1px; width: 12px; height: 12px; box-shadow: 0 0 0 2px #fff; }

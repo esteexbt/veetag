@@ -20,7 +20,7 @@ import { addressOf, fromVeetag, hasSeed, limiter, NO_SEED, seed } from './_guard
 const server = new rpc.Server('https://soroban-testnet.stellar.org');
 const networkPassphrase = Networks.TESTNET;
 const accountCode = 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1';
-const MAX_FEE = 20_000_000n; // 2 test XLM, far above what any of these calls cost.
+const MAX_FEE = 60_000_000n; // 6 test XLM. Most calls cost a tiny part of that, but once a month one also pays a contract's rent.
 const passkeyChecker = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F';
 const TIP = '20000'; // Offer more than the minimum, so a busy network doesn't leave people waiting.
 const LANES = 8; // One account can only send one transaction at a time.
@@ -119,6 +119,20 @@ function readAction(words: string): Action | undefined {
   }
 }
 
+/**
+ * Two actions can touch the same thing at once: two tags made together, or both people in
+ * a chat writing at the same moment. Whichever lands second finds a little more there than
+ * when it was tried out, and Stellar stops it for going over. So ask for a bit extra. What
+ * isn't used of the fee mostly comes back.
+ */
+function leaveRoom({ transactionData }: rpc.Api.SimulateTransactionSuccessResponse) {
+  const { resources, resourceFee } = transactionData.build();
+  const { instructions, diskReadBytes, writeBytes } = resources;
+  transactionData
+    .setResources(Math.ceil(instructions * 1.2), diskReadBytes + 1000, writeBytes + 1000)
+    .setResourceFee((resourceFee * 3n) / 2n + 50_000n);
+}
+
 /** Tries it out, then sends it from the first lane that is free. */
 async function send(action: Action): Promise<Response> {
   const draft = (from: Account) =>
@@ -140,6 +154,7 @@ async function send(action: Action): Promise<Response> {
     return refuse(503, BUSY);
   }
   if (rpc.Api.isSimulationError(trial)) return refuse(422, trial.error);
+  leaveRoom(trial);
   for (let attempt = 0; attempt < 4; attempt++) {
     const key = lane((first + attempt) % LANES);
     try {

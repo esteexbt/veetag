@@ -6,6 +6,7 @@ import { peek, put } from '../kept.ts';
 import { behind, later, useLive } from '../live.ts';
 import { explain } from '../problems.ts';
 import { chain, claims, now, talkName } from '../things.ts';
+import { saw } from '../unread.ts';
 import { ago } from '../words.ts';
 import { Problem } from './Bits.tsx';
 import { Button } from './Button.tsx';
@@ -83,10 +84,11 @@ async function send({ me, id, claim }: Which, owner: boolean, text: string, fail
   };
   try {
     const { nameOf, ring, say } = await chain();
-    const { done } = await say(id, claim, me, text);
+    const { sent, done } = await say(id, claim, me, text);
     behind(done, { undo });
     const secret = claims().find((mine) => nameOf(mine.secret) === id)?.secret;
-    later(done, () => ring({ id, claim }, me, { kind: 'note', text }, secret));
+    // Stellar has taken it, so ring now. They may put the phone away before it's final.
+    later(sent, () => ring({ id, claim }, me, { kind: 'note', text }, secret));
   } catch (error) {
     undo(error);
   }
@@ -141,6 +143,14 @@ export function Chat({ talk, owner, ...which }: Which & { talk?: Talk; owner: bo
   useShorterPage();
   const old = useRef<number | undefined>(undefined); // How many were here when the chat opened. Only later ones pop in.
   if (notes) old.current ??= notes.length;
+  const newest = notes?.filter(({ fromOwner }) => fromOwner !== owner).at(-1)?.at;
+  useEffect(() => {
+    if (!newest) return;
+    const look = () => document.hidden || saw(which.id, which.claim, newest);
+    look();
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, [newest]);
   const onSend = (text: string, back: () => void) => {
     setProblem('');
     send(which, owner, text, (error) => {

@@ -6,7 +6,7 @@
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, symbol_short, xdr::ToXdr, Bytes, BytesN,
-    Env,
+    Env, Vec,
 };
 
 /// Room for a few devices.
@@ -19,6 +19,17 @@ const LIFE: u32 = 60 * 24 * 60 * 12;
 struct Bell {
     number: u64,
     address: Bytes,
+}
+
+/// Something to write on a bell. `proof` is the bell's own key over what is written and
+/// its `number`, which must be higher than the last, so an old one can't be put back.
+#[contracttype]
+#[derive(Clone)]
+pub struct Notice {
+    pub bell: BytesN<32>,
+    pub number: u64,
+    pub address: Bytes,
+    pub proof: BytesN<64>,
 }
 
 #[contracterror]
@@ -34,16 +45,30 @@ pub struct Doorbell;
 
 #[contractimpl]
 impl Doorbell {
-    /// Write a bell. `proof` is the bell's own key over what is written and its
-    /// `number`, which must be higher than the last, so an old one can't be put
-    /// back. Anyone may deliver it. An empty `address` turns the bell off.
-    pub fn hang(
-        env: Env,
-        bell: BytesN<32>,
-        number: u64,
-        address: Bytes,
-        proof: BytesN<64>,
-    ) -> Result<(), Error> {
+    /// Write on several bells at once, so a phone with many tags is ready in one step.
+    /// All of them are written, or none. Anyone may deliver them. An empty `address`
+    /// turns a bell off.
+    pub fn hang(env: Env, notices: Vec<Notice>) -> Result<(), Error> {
+        for notice in notices {
+            Self::write(&env, notice)?;
+        }
+        env.storage().instance().extend_ttl(LIFE / 2, LIFE);
+        Ok(())
+    }
+
+    /// What is written on a bell. Empty if it was never hung, or is off.
+    pub fn read(env: Env, bell: BytesN<32>) -> Bytes {
+        let kept: Option<Bell> = env.storage().temporary().get(&bell);
+        kept.map_or(Bytes::new(&env), |bell| bell.address)
+    }
+
+    fn write(env: &Env, notice: Notice) -> Result<(), Error> {
+        let Notice {
+            bell,
+            number,
+            address,
+            proof,
+        } = notice;
         if address.len() > MAX_BYTES {
             return Err(Error::TooLong);
         }
@@ -58,20 +83,13 @@ impl Doorbell {
             number,
             address.clone(),
         )
-            .to_xdr(&env);
+            .to_xdr(env);
         env.crypto().ed25519_verify(&bell, &message, &proof);
         env.storage()
             .temporary()
             .set(&bell, &Bell { number, address });
         env.storage().temporary().extend_ttl(&bell, LIFE / 2, LIFE);
-        env.storage().instance().extend_ttl(LIFE / 2, LIFE);
         Ok(())
-    }
-
-    /// What is written on a bell. Empty if it was never hung, or is off.
-    pub fn read(env: Env, bell: BytesN<32>) -> Bytes {
-        let kept: Option<Bell> = env.storage().temporary().get(&bell);
-        kept.map_or(Bytes::new(&env), |bell| bell.address)
     }
 }
 
@@ -79,7 +97,7 @@ impl Doorbell {
 mod test {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
-    use soroban_sdk::bytes;
+    use soroban_sdk::{bytes, vec};
 
     fn setup() -> (Env, DoorbellClient<'static>, SigningKey, BytesN<32>) {
         let env = Env::default();
@@ -110,6 +128,15 @@ mod test {
     }
     extern crate std;
 
+    fn notice(bell: &BytesN<32>, number: u64, address: &Bytes, proof: &BytesN<64>) -> Notice {
+        Notice {
+            bell: bell.clone(),
+            number,
+            address: address.clone(),
+            proof: proof.clone(),
+        }
+    }
+
     #[test]
     fn hang_change_and_turn_off() {
         let (env, app, key, bell) = setup();
@@ -120,7 +147,7 @@ mod test {
             (3, Bytes::new(&env)),
         ] {
             let proof = sign(&env, &app, &key, &bell, number, &address);
-            app.hang(&bell, &number, &address, &proof);
+            app.hang(&vec![&env, notice(&bell, number, &address, &proof)]);
             assert_eq!(app.read(&bell), address);
         }
     }
@@ -130,9 +157,9 @@ mod test {
         let (env, app, key, bell) = setup();
         let address = bytes!(&env, 0x01);
         let proof = sign(&env, &app, &key, &bell, 5, &address);
-        app.hang(&bell, &5, &address, &proof);
+        app.hang(&vec![&env, notice(&bell, 5, &address, &proof)]);
         assert_eq!(
-            app.try_hang(&bell, &5, &address, &proof),
+            app.try_hang(&vec![&env, notice(&bell, 5, &address, &proof)]),
             Err(Ok(Error::Old))
         );
     }
@@ -143,7 +170,9 @@ mod test {
         let address = bytes!(&env, 0x01);
         let stranger = SigningKey::from_bytes(&[8; 32]);
         let proof = sign(&env, &app, &stranger, &bell, 1, &address);
-        assert!(app.try_hang(&bell, &1, &address, &proof).is_err());
+        assert!(app
+            .try_hang(&vec![&env, notice(&bell, 1, &address, &proof)])
+            .is_err());
         assert_eq!(app.read(&bell), Bytes::new(&env));
     }
 
@@ -152,11 +181,35 @@ mod test {
         let (env, app, key, bell) = setup();
         let proof = sign(&env, &app, &key, &bell, 1, &bytes!(&env, 0x01));
         assert!(app
-            .try_hang(&bell, &1, &bytes!(&env, 0x02), &proof)
+            .try_hang(&vec![&env, notice(&bell, 1, &bytes!(&env, 0x02), &proof)])
             .is_err());
         assert!(app
-            .try_hang(&bell, &2, &bytes!(&env, 0x01), &proof)
+            .try_hang(&vec![&env, notice(&bell, 2, &bytes!(&env, 0x01), &proof)])
             .is_err());
+    }
+
+    #[test]
+    fn many_at_once_or_none() {
+        let (env, app, _, _) = setup();
+        let address = bytes!(&env, 0x01);
+        let ring = |seed: u8, number: u64| {
+            let key = SigningKey::from_bytes(&[seed; 32]);
+            let bell = BytesN::from_array(&env, &key.verifying_key().to_bytes());
+            let proof = sign(&env, &app, &key, &bell, number, &address);
+            notice(&bell, number, &address, &proof)
+        };
+        let all = vec![&env, ring(1, 1), ring(2, 1), ring(3, 1)];
+        app.hang(&all);
+        for one in all {
+            assert_eq!(app.read(&one.bell), address);
+        }
+        // One of these is old, so the new one isn't written either.
+        let fresh = ring(4, 1);
+        assert_eq!(
+            app.try_hang(&vec![&env, fresh.clone(), ring(1, 1)]),
+            Err(Ok(Error::Old))
+        );
+        assert_eq!(app.read(&fresh.bell), Bytes::new(&env));
     }
 
     #[test]
@@ -165,7 +218,7 @@ mod test {
         let address = Bytes::from_slice(&env, &[0; MAX_BYTES as usize + 1]);
         let proof = sign(&env, &app, &key, &bell, 1, &address);
         assert_eq!(
-            app.try_hang(&bell, &1, &address, &proof),
+            app.try_hang(&vec![&env, notice(&bell, 1, &address, &proof)]),
             Err(Ok(Error::TooLong))
         );
     }

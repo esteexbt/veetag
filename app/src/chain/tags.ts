@@ -53,7 +53,7 @@ export async function myTags(owner: string): Promise<{ tags: Mine[]; locked: num
       const tag = await read(bytes(id));
       const inside = tag && names && (await unseal(names, tag.label));
       if (!inside) return undefined;
-      const { label, ownerSeal, ...state } = tag;
+      const { label, ownerSeal, ownerSign, ...state } = tag;
       return { ...state, ...(JSON.parse(inside) as Label), id: toText(id) };
     }),
   );

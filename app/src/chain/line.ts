@@ -11,6 +11,8 @@ let wallet: Promise<unknown> = last; // Making the wallet itself. Nothing can go
 let waiting = 0;
 
 export const nothingWaiting = () => waiting === 0;
+/** Everything sent so far is final, or has failed. */
+export const allDone = () => last;
 
 function queue<T>(work: Promise<T>): Promise<T> {
   waiting++;
@@ -30,7 +32,7 @@ export function walletFirst(work: Promise<unknown>) {
 }
 
 /** These need nothing but the wallet, so they needn't wait their turn. */
-const alone = ['register', 'collect'];
+const alone = ['register', 'collect', 'hang'];
 
 /** Join the line. `write` gives what to send, and runs when it is this one's turn. */
 export function join(write: () => Promise<string>, method: string, tries: number): Doing {
@@ -51,7 +53,12 @@ export function join(write: () => Promise<string>, method: string, tries: number
  */
 async function deliver(body: string, tries: number): Promise<string> {
   for (let left = tries; ; left--) {
-    const answer = await fetch('/api/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    const answer = await fetch('/api/send', {
+      method: 'POST',
+      keepalive: true, // It's signed, so it goes out even if they close Veetag now.
+      headers: { 'content-type': 'application/json' },
+      body,
+    });
     const { success, hash, error } = await answer.json();
     if (success) return hash;
     if (answer.status !== 422 || left <= 1) throw new Error(error);
