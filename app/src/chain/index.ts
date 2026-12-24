@@ -12,7 +12,7 @@ export {
   type Where,
 } from './bells.ts';
 export { once, pack, thatFit, type Word } from './bundle.ts';
-export { dropClaim, type Find, found, myFinds, type Note, say, type Talk, talk } from './chats.ts';
+export { cameBack, dropClaim, type Find, found, myFinds, type Note, say, type Talk, talk } from './chats.ts';
 export { type History, history, type Move, type MoveKind } from './history.ts';
 export { balance, collect, sendMoney } from './money.ts';
 export { look, nameOf, type State } from './sticker.ts';

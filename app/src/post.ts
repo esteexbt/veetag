@@ -5,6 +5,7 @@ import type { Find, News, Note, Talk, Word } from './chain/index.ts';
 import { feel } from './feel.ts';
 import { onKept, peek, put } from './kept.ts';
 import { lookAgain } from './live.ts';
+import { homeAgain, readWord } from './said.ts';
 import { chain, claims, talkName } from './things.ts';
 import { watched } from './watched.ts';
 
@@ -50,7 +51,7 @@ export function withPost(find: Find, talk: Talk | undefined, owner: boolean): Ta
       fromOwner: owner,
       at: Math.floor(Number(key) / 1000),
       key,
-      text,
+      ...readWord(text, owner),
       state: failed ? 'failed' : gone ? undefined : 'sending',
     }),
   );
@@ -58,7 +59,13 @@ export function withPost(find: Find, talk: Talk | undefined, owner: boolean): Ta
     ({ key, fromOwner }) => !have.has(`${fromOwner} ${key}`),
   );
   if (!loose.length) return talk;
-  return { ...talk, notes: [...talk.notes, ...loose.sort((a, b) => Number(a.key) - Number(b.key))] };
+  const notes = [...talk.notes, ...loose.sort((a, b) => Number(a.key) - Number(b.key))];
+  return { ...talk, notes, open: talk.open && !notes.some(({ isBack }) => isBack) };
+}
+
+/** The owner has it in their hands, and no payment will say so. This tells the finder, and closes the return. */
+export function sayItsHome(find: Find, me: string) {
+  post(find, me, homeAgain('I have it back. Thank you so much!'));
 }
 
 /** The sticker's secret, if this phone found the thing. It opens the owner's bell. */

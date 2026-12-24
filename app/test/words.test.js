@@ -1,7 +1,7 @@
 // What people read: money, time and names.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ago, amountIn, dollars, money, owns, toUnits, yours } from '../src/words.ts';
+import { ago, amountIn, dollars, hasOrHave, money, owns, toUnits, yours } from '../src/words.ts';
 
 test('money keeps its cents', () => {
   assert.equal(money(dollars(50)), '$50.00');
@@ -35,6 +35,9 @@ test('names read well in a sentence', () => {
   assert.equal(yours('Keys', 'your'), 'your keys');
   assert.equal(yours('ID card'), 'Your ID card');
   assert.equal(yours('MacBook'), 'Your MacBook');
+  assert.equal(yours('My school bag', 'your'), 'your school bag');
+  assert.equal(`Your keys ${hasOrHave('Keys')}`, 'Your keys have');
+  assert.equal(`Your bag ${hasOrHave('Bag')}`, 'Your bag has');
   assert.equal(owns('bag'), "bag's");
   assert.equal(owns('keys'), "keys'");
 });

@@ -11,7 +11,9 @@ function wordsFor(talk: Talk | undefined, owner: boolean): [title: string, below
     const how = `${owner ? 'You paid' : 'You were paid'} ${money(talk.paid)} on ${date(talk.paidAt)}.`;
     return [owner ? 'It came back to you' : 'You returned it', how];
   }
+  if (talk?.notes.some(({ isBack }) => isBack)) return [owner ? 'It came back to you' : 'You returned it', ''];
   if (talk && !talk.open) return ['This chat has ended', ''];
+  if (!talk?.reward) return ['Agree where to meet', 'Meet somewhere busy.'];
   return owner
     ? ['Agree where to meet', 'Meet somewhere busy. Pay only when you have it in your hands.']
     : ["Don't hand it over until this says Paid", 'Meet somewhere busy.'];

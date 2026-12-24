@@ -5,7 +5,7 @@ import { behind } from '../live.ts';
 import { goHome } from '../nav.ts';
 import { useDo } from '../problems.ts';
 import { offerBell } from '../ring/bell.ts';
-import { chain, collect, edit, now, spend, useBalance, useTag } from '../things.ts';
+import { chain, collect, edit, isFound, markMissing, now, spend, useBalance, useTag } from '../things.ts';
 import { Back, Main, Problem } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Dollars } from '../ui/Dollars.tsx';
@@ -26,11 +26,19 @@ async function lock(me: string, { secret, reward }: Mine, units: bigint) {
   offerBell('Get a notification the moment someone finds it, and when they write to you.');
 }
 
+/** The tag works without one: whoever scans it can still reach them. */
+function noReward(tag: Mine) {
+  markMissing(tag);
+  goHome();
+  offerBell('Get a notification the moment someone finds it, and when they write to you.');
+}
+
 /** Gives words to show when a finder's three days are still running, and the money has to wait. */
-async function takeBack({ secret, reward, finder, claimEnds }: Mine): Promise<string> {
+async function takeBack({ secret, reward, finder, isBack, claimEnds }: Mine): Promise<string> {
   const { done } = await (await chain()).takeBack(secret);
   if (finder && claimEnds > now()) {
     behind(done, { undo: edit(secret, { closing: true }), busy: 'Asking…' });
+    if (isBack) return `The last return is still closing, so your money is free on ${day(claimEnds)}. Ask again then.`;
     return `Someone says they have it, so the reward stays locked for them until ${day(claimEnds)}. No one new can claim it. Ask again after that.`;
   }
   const undo = all([spend(-reward), edit(secret, { reward: 0n, finder: undefined, closing: false })]);
@@ -59,7 +67,7 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
   return (
     <Screen>
       <Back />
-      <h1>{has ? `${money(tag.reward)} is waiting for the finder` : `Lock a reward for ${yours(tag.name, 'your')}`}</h1>
+      <h1>{has ? `${money(tag.reward)} is waiting for the finder` : `Add a reward for ${yours(tag.name, 'your')}?`}</h1>
       <section className="glass" data-glass="0.64">
         {/* biome-ignore lint/a11y/noLabelWithoutControl: the field is inside Dollars */}
         <label className="block">
@@ -75,7 +83,11 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
         </div>
         <p className="locked">
           <Lock {...beside} />
-          <span>Nobody finds it? You take it all back. We never hold it and there's no fee.</span>
+          <span>
+            {has
+              ? "Nobody finds it? You take it all back. We never hold it and there's no fee."
+              : "It's up to you. They only get it when you have your item, and if nobody finds it you take it back."}
+          </span>
         </p>
       </section>
       <p className="soft small under">
@@ -92,6 +104,11 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
           <Main busy={busy} disabled={!units || balance === undefined} onClick={() => run(() => lock(me, tag, units))}>
             {has ? 'Add' : 'Lock'} {money(units)}
           </Main>
+        )}
+        {!has && !tag.missing && !isFound(tag) && (
+          <Button className="button" data-glass="0.35" disabled={!!busy} onClick={() => noReward(tag)}>
+            No reward for now
+          </Button>
         )}
         {has && (
           <Button

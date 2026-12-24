@@ -12,8 +12,36 @@ export const now = () => Math.floor(Date.now() / 1000);
 export const WINDOW = 3 * 24 * 60 * 60;
 
 /** This person's tags. `locked` counts the ones only another device can open. */
-export type List = { tags: Mine[]; locked: number };
-export const loadTags = async (me: string): Promise<List> => (await chain()).myTags(me);
+export type List = { tags: Thing[]; locked: number };
+/** `missing`: its owner says it's lost and put no reward on it, so only this phone knows. */
+export type Thing = Mine & { missing?: boolean };
+export async function loadTags(me: string): Promise<List> {
+  const { tags, locked } = await (await chain()).myTags(me);
+  return { tags: tags.map(withMarks), locked };
+}
+
+/** What the owner has said about their things that Stellar has no word for, or doesn't show yet. */
+type Marks = { missing: string[]; home: string[] };
+const marks = (): Marks => peek<Marks>('marks') ?? { missing: [], home: [] };
+const claimOf = ({ id, claims }: Mine) => `${id} ${claims}`;
+function withMarks(tag: Mine): Thing {
+  const { missing, home } = marks();
+  const isBack = tag.isBack || (!!tag.finder && home.includes(claimOf(tag)));
+  return { ...tag, isBack, missing: missing.includes(tag.id) };
+}
+function mark(tag: Mine, change: (before: Marks) => Marks) {
+  put('marks', change(marks()));
+  edit(tag.secret, withMarks(tag));
+}
+export const markMissing = (tag: Mine) => mark(tag, ({ missing, home }) => ({ home, missing: [...missing, tag.id] }));
+export const markHome = (tag: Mine) =>
+  mark(tag, ({ missing, home }) => ({
+    missing: missing.filter((id) => id !== tag.id),
+    home: tag.finder ? [...home, claimOf(tag)] : home,
+  }));
+/** Someone has it now and is waiting to hand it over. */
+export const isFound = ({ finder, isBack }: Mine) => !!finder && !isBack;
+
 export const useTags = (me: string) => useLive(() => loadTags(me), 8000, [me], 'tags');
 export const useTag = (me: string, secret: string) => useTags(me).value?.tags.find((tag) => tag.secret === secret);
 
@@ -22,7 +50,7 @@ export function addTag(tag: Mine) {
   put('tags', { tags: [tag, ...tags], locked });
 }
 /** Change one tag on screen, or take it off with null. Gives back a way to undo it. */
-export function edit(secret: string, change: Partial<Mine> | null): () => void {
+export function edit(secret: string, change: Partial<Thing> | null): () => void {
   const before = peek<List>('tags');
   if (!before) return () => {};
   const tags = before.tags.flatMap((tag) => (tag.secret !== secret ? tag : change ? { ...tag, ...change } : []));

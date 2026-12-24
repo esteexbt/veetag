@@ -1,67 +1,69 @@
-<p><a href="https://myveetag.vercel.app"><img src="docs/veetag.png" alt="Lost things come back when there's a reward. Three Veetag screens: a bag's tag, the $10 reward waiting for whoever finds it, and the finder's phone saying Paid."></a></p>
+<p><a href="https://myveetag.vercel.app"><img src="docs/veetag.png" alt="Get your lost things back. Three Veetag screens: a bag's tag, the owner reading a message from the person who found it, and the finder's phone saying Paid."></a></p>
 
 # Veetag
 
-**A free tag for anything you own. Lose it, lock a reward, and pay only when it's back in your hands.**
+**Veetag helps you get your lost things back. You put a free tag on your bag, keys or phone, and whoever finds it can scan the tag and chat with you to return it. You can also add a reward if you want to.**
 
 <p><a href="https://myveetag.vercel.app"><img src="docs/open.svg" height="52" alt="Open Veetag"></a></p>
 
-I went to an event with a group, and someone left their bag behind. We wanted to give it back. Inside were a charger and a flyer, so we tried to trace the owner with the flyer. A friend took the bag and said she'd keep looking. I don't know if it ever got back.
+I went to an event with a group of friends, and we found a bag that someone had forgotten. We wanted to return it, so we checked inside for anything we could use to trace the owner. All we found was a charger and a flyer. The flyer had some information on it, but nothing that could help us reach the person.
 
-We were honest and we had the bag. What we didn't have was any way to reach its owner. Veetag is what we needed that day.
+Since we couldn't trace the owner, one of our friends took the bag and said she would find them. Till today, I don't know if she ever did.
 
-It happens more than you'd think. In a single year, London's buses and trains recorded 294,824 lost things. [Only 15.6% went back to their owners](https://deptford.org/beyond/umbrellas).
+We were ready to return that bag. We just had no way to reach the owner. That is why I'm building Veetag.
 
-Veetag is one sticker that gives an honest finder both things they need: a way to talk to the owner, and a reward they can see is really there.
+This happens to a lot of people. In a single year, 294,824 lost things were recorded on London's buses and trains, and [only 15.6% went back to their owners](https://deptford.org/beyond/umbrellas).
 
-<p><img src="docs/story.webp" alt="The whole story on two phones. Ada tags her bag, loses it and locks a $10 reward. Bola finds it, scans the tag and says where he is. They meet, Ada checks her bag and pays, and Bola's phone says Paid."></p>
+<p><img src="docs/story.webp" alt="A return with a reward, on two phones. Ada tags her bag, loses it and adds a $10 reward. Bola finds it, scans the tag and says where he is. They meet, Ada checks her bag and pays, and Bola's phone says Paid."></p>
 
-That is the real app, and you can be Bola right now.
+This is the real app. Ada lost her bag and chose to add a reward, and Bola is the one who found it.
 
-**[Try being the finder](https://myveetag.vercel.app/try).** We'll lose a bag just for you, with $10 of test money locked on it. Scan it, tell the owner where you are, read their answer, and watch your phone say Paid. It takes about a minute, and one phone or computer is enough. Better still, open it on a computer and scan it with your phone: the computer follows along from the owner's side.
+**[You can try it as Bola](https://myveetag.vercel.app/try).** We lose a bag for you, and you play the person who found it. You scan the tag, tell the owner where you are, read their answer, and get paid in test money. It takes about a minute, and you can do it on one phone. If you open it on a laptop and scan it with your phone, the laptop shows you what the owner sees.
 
-Our server plays the owner. Everything it does is a real action on Stellar's test network, and the money really lands in your wallet.
+In this demo, our server plays the owner. The messages and the payment are real, on Stellar's test network.
 
 ## How it works
 
-1. **Tag it.** Name your item, print the sticker, stick it on. This costs nothing.
-2. **Lose it?** Lock a reward. Anyone who scans the sticker can see it's there.
-3. **Someone finds it.** They scan, tap "I found it" and tell you where they are. There is nothing to install.
-4. **Meet.** You see your bag, you tap Pay, their phone says Paid, they hand it over.
+1. **Make a tag.** Name your item, then print the tag as a sticker, or put it on your phone or laptop as a wallpaper. It's free.
+2. **If you lose it, someone finds it and scans the tag.** They don't need to install anything. They tap "I found it" and tell you where they are.
+3. **You chat and agree where to meet.** They don't see your name or your number.
+4. **You get your item back.** You tap "I have it back", and Veetag thanks them for you.
 
-There's no password, no seed phrase and no fee. Your fingerprint, face or screen lock is the wallet.
+That's all you need. **If you want to, you can also add a reward.** The finder sees it when they scan the tag. When you have your item, you tap Pay, and their phone says Paid. If nobody finds it, you take your money back.
+
+There's no password and no fee. You sign in with your fingerprint, your face or your screen lock.
 
 <p><img src="docs/tags.webp" alt="A white Veetag sticker that says Found this? Scan me, next to four phone lock screens in blue, orange, purple and green with the same code on them."></p>
 
-A phone or a laptop can wear its tag on the lock screen, in a wallpaper you'd want anyway. We've scanned tags with a real phone, off a laptop's screen and off a phone's wallpaper, and they work.
+You can put the tag on your phone's lock screen, and there are wallpapers for laptops too. We've scanned tags with a real phone, from a laptop screen and from a phone wallpaper, and they work.
 
-## Or make it your own picture
+## Your own picture can be the tag
 
 <p><img src="docs/picture.webp" alt="Three stickers showing a cat, a cup of coffee and a rocket at night, and a phone whose lock screen wears the cat. Each says Found this? Scan me at myveetag.vercel.app. There is no QR code on any of them."></p>
 
-There is no QR code in this one. The picture is the tag. Use your face, your cat, your team's badge or a drawing, and Veetag hides the tag inside it.
+If you don't want a QR code, you can use your own picture. It can be your face, your cat, your team's badge or a drawing. Veetag hides the tag inside the picture, and you can't see it.
 
 Open [myveetag.vercel.app/scan](https://myveetag.vercel.app/scan) on your phone and point it at any of them. You don't need an account. They all open the same travel bag, one we made for this page. If another reader is already returning it, that's what you'll see.
 
 A phone's own camera app can't see the hidden tag, only Veetag's scanner can, so the sticker says where to go. If you'd like any camera to work, keep the plain code. It's what every tag starts with.
 
-## Or print now, and tag later
+## You can print blank stickers first
 
 Open [myveetag.vercel.app/stickers](https://myveetag.vercel.app/stickers) and print a sheet of twelve blank stickers. Every one is different, and none of them belongs to anybody yet. Stick one on something, scan it, give it a name, and it's yours.
 
-Keep a sheet in a drawer, hand them out in class, or sell them at a shop counter. Whoever scans one first owns it. You don't need an account to print them.
+You can keep them at home, share them with your classmates, or sell them in a shop. Whoever scans a sticker first owns it. You don't need an account to print them.
 
 ## Who it's for, and why they'd want it
 
-**We're starting with students on campus.** They carry ID cards, keys, power banks, headsets and laptops through the same few halls every day, and a lost ID card is no use to whoever picks it up. I'm a student, so these are people I can reach myself. After them come commuters, travellers and anyone else with a bag.
+**We're starting with students, because I'm one of them.** We carry ID cards, keys, power banks, headsets and laptops everywhere, and we leave them in lecture halls. A lost ID card is no use to the person who picks it up, so most people would return it if they knew who to call. After students, it's for commuters, travellers and anyone who carries a bag.
 
-It's also for the honest stranger who finds it, who today has no way to reach you and no reason to believe you'll pay.
+It's also for the person who finds it. They may want to return it, but today they have no way to reach you.
 
-Why not just write your number on the bag? Because then every stranger has it. A Veetag shows nobody your name or number, and it can carry a reward the finder can check before going out of their way.
+Why not just write your number on the bag? Because every stranger who sees the bag will also have your number. With Veetag, the finder can reach you without knowing who you are. And if you add a reward, they can see that it's really there before they come to meet you.
 
 - **Things get lost at an enormous scale.** Tokyo's police took in [4.5 million found items in 2025](https://tripguide.tokyo/tokyo-lost-and-found-recovery-guide/). Airlines [mishandled 24 million bags](https://www.sita.aero/about-us/pressroom/news-releases/tech-drove-down-mishandled-bag-rates-by-23-in-2025-but-mishandling-still-costs-the-industry-$6.3-billion-a-year) the same year, at an average cost of $260 each.
-- **Most people want to give things back.** Researchers handed in 17,303 "lost" wallets in 40 countries. [The more money inside, the more often someone wrote to the owner](https://www.si.umich.edu/news/moral-concerns-override-desire-profit-finding-lost-wallet): 40% with none, 51% with a little. That study was about honesty, not rewards, but it says the stranger is on your side. They need a way to reach you.
-- **Paying the finder is a proven idea.** In Japan it is the law: a finder can ask for [5 to 20% of what the thing is worth](https://unseen-japan.com/japan-lost-property-reward-law/). Everywhere else it rests on trust. Veetag makes it certain, anywhere.
+- **Most people want to give things back.** Researchers handed in 17,303 "lost" wallets in 40 countries. [The more money inside, the more often someone wrote to the owner](https://www.si.umich.edu/news/moral-concerns-override-desire-profit-finding-lost-wallet): 40% with none, 51% with a little. So many people will return your things if they can reach you, even without a reward.
+- **Paying the finder is a proven idea.** In Japan it is the law: a finder can ask for [5 to 20% of what the thing is worth](https://unseen-japan.com/japan-lost-property-reward-law/). In most places the finder has to trust that you'll pay. With Veetag, they can see the money is already locked.
 - **People already buy the sticker.** Tile sold [15 lost-and-found labels for $14.99](https://techcrunch.com/2022/09/19/tile-rolls-out-lost-and-found-qr-code-stickers-to-complement-its-hardware-lineup/), and all those do is show your contact details.
 
 ## How Veetag earns
@@ -81,28 +83,28 @@ It's cheap to serve them. Setting up all twelve stickers on a sheet costs us abo
 Paying a reward for a lost item isn't new. [Recover](https://www.recover.app/) put rewards behind QR codes on Ethereum, Tr3zor runs a lost-and-found network with bounties, and DokiFinder holds rewards for listed items. Here is what we haven't seen anywhere else:
 
 - **Both sides are protected.** Three days in which the finder's reward can't be pulled, and an owner who can always get their money back in the end.
-- **The picture is the tag.** Your cat, your face, your team's badge: any picture can hide the code, with no QR in sight. Veetag's scanner is built to find it even when the photo is dark, blurred or tilted. We wrote both from scratch.
-- **You pay nothing until something is lost.** The tag comes first and is free. There's no listing to post and nothing to match.
+- **Your picture can be the tag.** Any picture can hide the tag, and you don't see a QR code. Veetag's scanner is built to find it even when the photo is dark, blurred or tilted. We wrote both from scratch.
+- **The tag is free, and it works without a reward.** You put it on before anything is lost. There's no listing to post and nothing to match.
 - **Nobody has to know it's Stellar.** A stranger goes from scanning to having a wallet, a claim and a private chat with one fingerprint, no app and no fee.
 - **There's no database of who lost what.** Chats and notification addresses sit on Stellar, locked, so there is nothing on our side to leak.
 
-## Where the money can go
+## If you add a reward, where the money goes
 
 <p><img src="docs/reward.webp" alt="A $10 reward is locked in a contract on Stellar that Veetag can't touch. If the item comes back, the owner checks it, taps Pay, and all of it goes to the finder. If it doesn't, all of it goes back to the owner, within 3 days if a finder has already claimed it."></p>
 
-There is no third way out. We can't move the money, and neither can anyone else.
+The money can only go to those two places. We can't move it, and neither can anyone else.
 
 - **The finder is safe to make the trip.** Once they say they found it, the owner can't take the reward back for three days.
 - **The owner is safe too.** Only they can release the money, and only to the finder they're meeting. A false claim ends after three days, and can't be repeated once the owner has asked for the money back.
 
-## A private chat that lasts
+## The chat is private
 
 You agree where to meet inside Veetag, so nobody has to share a phone number.
 
 - **Only you two can read it.** Messages are end-to-end encrypted on your phones. Veetag, Stellar and anyone else who scans the sticker see scrambled bytes.
 - **It arrives almost at once.** With notifications on, a message goes straight to the other phone, still encrypted, while Stellar saves it behind. Lose your network and it waits on your phone and goes when you're back.
 - **One fingerprint, then just type.** Your phone gets a separate key for each chat. It can write messages and nothing else, so you're never asked for your passkey to say "on my way".
-- **It's still there afterwards.** Look back at the day your bag came home, on every phone your passkey reaches.
+- **You can still read it later.** The chat stays after you get your item back, on every phone your passkey is on.
 - **You'll hear about it.** "Your black backpack has been found" arrives as a real notification, even with Veetag closed. So does every reply, every reward and any money someone sends you. The item's name is filled in on your own phone, and we can't read what people write to each other.
 - **A payment notification nobody can fake.** "You got a $10.00 reward" only appears once our server has seen the money land on Stellar and signed for it, for your phone alone. Someone at the handover can't send you a false one.
 
@@ -112,7 +114,7 @@ There are no ads, no trackers and no email to hand over. The [privacy policy](ht
 
 <p><img src="docs/roadmap.webp" alt="The roadmap, in four steps. Built, December 2026: a free tag for anything, a reward nobody can touch, any picture as a tag, private chat and alerts. In your pocket, early 2027: real tags on real bags, Google Play, backup passkeys, more languages. Real dollars, mid 2027: an independent audit, USDC on the main network, cash out to a local bank, App Store. Everywhere, late 2027 and on: sticker packs in shops, lost property desks, tags built in by makers, open to any app."></p>
 
-Most people have never lost something with a reward already on it. We want that to be normal: you find a bag, you point your phone at it, and you know it's worth your while to be kind.
+We want this to be normal. When you find a bag, you point your phone at it, and you can talk to the owner.
 
 ### Built
 
@@ -147,8 +149,8 @@ Everything above works today: the contract, the app, passkey wallets, stickers, 
 
 - **There's no big database to outgrow.** Every tag is its own record on Stellar, so a million of them don't slow each other down.
 - **It's cheap to run.** On the test network, making a tag costs us about 0.17 XLM. A whole return, from tag to payment, is about half an XLM. That's a few US cents.
-- **The fee service has room.** It can send eight actions with every new ledger, about 138,000 a day, and more is a one-number change.
-- **Every return brings someone new.** A finder joins with one fingerprint, gets paid, and has things of their own to tag.
+- **The fee service has room.** It can send 24 actions with every new ledger, about 414,000 a day, and more is a one-number change.
+- **Every return brings someone new.** The finder now has a Veetag account, and they have things of their own to tag.
 - **It pays its own way** [without touching rewards](#how-veetag-earns).
 
 ## Check it yourself
@@ -197,7 +199,7 @@ cargo test
 npm --prefix app test
 ```
 
-There are 49 contract tests and 51 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
+There are 49 contract tests and 54 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
 
 `npm --prefix app run check` checks every type and runs the linter.
 
@@ -214,8 +216,8 @@ There are 49 contract tests and 51 app tests, and none of them needs the network
 
 And some things Veetag can't do:
 
-- **It won't stop a thief.** It gives an honest person a reason and a way to return something.
-- **It can't see who is holding the item.** A finder who hands it over before seeing Paid is relying on the owner's word.
+- **It won't stop a thief.** It helps an honest person return something.
+- **It can't see who is holding the item.** If there's a reward, a finder who hands it over before seeing Paid is relying on the owner's word.
 - **Whoever printed a blank sticker has seen its code.** Use ones you printed yourself, or from someone you trust. They could make a false claim with it, never take the money.
 - **A photo of a sticker can open a false claim.** That can delay the owner's refund by up to three days. It can never move the money.
 - **It can't reset your passkey.** Your phone's password manager can move it to a new phone. If it's gone for good, so is the account, because a back door for you would be a back door for us.
@@ -237,6 +239,8 @@ And some things Veetag can't do:
 | `retire` | Owner | Deletes an empty tag and its chats |
 
 There is no admin, no fee and no way to upgrade the contract. The code is in [`contracts/veetag/src/lib.rs`](contracts/veetag/src/lib.rs).
+
+**How a return without a reward ends.** There is no payment to show that it's over, so the owner's "I have it back" does it. It goes as an encrypted message with a mark in front, and both phones close the chat when they read it. Only the owner's messages can carry that mark: [`app/src/said.ts`](app/src/said.ts). The finder's fingerprint then closes it on Stellar, so the tag is ready for next time. If they never do that, it closes by itself after three days.
 
 **How a chat is locked.** Each side publishes an X25519 key through the contract, signed by their own wallet. Each phone combines its secret with the other's public key, HKDF-SHA-256 turns the result into one key for that chat, and AES-256-GCM locks every message with it. The secrets follow from each person's passkey, so a chat opens on their other phones. If a passkey can't share a secret, the chat stays on the phone that made it.
 

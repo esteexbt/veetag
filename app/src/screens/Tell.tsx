@@ -15,7 +15,11 @@ import { Join } from './SignIn.tsx';
 
 type Props = { me: string | null; secret: string; id: string; tag: State };
 
-const steps = ['Tell the owner where you are', 'Meet somewhere busy', 'Hand it over once your phone says Paid'];
+const stepsFor = (rewarded: boolean) => [
+  'Tell the owner where you are',
+  'Meet somewhere busy',
+  rewarded ? 'Hand it over once your phone says Paid' : 'Give it back to them',
+];
 
 /** Says they have it. The page moves on at once, and goes back if Stellar says no. */
 async function tellOwner({ secret, id, tag }: Props, me: string, text: string) {
@@ -25,7 +29,7 @@ async function tellOwner({ secret, id, tag }: Props, me: string, text: string) {
   keepClaim({ secret, returns: tag.returns, reward: String(tag.reward) });
   const putBack = editScan(secret, { finder: me, claimEnds: now() + WINDOW, claims: claim });
   const notes = text ? [{ fromOwner: false, at: now(), text }] : [];
-  put(talkName(id, claim), { finder: me, notes, open: true, paid: 0n, paidAt: 0 });
+  put(talkName(id, claim), { finder: me, notes, open: true, paid: 0n, paidAt: 0, reward: tag.reward });
   const undo = () => {
     putBack();
     dropClaim(secret);
@@ -64,13 +68,13 @@ export function Tell(props: Props) {
             )}
           </>
         ) : (
-          <p>The owner may not know it's missing yet. Tell them you have it, and they can still add a reward.</p>
+          <p>Tell the owner you have it. You can chat here and agree where to meet, without sharing your number.</p>
         )}
       </section>
 
       {!telling && (
         <ol className="steps">
-          {steps.map((step, i) => (
+          {stepsFor(rewarded).map((step, i) => (
             <li key={step}>
               <span className="round">{i + 1}</span>
               {step}
@@ -94,7 +98,7 @@ export function Tell(props: Props) {
 
       <div className="stack">
         {telling && !me ? (
-          <Join why="This makes a wallet for your reward." />
+          <Join why={rewarded ? 'This makes a wallet for your reward.' : 'This is how the owner can reply to you.'} />
         ) : (
           <>
             <Problem>{problem}</Problem>

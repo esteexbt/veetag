@@ -1,18 +1,27 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { State } from '../chain/index.ts';
 import { behind, later, lookAgain, writing } from '../live.ts';
-import { putHomeBehind } from '../nav.ts';
+import { goHome, putHomeBehind } from '../nav.ts';
 import { ownerPays } from '../practice.ts';
 import { useDo } from '../problems.ts';
 import { chain, claims, dropClaim, editScan, keepClaim, now } from '../things.ts';
 import { Ask } from '../ui/Ask.tsx';
 import { Bar, Main, Problem } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
-import { LiveChat } from '../ui/Chat.tsx';
+import { Chat, useTalk } from '../ui/Chat.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { day, money } from '../words.ts';
 
 type Props = { me: string; secret: string; id: string; tag: State };
+
+/** The owner has it back. Their finder's fingerprint closes it on Stellar, so the tag is ready for next time. */
+async function finish(secret: string) {
+  const { done } = await (await chain()).dropClaim(secret);
+  const undo = editScan(secret, { finder: undefined, claimEnds: 0 });
+  dropClaim(secret);
+  goHome();
+  behind(done, { undo, busy: 'Finishing…', good: 'Thank you for returning it' });
+}
 
 async function giveUp({ me, secret, id, tag }: Props) {
   const tags = await chain();
@@ -41,6 +50,9 @@ export function Holding(props: Props) {
   const { me, secret, id, tag } = props;
   const [sure, setSure] = useState(false);
   const { busy, problem, run } = useDo();
+  const talk = useTalk({ me, id, claim: tag.claims });
+  const isBack = !!talk?.notes.some((note) => note.isBack);
+  const isRewarded = tag.reward > 0n;
   useEffect(putHomeBehind, []);
   useEffect(() => {
     // Remember what is owed, so this page can say Paid even after a restart.
@@ -53,17 +65,31 @@ export function Holding(props: Props) {
   return (
     <Screen>
       <Bar home />
-      <h1>{tag.reward > 0n ? "Don't hand it over until this says Paid" : 'The owner has been told'}</h1>
+      <h1>
+        {isBack
+          ? "It's back with its owner. Thank you!"
+          : isRewarded
+            ? "Don't hand it over until this says Paid"
+            : 'The owner has been told'}
+      </h1>
       <section className="glass owed" data-glass="0.64">
-        {tag.reward > 0n && (
+        {isRewarded && (
           <>
             <p className="money">{money(tag.reward)}</p>
             <p className="note">{promise(tag)}</p>
           </>
         )}
-        <LiveChat me={me} id={id} claim={tag.claims} owner={false} />
+        <Chat talk={talk} me={me} id={id} claim={tag.claims} owner={false} />
       </section>
-      {tag.practice ? (
+      {isBack ? (
+        <div className="stack">
+          <Problem>{problem}</Problem>
+          <Main busy={busy} onClick={() => run(() => finish(secret))}>
+            Finish
+          </Main>
+          <p className="soft tiny">Your fingerprint closes it, so the tag can be used again.</p>
+        </div>
+      ) : tag.practice ? (
         <div className="stack">
           <Problem>{problem}</Problem>
           <Main busy={busy} onClick={() => run(() => meetOwner(secret), 'They are checking it…')}>
@@ -90,7 +116,7 @@ export function Holding(props: Props) {
             run(() => giveUp(props));
           }}
         >
-          You give up the reward, and someone else can say they found it.
+          {isRewarded && 'You give up the reward. '}The owner is told, and someone else can say they found it.
         </Ask>
       )}
     </Screen>

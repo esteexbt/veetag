@@ -169,6 +169,3 @@ export function Chat({ talk, owner, ...which }: Which & { talk?: Talk; owner: bo
     </>
   );
 }
-
-/** A chat inside another page. */
-export const LiveChat = (which: Which & { owner: boolean }) => <Chat {...which} talk={useTalk(which)} />;

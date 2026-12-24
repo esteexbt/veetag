@@ -3,6 +3,7 @@ import { scValToNative } from '@stellar/stellar-sdk';
 import { toText } from '../bytes.ts';
 import { CODE_BYTES } from '../picture/code.ts';
 import { act } from './act.ts';
+import { cameBack, talk } from './chats.ts';
 import { shown } from './keys.ts';
 import type { Doing } from './line.ts';
 import { ask } from './network.ts';
@@ -15,7 +16,8 @@ import { bytes, person, units } from './values.ts';
 export type Item = { name: string; kind: string };
 /** What the label holds. `code` is what a picture hides. Blank stickers and the first tags have none. */
 type Label = Item & { secret: string; code?: string };
-export type Mine = State & Label & { id: string };
+/** `isBack`: returned without a reward. Stellar names the finder until they finish, or for three days. */
+export type Mine = State & Label & { id: string; isBack?: boolean };
 
 /** The secret behind a code read from a picture. */
 export const secretFrom = async (code: Uint8Array) => toText(await secretOf(code));
@@ -54,11 +56,18 @@ export async function myTags(owner: string): Promise<{ tags: Mine[]; locked: num
       const inside = tag && names && (await unseal(names, tag.label));
       if (!inside) return undefined;
       const { label, ownerSeal, ownerSign, ...state } = tag;
-      return { ...state, ...(JSON.parse(inside) as Label), id: toText(id) };
+      const mine = { ...state, ...(JSON.parse(inside) as Label), id: toText(id) };
+      return { ...mine, isBack: await cameHome(mine) };
     }),
   );
   const tags = all.filter((tag) => tag !== undefined).reverse();
   return { tags, locked: ids.length - tags.length };
+}
+
+async function cameHome({ id, claims, owner, finder }: Mine): Promise<boolean> {
+  if (!finder) return false;
+  const chat = await talk(id, claims, owner);
+  return !!chat && cameBack(chat);
 }
 
 /** Lock a reward. The signature covers exactly this amount, going only to Veetag's contract. */

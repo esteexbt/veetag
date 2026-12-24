@@ -3,7 +3,8 @@
 const names = async (id) => (await (await (await caches.open('veetag.names')).match('/names'))?.json())?.[id];
 
 /** What to say. Names never leave this phone, so it looks them up here. */
-async function words({ kind, id, text }) {
+async function words({ kind, id, text: said }) {
+  const text = said?.replace('\u0003', ''); // The mark that means it is home, for the page. See src/said.ts.
   const mine = await names(id); // Only the owner has a name for it.
   if (kind === 'found')
     return [
@@ -14,7 +15,7 @@ async function words({ kind, id, text }) {
   if (kind === 'drop')
     return [
       `${mine?.name ?? 'Your item'}: they can't return it`,
-      'Your reward is still locked for the next person who finds it.',
+      'Your tag still works for the next person who finds it.',
     ];
 }
 

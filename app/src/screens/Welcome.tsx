@@ -1,4 +1,4 @@
-import { Fingerprint, HandCoins, QrCode } from 'lucide-preact';
+import { HandCoins, MessageCircle, QrCode } from 'lucide-preact';
 import { go } from '../nav.ts';
 import { Main, PrivacyLink, Problem, TermsLink } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -8,9 +8,9 @@ import { Gap } from '../ui/Top.tsx';
 import { useSignIn } from './SignIn.tsx';
 
 const points = [
-  { Icon: QrCode, text: 'Put a free tag on anything you own' },
-  { Icon: HandCoins, text: 'Lose it? Lock a reward for whoever finds it' },
-  { Icon: Fingerprint, text: "They're paid when you get it back. Nobody finds it? You take the money back" },
+  { Icon: QrCode, text: 'Put a free tag on your bag, keys or phone' },
+  { Icon: MessageCircle, text: 'Whoever finds it scans the tag and chats with you to return it' },
+  { Icon: HandCoins, text: 'You can add a reward if you want. They get it once you have your item' },
 ];
 
 export function Welcome() {
@@ -18,7 +18,7 @@ export function Welcome() {
   return (
     <Screen hero>
       <Gap />
-      <h1>Lost things come back when there's a reward.</h1>
+      <h1>Get your lost things back.</h1>
       <section className="glass" data-glass="0.64">
         {points.map(({ Icon, text }) => (
           <div className="row" key={text}>

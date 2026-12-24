@@ -1,10 +1,13 @@
 import { Plus, QrCode } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import type { Mine } from '../chain/index.ts';
 import { useLive } from '../live.ts';
 import { go } from '../nav.ts';
-import { withPost } from '../post.ts';
-import { chain, type List, now, useTags, WINDOW } from '../things.ts';
+import { notify } from '../notice.ts';
+import { sayItsHome, withPost } from '../post.ts';
+import { chain, isFound, type List, markHome, now, type Thing, useTags, WINDOW } from '../things.ts';
+import { Ask } from '../ui/Ask.tsx';
 import { Problem } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
 import { thin } from '../ui/icons.ts';
@@ -12,9 +15,9 @@ import { KindIcon } from '../ui/kinds.tsx';
 import { Rolling } from '../ui/Rolling.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Gap } from '../ui/Top.tsx';
-import { ago, day, yours } from '../words.ts';
+import { ago, day, hasOrHave, yours } from '../words.ts';
 
-type Of = { tag: Mine };
+type Of = { tag: Thing };
 
 const SeeTag = ({ tag }: Of) => (
   <Button
@@ -67,6 +70,8 @@ function FoundCard({ tag }: Of) {
     [id, claims],
     `note ${id} ${claims}`,
   );
+  const [sure, setSure] = useState(false);
+  const isRewarded = tag.reward > 0n;
   return (
     <section className="glass" data-glass="0.64">
       <Head tag={tag}>Found {ago(tag.claimEnds - WINDOW)}</Head>
@@ -77,24 +82,66 @@ function FoundCard({ tag }: Of) {
       ) : (
         <p className="gap">{note === undefined ? 'Opening their message…' : 'They have it. Ask them where to meet.'}</p>
       )}
-      {tag.reward > 0n && <Reward tag={tag}>locked for the finder</Reward>}
+      {isRewarded && <Reward tag={tag}>locked for the finder</Reward>}
       <div className="pair">
         <Button className="button" onClick={() => go({ name: 'chat', id, claim: claims })}>
           Reply
         </Button>
-        {tag.reward > 0n ? (
+        {isRewarded ? (
           <Button className="button main" onClick={() => go({ name: 'pay', secret: tag.secret })}>
             I have it, pay
           </Button>
         ) : (
-          <Button className="button main" onClick={() => go({ name: 'lost', secret: tag.secret })}>
-            Add a reward
+          <Button className="button main" onClick={() => setSure(true)}>
+            I have it back
           </Button>
         )}
       </div>
+      {!isRewarded && (
+        <div className="links">
+          <AddReward tag={tag} />
+        </div>
+      )}
+      {sure && (
+        <Ask
+          title="Is it back with you?"
+          yes="Yes, I have it"
+          no="Not yet"
+          onNo={() => setSure(false)}
+          onYes={() => {
+            sayItsHome({ id, claim: claims }, owner);
+            markHome(tag);
+            notify('Welcome it home', 'good');
+          }}
+        >
+          This thanks them for you and closes the chat.
+        </Ask>
+      )}
     </section>
   );
 }
+
+const AddReward = ({ tag }: Of) => (
+  <Button className="link" onClick={() => go({ name: 'lost', secret: tag.secret })}>
+    Add a reward
+  </Button>
+);
+
+/** Lost, and its owner didn't put a reward on it. The tag still works. */
+const MissingCard = ({ tag }: Of) => (
+  <section className="glass" data-glass="0.64">
+    <Head tag={tag}>Nobody has found it yet</Head>
+    <p className="gap">Whoever scans the tag can message you here.</p>
+    <div className="pair">
+      <Button className="button" onClick={() => markHome(tag)}>
+        I found it
+      </Button>
+      <Button className="button main" onClick={() => go({ name: 'lost', secret: tag.secret })}>
+        Add a reward
+      </Button>
+    </div>
+  </section>
+);
 
 const LostCard = ({ tag }: Of) => (
   <section className="glass" data-glass="0.64">
@@ -128,7 +175,7 @@ const SafeRow = ({ tag }: Of) => (
 const FirstTag = () => (
   <section className="glass" data-glass="0.64">
     <p className="gap">
-      Keys, a laptop, your school bag. Tags are free, and you only add a reward if something goes missing.
+      Your keys, your laptop, your school bag. It's free, and whoever finds it can scan the tag and message you.
     </p>
     <div className="pair">
       <Button className="button main" onClick={() => go({ name: 'add' })}>
@@ -156,7 +203,7 @@ const LockedCard = ({ count }: { count: number }) => (
 
 /** The news in one line. What was found matters more than what is lost, and both more than what is safe. */
 function headline({ tags, locked }: List, found?: Mine, lost?: Mine): string {
-  if (found) return `${yours(found.name)} has been found`;
+  if (found) return `${yours(found.name)} ${hasOrHave(found.name)} been found`;
   if (lost) return `Waiting for someone to find ${yours(lost.name, 'your')}`;
   if (tags.length) return 'Everything is with you';
   return locked ? 'Your things' : 'Tag the first thing you never want to lose';
@@ -175,19 +222,24 @@ export function Home({ me }: { me: string }) {
     );
 
   const { tags, locked } = list;
-  const found = tags.filter((tag) => tag.finder);
-  const lost = tags.filter((tag) => !tag.finder && tag.reward > 0n);
-  const safe = tags.filter((tag) => !tag.finder && !tag.reward);
-  const away = found.length + lost.length > 0;
+  const found = tags.filter(isFound);
+  const others = tags.filter((tag) => !isFound(tag));
+  const lost = others.filter((tag) => tag.reward > 0n);
+  const missing = others.filter((tag) => !tag.reward && tag.missing);
+  const safe = others.filter((tag) => !tag.reward && !tag.missing);
+  const away = found.length + lost.length + missing.length > 0;
   return (
     <Screen>
       <Gap />
-      <h1>{headline(list, found[0], lost[0])}</h1>
+      <h1>{headline(list, found[0], lost[0] ?? missing[0])}</h1>
       {found.map((tag) => (
         <FoundCard key={tag.secret} tag={tag} />
       ))}
       {lost.map((tag) => (
         <LostCard key={tag.secret} tag={tag} />
+      ))}
+      {missing.map((tag) => (
+        <MissingCard key={tag.secret} tag={tag} />
       ))}
       {!tags.length && !locked && <FirstTag />}
       {away && (

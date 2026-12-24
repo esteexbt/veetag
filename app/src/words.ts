@@ -33,6 +33,10 @@ export const day = (seconds: number) => say(seconds, { weekday: 'long', hour: 'n
 
 /** "keys" takes keys', "bag" takes bag's. */
 export const owns = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
-/** "Black backpack" becomes "Your black backpack", but "ID card" and "MacBook" keep their capitals. */
-export const yours = (name: string, your: 'Your' | 'your' = 'Your') =>
-  `${your} ${/^[A-Z][a-z]+( |$)/.test(name) ? name[0].toLowerCase() + name.slice(1) : name}`;
+/** "Black backpack" and "My black backpack" become "Your black backpack", but "ID card" and "MacBook" keep their capitals. */
+export function yours(name: string, your: 'Your' | 'your' = 'Your') {
+  const bare = name.replace(/^my +(?=\S)/i, '');
+  return `${your} ${/^[A-Z][a-z]+( |$)/.test(bare) ? bare[0].toLowerCase() + bare.slice(1) : bare}`;
+}
+/** "Your keys have", "Your bag has". */
+export const hasOrHave = (name: string) => (/[^s]s$/i.test(name) ? 'have' : 'has');

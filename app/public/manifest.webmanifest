@@ -1,7 +1,7 @@
 {
   "name": "Veetag",
   "short_name": "Veetag",
-  "description": "A free tag for anything you own. Lose it, and lock a reward for whoever brings it back.",
+  "description": "Put a free tag on your things. Whoever finds them can scan the tag and chat with you to return them.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

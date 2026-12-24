@@ -5,6 +5,7 @@ import { xdr } from '@stellar/stellar-sdk';
 import { toBytes, toText } from '../bytes.ts';
 import { type Device, lockFor } from '../ring/lock.ts';
 import { purseWords } from '../ring/purse.ts';
+import { readWord } from '../said.ts';
 import { carry } from './act.ts';
 import { type Change, devicesOn, noticeFor } from './bell.ts';
 import { saidAt, type Word } from './bundle.ts';
@@ -175,5 +176,10 @@ export async function hear(find: Find, me: string, word: Word, proof: string): P
     locks.delete(`${me} ${find.id} ${find.claim}`); // They may have a new phone, with new keys.
     return undefined;
   }
-  return { fromOwner: !mine.amOwner, at: saidAt(word.key, Math.floor(Date.now() / 1000)), ...word };
+  return {
+    fromOwner: !mine.amOwner,
+    at: saidAt(word.key, Math.floor(Date.now() / 1000)),
+    key: word.key,
+    ...readWord(word.text, !mine.amOwner),
+  };
 }

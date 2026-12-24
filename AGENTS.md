@@ -1,6 +1,6 @@
 # Working on Veetag
 
-A lost-item tag with a reward locked on Stellar. The README explains the product.
+A lost-item tag. Whoever finds the item scans it and chats with the owner, who can also lock a reward on Stellar. The README explains the product.
 
 ## Run it
 
@@ -63,6 +63,7 @@ The app, in `app/src`. Each file has one job, said in its first lines.
 - `styles/`: in the order `index.css` lists them, which decides which rule wins
 - `things.ts`: this person's tags, money and finds, as the pages use them
 - `live.ts`: keeps what's on screen fresh, and undoes a change if Stellar says no. `kept.ts` is what it remembers, `safe.ts` is where chats are kept, locked
+- `said.ts`: the mark that turns an owner's message into "it is back with me"
 - `post.ts`: messages on their way. Each goes to the other phone and to Stellar at the same moment, and waits here until it is final. `unread.ts` counts the new ones
 - `newest.ts`: moves an app left open to the newest version when someone comes back to it
 - `problems.ts`: what people are told when something goes wrong. A contract's error is a number that means different things in different contracts, so `errors.ts` keeps which action it came from
