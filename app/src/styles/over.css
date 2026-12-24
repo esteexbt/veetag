@@ -1,5 +1,5 @@
 /* A question. Up from the bottom on a phone, in the middle on a computer. */
-.ask { position: fixed; inset: auto 0 0; width: auto; max-width: none; margin: 0 12px max(12px, env(safe-area-inset-bottom)); padding: 0; border: 0; border-radius: 36px; background: #f6f9ff; color: var(--ink); animation: from-below 0.5s var(--settle); }
+.ask { position: fixed; inset: auto 0 var(--keyboard, 0px); width: auto; max-width: none; margin: 0 12px max(12px, env(safe-area-inset-bottom)); padding: 0; border: 0; border-radius: 36px; background: #f6f9ff; color: var(--ink); animation: from-below 0.5s var(--settle); }
 .ask > div { padding: 24px 20px 20px; }
 .ask h2 { font-size: 23px; font-weight: 400; letter-spacing: -0.03em; margin-bottom: 8px; }
 .ask p { color: var(--soft); margin-bottom: 20px; }
@@ -9,6 +9,22 @@
 .ask.leaving { transform: translateY(110%); transition: transform 0.18s ease-in; }
 .ask.leaving::backdrop { opacity: 0; transition: opacity 0.18s; }
 @keyframes from-below { from { transform: translateY(110%); } }
+
+/* Where to is something you paste. How much is something you decide, so it's the big one. */
+.ask .to { position: relative; margin: 16px 0 0; }
+.ask .to input { padding-right: 104px; text-overflow: ellipsis; }
+.ask output { height: 54px; border-radius: 27px; padding: 0 20px; border: 1px solid rgb(20 34 61 / 0.2); background: #fff; font-size: 16px; line-height: 52px; }
+.ask .to .link { position: absolute; right: 18px; top: 5px; }
+.ask .to .round { position: absolute; right: 7px; top: 7px; width: 40px; height: 40px; background: #e4edfd; }
+.ask .how-much { display: grid; justify-items: center; padding: 30px 0 22px; }
+.ask .how-much .amount { font-size: 72px; }
+.ask .how-much p { display: flex; align-items: center; gap: 10px; margin: 0; }
+.ask .how-much .short { color: var(--danger); }
+.ask.typing > div { padding-block: 18px 14px; }
+.ask.typing .to { margin-top: 8px; }
+.ask.typing .how-much { padding: 12px 0 8px; }
+.ask.typing .amount { font-size: 54px; margin: 4px 0 8px; }
+.ask:focus { outline: none; }
 
 /* What's still finishing, told in one line at the top. */
 .notice { --edge: max(20px, (100vw - 440px) / 2); position: fixed; z-index: 6; top: max(18px, env(safe-area-inset-top)); right: var(--edge); overflow: hidden; border-radius: 20px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 20px; pointer-events: none; transition: width 0.45s var(--settle), height 0.45s var(--settle), right 0.45s var(--settle), scale 0.35s var(--settle), opacity 0.2s; }

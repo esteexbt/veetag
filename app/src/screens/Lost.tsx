@@ -8,9 +8,10 @@ import { offerBell } from '../ring/bell.ts';
 import { chain, collect, edit, now, spend, useBalance, useTag } from '../things.ts';
 import { Back, Main, Problem } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
+import { Dollars } from '../ui/Dollars.tsx';
 import { beside } from '../ui/icons.ts';
 import { Screen } from '../ui/Screen.tsx';
-import { amountIn, day, money, toUnits, yours } from '../words.ts';
+import { day, money, toUnits, yours } from '../words.ts';
 
 /** Several changes on screen that belong together, undone together. */
 const all = (undos: (() => void)[]) => () => {
@@ -60,18 +61,10 @@ export function Lost({ me, secret }: { me: string; secret: string }) {
       <Back />
       <h1>{has ? `${money(tag.reward)} is waiting for the finder` : `Lock a reward for ${yours(tag.name, 'your')}`}</h1>
       <section className="glass" data-glass="0.64">
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the field is inside Dollars */}
         <label className="block">
           <span className="note">{has ? 'Add to it' : 'Whoever returns it gets'}</span>
-          <span className="money amount">
-            $
-            <input
-              inputMode="decimal"
-              value={amount}
-              aria-label="Reward in dollars"
-              style={{ width: `${Math.max(1, amount.length) + 0.4}ch` }}
-              onInput={(event) => setAmount(amountIn(event.currentTarget.value))}
-            />
-          </span>
+          <Dollars value={amount} label="Reward in dollars" onInput={setAmount} />
         </label>
         <div className="pair amounts">
           {['5', '10', '20'].map((n) => (

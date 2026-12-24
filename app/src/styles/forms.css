@@ -13,4 +13,6 @@ input, textarea { font: inherit; color: inherit; border: 0; background: none; pa
 .kinds button { display: grid; justify-items: center; gap: 7px; font-size: 13px; letter-spacing: -0.01em; padding: 0; white-space: nowrap; }
 .kinds [aria-checked='true'] .round { background: var(--navy); color: #fff; }
 .amount { display: flex; align-items: baseline; font-size: 72px; margin: 8px 0 18px -2px; }
-.amount input { height: 1em; line-height: 1; letter-spacing: inherit; outline: none; caret-color: var(--blue); }
+.typed { position: relative; }
+.typed > span { visibility: hidden; }
+.amount input { position: absolute; inset: 0 -0.2em 0 0; width: auto; height: 1em; line-height: 1; letter-spacing: inherit; outline: none; caret-color: var(--blue); }
