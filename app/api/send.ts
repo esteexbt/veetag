@@ -22,6 +22,7 @@ const networkPassphrase = Networks.TESTNET;
 const accountCode = 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1';
 const MAX_FEE = 60_000_000n; // 6 test XLM. Most calls cost a tiny part of that, but once a month one also pays a contract's rent.
 const passkeyChecker = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F';
+const RENT = 5_000_000n; // Half a test XLM, for when more has to be kept than the trial saw.
 const TIP = '20000'; // Offer more than the minimum, so a busy network doesn't leave people waiting.
 const LANES = 24; // One account can only send one transaction at a time.
 
@@ -143,7 +144,7 @@ function leaveRoom({ transactionData }: rpc.Api.SimulateTransactionSuccessRespon
   const { instructions, diskReadBytes, writeBytes } = resources;
   transactionData
     .setResources(Math.ceil(instructions * 1.2), diskReadBytes + 1000, writeBytes + 1000)
-    .setResourceFee((resourceFee * 3n) / 2n + 50_000n);
+    .setResourceFee((resourceFee * 3n) / 2n + RENT);
 }
 
 /** Tries it out, then sends it from the first lane that is free. */

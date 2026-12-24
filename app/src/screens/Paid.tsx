@@ -2,6 +2,7 @@ import { useEffect } from 'preact/hooks';
 import { feel } from '../feel.ts';
 import { Button } from '../ui/Button.tsx';
 import { Logo } from '../ui/Logo.tsx';
+import { Rolling } from '../ui/Rolling.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { money } from '../words.ts';
 
@@ -22,7 +23,7 @@ export function Paid({ amount, words, waiting = false, onDone, onMoney }: Props)
         <p key={String(waiting)} className="word-paid">
           {waiting ? 'Paying' : 'Paid'}
         </p>
-        <p className="money">{money(amount)}</p>
+        <p className="money">{waiting ? money(amount) : <Rolling units={amount} rollIn />}</p>
         <h1>{words}</h1>
       </div>
       <div className="choices">

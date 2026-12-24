@@ -4,9 +4,9 @@ import { collect, useBalance, useHistory, useTags } from '../things.ts';
 import { Main, Problem } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Moves } from '../ui/Moves.tsx';
+import { Rolling } from '../ui/Rolling.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Gap } from '../ui/Top.tsx';
-import { money } from '../words.ts';
 import { Send } from './Send.tsx';
 
 export function Money({ me }: { me: string }) {
@@ -20,7 +20,7 @@ export function Money({ me }: { me: string }) {
       <Gap />
       <h1>Your money</h1>
       <section className="glass" data-glass="0.64">
-        <p className="money large">{balance === undefined ? '$ …' : money(balance)}</p>
+        <p className="money large">{balance === undefined ? '$ …' : <Rolling units={balance} />}</p>
         <p className="note gap">
           These are test dollars. They let you try everything, but they aren't worth real money.
         </p>

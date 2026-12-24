@@ -134,7 +134,8 @@ export async function keepBell(me: string) {
   if (state() !== 'on' || Date.now() - checked < 10 * 60_000) return;
   checked = Date.now();
   try {
-    await hangEverywhere(me, await address());
+    const { done } = await hangEverywhere(me, await address());
+    await done;
   } catch (error) {
     checked = 0; // Next time they look, try again.
     throw error;

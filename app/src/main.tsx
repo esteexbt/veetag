@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { App } from './App.tsx';
 import { feelPresses } from './feel.ts';
+import { keepNewest } from './newest.ts';
 import './styles/index.css';
 
 const REST = 700;
@@ -22,4 +23,5 @@ addEventListener(
 );
 
 feelPresses();
+keepNewest();
 render(<App />, document.getElementById('root')!);

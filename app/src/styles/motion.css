@@ -39,3 +39,11 @@ button:active:not(:disabled), a.button:active { scale: 0.965; transition-duratio
   .spin { animation-duration: 1.2s !important; }
   .in, .out { animation-name: appear !important; animation-duration: 0.2s !important; }
 }
+
+/* A number that changes becomes a wheel for a moment, and then plain text again. */
+.reel { position: relative; display: inline-block; padding: 0 0.1em; margin: 0 -0.1em; }
+.reel > :last-child { position: absolute; left: 0.1em; bottom: 0; top: 0; display: none; }
+.reel > :last-child::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; white-space: pre; line-height: 1; }
+.reel.rolling { overflow: clip; mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
+.reel.rolling > :first-child { visibility: hidden; }
+.reel.rolling > :last-child { display: block; }

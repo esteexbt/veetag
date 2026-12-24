@@ -9,9 +9,10 @@ import { Problem } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
 import { thin } from '../ui/icons.ts';
 import { KindIcon } from '../ui/kinds.tsx';
+import { Rolling } from '../ui/Rolling.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Gap } from '../ui/Top.tsx';
-import { ago, day, money, yours } from '../words.ts';
+import { ago, day, yours } from '../words.ts';
 
 type Of = { tag: Mine };
 
@@ -41,7 +42,10 @@ const Head = ({ tag, children }: Of & { children: ComponentChildren }) => (
 
 const Reward = ({ tag, children }: Of & { children: string }) => (
   <p className="reward">
-    <span className="money">{money(tag.reward)}</span> <small>{children}</small>
+    <span className="money">
+      <Rolling units={tag.reward} />
+    </span>{' '}
+    <small>{children}</small>
   </p>
 );
 
