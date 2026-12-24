@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { forgetAll } from '../kept.ts';
 import { setMe } from '../nav.ts';
 import { useDo } from '../problems.ts';
-import { type Bell as BellState, turnOff, turnOn, useBell } from '../ring/bell.ts';
+import { type Bell as BellState, setBell, stopListening, useBell } from '../ring/bell.ts';
 import { chain } from '../things.ts';
 import { Ask } from '../ui/Ask.tsx';
 import { PrivacyLink, Problem, TermsLink } from '../ui/Bits.tsx';
@@ -14,15 +14,15 @@ import { Gap } from '../ui/Top.tsx';
 import { forgetSeen } from '../unread.ts';
 
 const bellWords: Record<BellState, string> = {
-  on: 'On. Tap to turn them off',
-  off: "Off. Tap to know when it's found",
+  on: 'Finds, chats, money',
+  off: 'Off for now',
   blocked: 'Blocked. Allow them in your browser settings',
   install: 'Add Veetag to your Home Screen first',
   no: "This browser can't show them",
 };
 
 async function leave() {
-  await turnOff().catch(console.error); // Signing out matters more than this.
+  await stopListening().catch(console.error); // Signing out matters more than this.
   await (await chain()).signOut();
   forgetAll();
   forgetSeen();
@@ -33,14 +33,8 @@ export function Account({ me }: { me: string }) {
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState(false);
   const leaving = useDo();
-  const ringing = useDo(); // Each row says what it is doing itself.
   const bell = useBell();
   const canRing = bell === 'on' || bell === 'off';
-  const toggle = () =>
-    ringing.run(
-      () => (bell === 'on' ? turnOff(me) : turnOn(me)),
-      bell === 'on' ? 'Turning off…' : 'Turning on. Keep this open',
-    );
   const copy = () =>
     navigator.clipboard.writeText(me).then(() => {
       setCopied(true);
@@ -60,12 +54,19 @@ export function Account({ me }: { me: string }) {
             </small>
           </span>
         </Button>
-        <Button className="row" onClick={toggle} disabled={!!ringing.busy || !canRing}>
+        <Button
+          className="row"
+          role="switch"
+          aria-checked={bell === 'on'}
+          disabled={!canRing}
+          onClick={() => setBell(me, bell !== 'on')}
+        >
           <span className="round">{bell === 'on' ? <Bell {...thin} /> : <BellOff {...thin} />}</span>
           <span>
             <b>Notifications</b>
-            <small>{ringing.busy || bellWords[bell]}</small>
+            <small>{bellWords[bell]}</small>
           </span>
+          <i className="switch" />
         </Button>
         <a
           className="row"
@@ -98,7 +99,7 @@ export function Account({ me }: { me: string }) {
       <p className="soft tiny under">
         Our <TermsLink /> and <PrivacyLink />
       </p>
-      <Problem>{ringing.problem || leaving.problem}</Problem>
+      <Problem>{leaving.problem}</Problem>
       {asking && (
         <Ask
           title="Sign out?"

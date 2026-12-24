@@ -4,8 +4,7 @@ import { lookAgain } from './live.ts';
 import { go, here, isTab, type Page, usePages, type View } from './nav.ts';
 import { notify } from './notice.ts';
 import { type Letter, receive } from './post.ts';
-import { explain } from './problems.ts';
-import { endOffer, keepBell, offered, turnOn, useBell } from './ring/bell.ts';
+import { endOffer, keepBell, offered, setBell, useBell } from './ring/bell.ts';
 import { Account } from './screens/Account.tsx';
 import { Add } from './screens/Add.tsx';
 import { ChatPage } from './screens/ChatPage.tsx';
@@ -79,11 +78,7 @@ function BellOffer({ me }: { me: string | null }) {
   if (!me || !offered()) return null;
   const accept = () => {
     endOffer();
-    notify('Turning on…', 'busy');
-    turnOn(me).then(
-      () => notify('Notifications are on', 'good'),
-      (error) => notify(explain(error), 'bad'),
-    );
+    setBell(me, true).catch(console.error);
   };
   return (
     <Ask title="Want to be told?" yes="Yes, tell me" no="Not now" onNo={endOffer} onYes={accept}>

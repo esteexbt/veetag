@@ -2,6 +2,8 @@
 import type { Where } from '../chain/index.ts';
 import { Told } from '../errors.ts';
 import { onKept, peek } from '../kept.ts';
+import { notify } from '../notice.ts';
+import { explain } from '../problems.ts';
 import { chain, type List, loadTags } from '../things.ts';
 import { watched } from '../watched.ts';
 import { yours } from '../words.ts';
@@ -10,6 +12,7 @@ import type { Device } from './lock.ts';
 /** `install` is an iPhone, where a site can only ring once it's on the Home Screen. */
 export type Bell = 'on' | 'off' | 'blocked' | 'install' | 'no';
 
+const WANTED = 'veetag.bell.wanted'; // What the switch says.
 const HUNG = 'veetag.bell'; // The address this phone has given out.
 const WHEN = 'veetag.bell.when';
 const ASKED = 'veetag.bell.asked';
@@ -19,10 +22,18 @@ const WEEK = 7 * 24 * 60 * 60_000;
 const able = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const { changed, useChanges } = watched();
 
+const isHung = () => !!localStorage.getItem(HUNG);
+/** What the person asked for. Making it true takes Stellar a few seconds, and they needn't wait for that. */
+const isWanted = () => (localStorage.getItem(WANTED) ?? (isHung() ? 'on' : 'off')) === 'on';
+function want(on: boolean) {
+  localStorage.setItem(WANTED, on ? 'on' : 'off');
+  changed();
+}
+
 function state(): Bell {
   if (!able) return /iPhone|iPad/.test(navigator.userAgent) ? 'install' : 'no';
   if (Notification.permission === 'denied') return 'blocked';
-  return Notification.permission === 'granted' && localStorage.getItem(HUNG) ? 'on' : 'off';
+  return Notification.permission === 'granted' && isWanted() ? 'on' : 'off';
 }
 export function useBell(): Bell {
   useChanges();
@@ -96,12 +107,36 @@ async function test(device: Device): Promise<boolean> {
   return (await (await chain()).ringDevice(device, { kind: 'test' })) && heard;
 }
 
-/** Called from a tap: the browser asks the person itself. */
-export async function turnOn(me: string) {
-  if ((await Notification.requestPermission()) !== 'granted') {
+/** The switch. It moves at once, and the work is done behind it. Called from a tap, so the browser may ask them. */
+export async function setBell(me: string, on: boolean) {
+  if (on && (await Notification.requestPermission()) !== 'granted') {
     changed();
-    throw new Told('Notifications are off for Veetag. You can allow them in your browser settings.');
+    return notify('Notifications are off for Veetag. You can allow them in your browser settings.', 'bad');
   }
+  want(on);
+  clearTimeout(soon);
+  soon = window.setTimeout(() => carryOut(me), SOON);
+}
+const SOON = 500; // Someone playing with the switch only needs the last thing they chose.
+let soon = 0;
+let working: Promise<void> = Promise.resolve();
+
+/** Make what the switch says true, one change at a time. If it can't be, the switch goes back and says why. */
+function carryOut(me: string) {
+  working = working.then(async () => {
+    const on = isWanted();
+    if (on === isHung()) return;
+    try {
+      await (on ? turnOn(me) : turnOff(me));
+    } catch (error) {
+      if (isWanted() === on) want(!on);
+      notify(explain(error), 'bad');
+    }
+  });
+  return working;
+}
+
+async function turnOn(me: string) {
   const device = await address().catch((error) => {
     console.error(error);
     throw new Told("This browser wouldn't turn notifications on. Try Chrome.");
@@ -109,28 +144,31 @@ export async function turnOn(me: string) {
   const { done } = await hangEverywhere(me, device);
   myTags(me).then(nameThings).catch(console.error);
   const [heard] = await Promise.all([test(device), done]);
-  if (!heard)
-    throw new Told("They're on, but our test hasn't reached this phone. Check that your phone lets Veetag notify you.");
+  if (!heard) notify("Our test hasn't reached this phone. Check that your phone lets Veetag notify you.", 'bad');
 }
 
-/** `me` takes the address off everything too. Without it, only this phone stops listening. */
-export async function turnOff(me?: string) {
-  const url = localStorage.getItem(HUNG);
-  localStorage.removeItem(HUNG);
-  localStorage.removeItem(WHEN);
+/** Takes this phone's address off everything. */
+async function turnOff(me: string) {
+  const gone = localStorage.getItem(HUNG)!;
+  await stopListening();
+  const { bellsOf, hang } = await chain();
+  await hang(me, await bellsOf(me, await myTags(me)), { gone });
+}
+
+/** Only this phone stops: nothing that arrives is shown. For signing out, too. */
+export async function stopListening() {
+  for (const slot of [WANTED, HUNG, WHEN]) localStorage.removeItem(slot);
   changed();
   if (!able) return;
   await caches.delete(NAMES);
   const registration = await navigator.serviceWorker.getRegistration();
   await (await registration?.pushManager.getSubscription())?.unsubscribe();
-  if (!me || !url) return;
-  const { bellsOf, hang } = await chain();
-  await hang(me, await bellsOf(me, await myTags(me)), { gone: url });
 }
 
 let checked = 0;
 /** Look over every bell, and hang what is missing. Whatever went wrong before, this puts it right. */
 export async function keepBell(me: string) {
+  if (!isWanted() && isHung()) return carryOut(me); // They closed Veetag before it was off everywhere.
   if (state() !== 'on' || Date.now() - checked < 10 * 60_000) return;
   checked = Date.now();
   try {

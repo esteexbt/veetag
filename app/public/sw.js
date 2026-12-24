@@ -57,13 +57,15 @@ self.addEventListener('push', (event) =>
           tag: 'test',
         });
       }
-      const said = await (isMoney(news) ? moneyWords(news) : words(news));
+      const said = await (isMoney(news) ? moneyWords(news).catch(() => NOT_SURE) : words(news));
       if (!said) return;
       const open = await clients.matchAll({ type: 'window', includeUncontrolled: true });
       const looking = open.find((page) => page.visibilityState === 'visible');
       // Every open page hears the words, so they are there when someone comes back to it.
-      for (const page of open) page.postMessage({ news, title: page === looking ? said[0] : undefined });
-      if (looking && !mustShow) return;
+      for (const page of open)
+        page.postMessage({ news, title: page === looking && !isMoney(news) ? said[0] : undefined });
+      // Money is worth a real notification even with Veetag open. A message you can already see isn't.
+      if (looking && !mustShow && !isMoney(news)) return;
       await self.registration.showNotification(said[0], {
         body: said[1],
         icon: '/icon-192.png',
