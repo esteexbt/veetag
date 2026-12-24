@@ -33,7 +33,7 @@ There's no password, no seed phrase and no fee. Your fingerprint, face or screen
 
 <p><img src="docs/tags.webp" alt="A white Veetag sticker that says Found this? Scan me, next to four phone lock screens in blue, orange, purple and green with the same code on them."></p>
 
-A phone or a laptop can wear its tag on the lock screen, in a wallpaper you'd want anyway.
+A phone or a laptop can wear its tag on the lock screen, in a wallpaper you'd want anyway. We've scanned tags with a real phone, off a laptop's screen and off a phone's wallpaper, and they work.
 
 ## Or make it your own picture
 
@@ -81,7 +81,7 @@ It's cheap to serve them. Setting up all twelve stickers on a sheet costs us abo
 Paying a reward for a lost item isn't new. [Recover](https://www.recover.app/) put rewards behind QR codes on Ethereum, Tr3zor runs a lost-and-found network with bounties, and DokiFinder holds rewards for listed items. Here is what we haven't seen anywhere else:
 
 - **Both sides are protected.** Three days in which the finder's reward can't be pulled, and an owner who can always get their money back in the end.
-- **The picture is the tag.** A code hidden in any picture, that survives being printed, photographed in a dim room and partly covered. We wrote it from scratch.
+- **The picture is the tag.** Your cat, your face, your team's badge: any picture can hide the code, with no QR in sight. Veetag's scanner is built to find it even when the photo is dark, blurred or tilted. We wrote both from scratch.
 - **You pay nothing until something is lost.** The tag comes first and is free. There's no listing to post and nothing to match.
 - **Nobody has to know it's Stellar.** A stranger goes from scanning to having a wallet, a claim and a private chat with one fingerprint, no app and no fee.
 - **There's no database of who lost what.** Chats and notification addresses sit on Stellar, locked, so there is nothing on our side to leak.
@@ -244,7 +244,7 @@ Two things to know. Keeping old chats readable means someone who got into your p
 
 **How a picture hides a tag.** The picture gets slightly lighter and darker in 4,096 small squares, spread so that a thumb or a scratch can't remove any one part of the message. An error-correcting code repairs what a bad photo loses. Before you can print it, the app takes three bad photos of its own work, one far away, one in a dim room and one out of focus, and turns the strength up until all three read. It all happens on your phone, and the picture never leaves it. The code and the reader are ours, written from scratch: [`app/src/picture`](app/src/picture).
 
-We tried it on 37 pictures, from photos to cartoons to a blank white square, each in 11 kinds of simulated photo: dark, blurred, tilted, far away, badly printed and so on. 740 of 740 were read, and none as the wrong tag. The one it struggles with is a thumb covering a whole edge, which it reads about half the time (35 of 74). These are simulations. We haven't measured it across many real printers and phones yet.
+We tried it on 37 pictures, from photos to cartoons to a blank white square, each in 11 kinds of bad photo, made on a computer so that every picture got the same treatment: dark, blurred, tilted, far away, badly printed and so on. 740 of 740 were read, and none as the wrong tag. The one it struggles with is a thumb covering a whole edge, which it reads about half the time (35 of 74). Next is measuring it across many real printers and phones.
 
 **How a notification stays private.** Your phone's address for notifications is kept on Stellar in a small contract of its own, [`doorbell`](contracts/doorbell/src/lib.rs), locked so that only the other side of that chat can read it. Their phone writes the notification and locks it for yours, using the web's own standard for this. Our server, [`app/api/ring.ts`](app/api/ring.ts), and Google, Mozilla or Apple only carry it. When you switch notifications on, Veetag rings your own phone, and tells you if that didn't arrive.
 
