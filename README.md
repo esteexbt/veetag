@@ -6,11 +6,13 @@
 
 <p><a href="https://myveetag.vercel.app"><img src="docs/open.svg" height="52" alt="Open Veetag"></a></p>
 
-You leave your bag on a bus. Someone kind picks it up and wants to return it. They have no idea whose it is, and "handsome reward" on a poster has let people down before.
+I went to an event with a group, and someone left their bag behind. We wanted to give it back. Inside were a charger and a flyer, so we tried to trace the owner with the flyer. A friend took the bag and said she'd keep looking. I don't know if it ever got back.
+
+We were honest and we had the bag. What we didn't have was any way to reach its owner. Veetag is what we needed that day.
 
 It happens more than you'd think. In a single year, London's buses and trains recorded 294,824 lost things. [Only 15.6% went back to their owners](https://deptford.org/beyond/umbrellas).
 
-Veetag is one sticker that fixes both halves. It tells the finder who to talk to, and shows them a reward that is really there.
+Veetag is one sticker that gives an honest finder both things they need: a way to talk to the owner, and a reward they can see is really there.
 
 <p><img src="docs/story.webp" alt="The whole story on two phones. Ada tags her bag, loses it and locks a $10 reward. Bola finds it, scans the tag and says where he is. They meet, Ada checks her bag and pays, and Bola's phone says Paid."></p>
 
@@ -51,7 +53,11 @@ Keep a sheet in a drawer, hand them out in class, or sell them at a shop counter
 
 ## Who it's for, and why they'd want it
 
-People who carry their life around with them: students, commuters, travellers, anyone with a bag, keys, a laptop or a power bank. And the honest stranger who finds it, who today has no way to reach you and no reason to believe you'll pay.
+**We're starting with students on campus.** They carry ID cards, keys, power banks, headsets and laptops through the same few halls every day, and a lost ID card is no use to whoever picks it up. I'm a student, so these are people I can reach myself. After them come commuters, travellers and anyone else with a bag.
+
+It's also for the honest stranger who finds it, who today has no way to reach you and no reason to believe you'll pay.
+
+Why not just write your number on the bag? Because then every stranger has it. A Veetag shows nobody your name or number, and it can carry a reward the finder can check before going out of their way.
 
 - **Things get lost at an enormous scale.** Tokyo's police took in [4.5 million found items in 2025](https://tripguide.tokyo/tokyo-lost-and-found-recovery-guide/). Airlines [mishandled 24 million bags](https://www.sita.aero/about-us/pressroom/news-releases/tech-drove-down-mishandled-bag-rates-by-23-in-2025-but-mishandling-still-costs-the-industry-$6.3-billion-a-year) the same year, at an average cost of $260 each.
 - **Most people want to give things back.** Researchers handed in 17,303 "lost" wallets in 40 countries. [The more money inside, the more often someone wrote to the owner](https://www.si.umich.edu/news/moral-concerns-override-desire-profit-finding-lost-wallet): 40% with none, 51% with a little. That study was about honesty, not rewards, but it says the stranger is on your side. They need a way to reach you.
