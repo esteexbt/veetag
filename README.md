@@ -4,6 +4,8 @@
 
 **Veetag helps you get your lost things back. You put a free tag on your bag, keys or phone, and whoever finds it can scan the tag and chat with you to return it. You can also add a reward if you want to.**
 
+<p><a href="https://youtu.be/zpWqDmSyBXc"><img src="docs/video.jpg" alt="Watch the one-minute Veetag video. A free tag for anything you own."></a></p>
+
 <p><a href="https://myveetag.vercel.app"><img src="docs/open.svg" height="52" alt="Open Veetag"></a></p>
 
 I went to an event with a group of friends, and we found a bag that someone had forgotten. We wanted to return it, so we checked inside for anything we could use to trace the owner. All we found was a charger and a flyer. The flyer had some information on it, but nothing that could help us reach the person.
