@@ -30,16 +30,16 @@ async function leave() {
 export function Account({ me }: { me: string }) {
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState(false);
-  const { busy, problem, run } = useDo();
+  const leaving = useDo();
+  const ringing = useDo(); // Each row says what it is doing itself.
   const bell = useBell();
   const canRing = bell === 'on' || bell === 'off';
-  const toggle = () => run(() => (bell === 'on' ? turnOff(me) : turnOn(me)), 'One moment…');
+  const toggle = () => ringing.run(() => (bell === 'on' ? turnOff(me) : turnOn(me)), 'One moment…');
   const copy = () =>
-    run(async () => {
-      await navigator.clipboard.writeText(me);
+    navigator.clipboard.writeText(me).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
-    }, '');
+    }, console.error);
   return (
     <Screen>
       <Gap />
@@ -54,11 +54,11 @@ export function Account({ me }: { me: string }) {
             </small>
           </span>
         </Button>
-        <Button className="row" onClick={toggle} disabled={!!busy || !canRing}>
+        <Button className="row" onClick={toggle} disabled={!!ringing.busy || !canRing}>
           <span className="round">{bell === 'on' ? <Bell {...thin} /> : <BellOff {...thin} />}</span>
           <span>
             <b>Notifications</b>
-            <small>{bellWords[bell]}</small>
+            <small>{ringing.busy || bellWords[bell]}</small>
           </span>
         </Button>
         <a
@@ -79,12 +79,12 @@ export function Account({ me }: { me: string }) {
       </section>
       <p className="soft tiny under">Only your fingerprint, face or screen lock can open this wallet. Veetag can't.</p>
       <section className="glass rows" data-glass="0.64">
-        <Button className="row danger" onClick={() => setAsking(true)} disabled={!!busy}>
+        <Button className="row danger" onClick={() => setAsking(true)} disabled={!!leaving.busy}>
           <span className="round">
             <LogOut {...thin} />
           </span>
           <span>
-            <b>{busy || 'Sign out'}</b>
+            <b>{leaving.busy || 'Sign out'}</b>
             <small>The same passkey lets you back in</small>
           </span>
         </Button>
@@ -92,7 +92,7 @@ export function Account({ me }: { me: string }) {
       <p className="soft tiny under">
         Our <TermsLink /> and <PrivacyLink />
       </p>
-      <Problem>{problem}</Problem>
+      <Problem>{ringing.problem || leaving.problem}</Problem>
       {asking && (
         <Ask
           title="Sign out?"
@@ -102,7 +102,7 @@ export function Account({ me }: { me: string }) {
           onNo={() => setAsking(false)}
           onYes={() => {
             setAsking(false);
-            run(leave, 'Signing out…');
+            leaving.run(leave, 'Signing out…');
           }}
         >
           Your tags and money stay safe. You'll need the same passkey to get back in.

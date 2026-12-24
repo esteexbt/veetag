@@ -2,9 +2,10 @@ import { useState } from 'preact/hooks';
 import { Told } from '../errors.ts';
 import { behind } from '../live.ts';
 import { useDo } from '../problems.ts';
-import { chain, collect, spend, useBalance } from '../things.ts';
+import { chain, collect, spend, useBalance, useHistory, useTags } from '../things.ts';
 import { Main, Problem } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
+import { Moves } from '../ui/Moves.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Gap } from '../ui/Top.tsx';
 import { amountIn, money, toUnits } from '../words.ts';
@@ -66,6 +67,8 @@ function SendForm({ me, balance, onClose }: { me: string; balance?: bigint; onCl
 
 export function Money({ me }: { me: string }) {
   const balance = useBalance(me);
+  const moves = useHistory(me);
+  const tags = useTags(me).value?.tags ?? [];
   const [sending, setSending] = useState(false);
   const { busy, problem, run } = useDo();
   return (
@@ -93,6 +96,14 @@ export function Money({ me }: { me: string }) {
           </>
         )}
       </section>
+      {!!moves?.length && (
+        <>
+          <div className="over">
+            <h2>History</h2>
+          </div>
+          <Moves moves={moves} tags={tags} />
+        </>
+      )}
       <div className="room" />
     </Screen>
   );

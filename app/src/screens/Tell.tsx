@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import type { State } from '../chain/index.ts';
 import { put } from '../kept.ts';
 import { behind, later } from '../live.ts';
+import { ownerAnswers } from '../practice.ts';
 import { useDo } from '../problems.ts';
 import { hangHere, offerBell } from '../ring/bell.ts';
 import { chain, dropClaim, editScan, keepClaim, now, talkName, WINDOW } from '../things.ts';
@@ -31,7 +32,8 @@ async function tellOwner({ secret, id, tag }: Props, me: string, text: string) {
   };
   behind(done, { undo, busy: 'Telling them…', good: 'They know' });
   later(done, () => Promise.all([ring({ id, claim }, me, { kind: 'found', text }, secret), hangHere({ id, claim })]));
-  offerBell('Get a notification when the owner replies.');
+  if (tag.practice) later(done, () => ownerAnswers(secret));
+  else offerBell('Get a notification when the owner replies.');
 }
 
 /** What a stranger sees when they scan the sticker on a lost thing. */
@@ -102,7 +104,9 @@ export function Tell(props: Props) {
             ) : (
               <>
                 <Main onClick={() => setTelling(true)}>I found it</Main>
-                <p className="soft tiny">Free, with nothing to install</p>
+                <p className="soft tiny">
+                  {tag.practice ? 'A practice bag. Nobody really lost it.' : 'Free, with nothing to install'}
+                </p>
               </>
             )}
           </>

@@ -1,5 +1,5 @@
 // Notifications for this phone: whether they're on, and telling Veetag where to ring.
-import type { Where } from '../chain/index.ts';
+import type { Change, Where } from '../chain/index.ts';
 import { Told } from '../errors.ts';
 import { onKept, peek } from '../kept.ts';
 import { chain, type List, loadTags } from '../things.ts';
@@ -57,6 +57,15 @@ onKept((name, value) => {
   if (name === 'tags' && value) nameThings((value as List).tags).catch(console.error);
 });
 
+/**
+ * Put this phone's address on everything, or take it off. The switch has already moved,
+ * so nobody waits for this. One at a time, so on and then off ends up off.
+ */
+let hanging: Promise<unknown> = Promise.resolve();
+function hangEverywhere(me: string, change: Change) {
+  hanging = hanging.then(async () => (await chain()).hangAll(me, await myTags(me), change)).catch(console.error);
+}
+
 /** Called from a tap: the browser asks the person itself. */
 export async function turnOn(me: string) {
   if ((await Notification.requestPermission()) !== 'granted') {
@@ -69,9 +78,8 @@ export async function turnOn(me: string) {
   });
   remember(device);
   changed();
-  const tags = await myTags(me);
-  await nameThings(tags);
-  await (await chain()).hangAll(me, tags, { device });
+  myTags(me).then(nameThings).catch(console.error);
+  hangEverywhere(me, { device });
 }
 
 /** `me` takes the address off everything too. Without it, only this phone stops listening. */
@@ -83,7 +91,7 @@ export async function turnOff(me?: string) {
   await caches.delete(NAMES);
   const worker = await navigator.serviceWorker.getRegistration();
   await (await worker?.pushManager.getSubscription())?.unsubscribe();
-  if (me && url) await (await chain()).hangAll(me, await myTags(me), { gone: url });
+  if (me && url) hangEverywhere(me, { gone: url });
 }
 
 /** Browsers change a phone's address now and then, and a bell only lasts 60 days. Hang it again in good time. */

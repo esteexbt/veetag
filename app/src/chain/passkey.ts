@@ -3,6 +3,7 @@
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { xdr } from '@stellar/stellar-sdk';
 import { fromHex, toBytes, toHex, toText } from '../bytes.ts';
+import { type Keys, keysFrom } from './keys.ts';
 import { bytesFrom } from './seal.ts';
 
 type Making = Parameters<typeof startRegistration>[0]['optionsJSON'];
@@ -139,7 +140,7 @@ export async function namesSecret(make: boolean): Promise<Uint8Array | undefined
  * uses it without asking. It follows from their passkey, so their other phones have it
  * too. If the passkey can't share a secret, this phone makes one and keeps it.
  */
-export async function chatSecret(about: string): Promise<Uint8Array> {
+async function chatSecret(about: string): Promise<Uint8Array> {
   const slot = `veetag.chat.${current()}.${about}`;
   const kept = saved(slot);
   if (kept) return kept;
@@ -149,6 +150,8 @@ export async function chatSecret(about: string): Promise<Uint8Array> {
   save(slot, made);
   return made;
 }
+
+export const chatKeys = async (id: string): Promise<Keys> => keysFrom(await chatSecret(id));
 
 /** Forget who is signed in. A key that only exists here stays, or their names could never be opened again. */
 export function forget() {

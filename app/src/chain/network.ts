@@ -13,7 +13,7 @@ export const server = new rpc.Server(network.rpcUrl);
  */
 export function askAgain(talker: object) {
   const talk = talker as Record<string, (...args: unknown[]) => Promise<unknown>>;
-  for (const name of ['pollTransaction', 'simulateTransaction', 'getLatestLedger', 'getLedgerEntries']) {
+  for (const name of ['pollTransaction', 'simulateTransaction', 'getLatestLedger', 'getLedgerEntries', 'getEvents']) {
     const once = talk[name].bind(talk);
     talk[name] = async (...args) => {
       for (let wait = 500; ; wait *= 2) {

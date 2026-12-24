@@ -35,3 +35,7 @@ a.button { text-decoration: none; }
 .steps { list-style: none; padding: 24px 0; display: grid; gap: 14px; }
 .steps li { display: flex; gap: 13px; align-items: center; }
 .steps .round { width: 32px; height: 32px; font-size: 14px; font-weight: 500; }
+
+/* Its real code is on the way. */
+.hug .code { transition: opacity 0.4s; }
+.faint .code { opacity: 0.12; }

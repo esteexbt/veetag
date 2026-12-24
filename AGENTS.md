@@ -69,7 +69,8 @@ The app, in `app/src`. Each file has one job, said in its first lines.
 
 What talks to Stellar, in `app/src/chain`. Pages only ever import `index.ts`, and it loads after the first page is up.
 
-- `tags.ts`, `chats.ts`, `bells.ts`, `money.ts`: every contract call the app makes
+- `tags.ts`, `chats.ts`, `bells.ts`, `money.ts`: every contract call the app makes. `history.ts` reads what happened to someone's money
+- `sticker.ts`, `note.ts`: reading a tag or a chat, and proving you hold the sticker. `api/try.ts` uses these too, so they never touch a passkey
 - `act.ts`: writes out what is signed and gets the signature. `line.ts` sends signed things in order
 - `wallet.ts`: signing in. `passkey.ts` is the only file that asks for a fingerprint or keeps what comes back
 - `seal.ts` and `keys.ts`: lock names and messages. `test/chat.test.js` checks who can read them
@@ -79,7 +80,7 @@ Everything else in `app`:
 - `src/picture/hide.ts` hides a tag in a picture and `read.ts` finds it again. `snap.ts` takes the pretend photos each one is tried in
 - `src/ring/bell.ts`: turns notifications on and off on this phone. `lock.ts` locks one for another phone
 - `public/sw.js`: shows notifications when the app is closed, and nothing else
-- `api/send.ts`: pays fees, only for Veetag's own signed actions. `api/ring.ts` carries locked notifications. `api/_guard.ts` is what both check first
+- `api/send.ts`: pays fees, only for Veetag's own signed actions. `api/ring.ts` carries locked notifications. `api/try.ts` is the owner in the practice story at `/try`, and signs only with accounts of its own. `api/_guard.ts` is what all three check first
 - `src/screens/Legal.tsx`: the privacy policy and the terms. Change them in the same commit as anything they describe
 
 The scripts in `live`:

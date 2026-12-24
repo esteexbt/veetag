@@ -17,7 +17,7 @@
 .button.full { width: 100%; }
 .button.after { flex: none; margin-top: 12px; }
 /* A title over a card lines up with what is inside the card, not with its round corners. */
-.over { display: flex; align-items: center; margin-top: 6px; padding: 0 20px; }
+.over { display: flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0 20px; }
 .over h2 { flex: 1; }
 /* One under the other, where there is room for both. */
 @media (max-width: 899px) and (min-height: 661px) { .pair.tall { flex-direction: column; } .pair.tall .button { flex: none; width: 100%; } }
@@ -37,6 +37,7 @@
 .row { display: flex; align-items: center; gap: 13px; padding: 8px 0; width: 100%; text-align: left; }
 .row b { font-weight: 500; font-size: 16px; display: block; letter-spacing: -0.01em; }
 .row small { font-size: 14px; }
+.row .moved { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .row.head { padding: 0 0 12px; }
 .row > span:nth-child(2) { flex: 1; min-width: 0; }
 

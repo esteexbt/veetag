@@ -1,7 +1,6 @@
 // The keys a person writes with in one tag's chats: one signs, the other locks.
 import { Keypair, nativeToScVal } from '@stellar/stellar-sdk';
 import { toText } from '../bytes.ts';
-import { chatSecret } from './passkey.ts';
 import { bytesFrom, chatLock, openHalf } from './seal.ts';
 import live from './testnet.json' with { type: 'json' };
 
@@ -9,8 +8,7 @@ export type Keys = { sign: Keypair; seal: Uint8Array };
 /** The halves of the locking keys that everyone may see. */
 type Halves = { owner: Uint8Array; finder: Uint8Array };
 
-export async function chatKeys(id: string): Promise<Keys> {
-  const secret = await chatSecret(id);
+export async function keysFrom(secret: Uint8Array): Promise<Keys> {
   return { sign: Keypair.fromRawEd25519Seed(await bytesFrom(secret, 'sign')), seal: await bytesFrom(secret, 'seal') };
 }
 

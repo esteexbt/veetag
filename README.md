@@ -14,7 +14,11 @@ Veetag is one sticker that fixes both halves. It tells the finder who to talk to
 
 <p><img src="docs/story.webp" alt="The whole story on two phones. Ada tags her bag, loses it and locks a $10 reward. Bola finds it, scans the tag and says where he is. They meet, Ada checks her bag and pays, and Bola's phone says Paid."></p>
 
-That is the real app. You can be Bola right now: the tag in the first picture belongs to a lost backpack with $10 of test money waiting on it. Scan it.
+That is the real app, and you can be Bola right now.
+
+**[Try being the finder](https://myveetag.vercel.app/try).** We'll lose a bag just for you, with $10 of test money locked on it. Scan it, tell the owner where you are, read their answer, and watch your phone say Paid. It takes about a minute, and one phone or computer is enough.
+
+Our server plays the owner. Everything it does is a real action on Stellar's test network, and the money really lands in your wallet.
 
 ## How it works
 
@@ -27,7 +31,7 @@ There's no password, no seed phrase and no fee. Your fingerprint, face or screen
 
 <p><img src="docs/tags.webp" alt="A white Veetag sticker that says Found this? Scan me, next to four phone lock screens in blue, orange, purple and green with the same code on them."></p>
 
-A phone or a laptop can wear its tag on the lock screen, in a wallpaper you'd want anyway. The sticker in this picture is that same lost backpack.
+A phone or a laptop can wear its tag on the lock screen, in a wallpaper you'd want anyway.
 
 ## Or make it your own picture
 
@@ -35,7 +39,7 @@ A phone or a laptop can wear its tag on the lock screen, in a wallpaper you'd wa
 
 There is no QR code in this one. The picture is the tag. Use your face, your cat, your team's badge or a drawing, and Veetag hides the tag inside it.
 
-All of these are one lost travel bag, with another $10 of test money on it. Open [myveetag.vercel.app/scan](https://myveetag.vercel.app/scan) on your phone and point it at any of them. You don't need an account.
+Open [myveetag.vercel.app/scan](https://myveetag.vercel.app/scan) on your phone and point it at any of them. You don't need an account. They all open the same travel bag, one we made for this page. If another reader is already returning it, that's what you'll see.
 
 A phone's own camera app can't see the hidden tag, only Veetag's scanner can, so the sticker says where to go. If you'd like any camera to work, keep the plain code. It's what every tag starts with.
 
@@ -185,7 +189,7 @@ cargo test
 npm --prefix app test
 ```
 
-There are 48 contract tests and 38 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
+There are 48 contract tests and 41 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
 
 `npm --prefix app run check` checks every type and runs the linter.
 
@@ -194,7 +198,8 @@ There are 48 contract tests and 38 app tests, and none of them needs the network
 | Part | Status |
 |---|---|
 | Reward contract | Working and tested. Not audited. |
-| [Web app](https://myveetag.vercel.app), stickers, pictures, wallpapers, chat | Live on the test network |
+| [Web app](https://myveetag.vercel.app), stickers, pictures, wallpapers, chat, money history | Live on the test network |
+| [Trying it as a finder](https://myveetag.vercel.app/try) | Real contract, real test payment. The owner is our own server, playing a part. |
 | Notifications | Built. On iPhone, Veetag has to be on the Home Screen first. |
 | Passkey wallets | Working. The [wallet kit](https://github.com/stellar/smart-account-kit) they use isn't audited either. |
 | Real money | Not yet. [An audit and backup passkeys come first.](#where-this-is-going) |

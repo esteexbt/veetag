@@ -5,11 +5,14 @@ import { scValToNative } from '@stellar/stellar-sdk';
 import { toBytes, toText } from '../bytes.ts';
 import { type Device, lockFor } from '../ring/lock.ts';
 import { carry } from './act.ts';
-import { chat, type Find, lockTo, myFinds } from './chats.ts';
-import { chatKeys, type Keys } from './keys.ts';
+import { type Find, myFinds } from './chats.ts';
+import type { Keys } from './keys.ts';
 import { ask } from './network.ts';
+import { chat, lockTo } from './note.ts';
+import { chatKeys } from './passkey.ts';
 import { keyFrom, seal, unseal } from './seal.ts';
-import { type Mine, nameOf, read } from './tags.ts';
+import { nameOf, read } from './sticker.ts';
+import type { Mine } from './tags.ts';
 import live from './testnet.json' with { type: 'json' };
 import { bytes, message, person, symbol, whole } from './values.ts';
 

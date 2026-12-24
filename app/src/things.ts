@@ -1,5 +1,5 @@
 // This person's tags, money and finds, as the pages use them.
-import type { Mine, State } from './chain/index.ts';
+import type { History, Mine, State } from './chain/index.ts';
 import { peek, put } from './kept.ts';
 import { behind, useLive } from './live.ts';
 import { dollars } from './words.ts';
@@ -52,6 +52,9 @@ export function editScan(secret: string, change: Partial<State>): () => void {
 }
 
 export const useBalance = (me: string) => useLive(async () => (await chain()).balance(me), 8000, [me], 'balance').value;
+/** What happened to this person's money. */
+export const useHistory = (me: string) =>
+  useLive(async () => (await chain()).history(me, peek<History>('history')), 10000, [me], 'history').value?.moves;
 /** Move the balance on screen. Gives back a way to undo it. */
 export function spend(units: bigint): () => void {
   const before = peek<bigint>('balance');

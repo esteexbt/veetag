@@ -1,61 +1,24 @@
 // Tags: making them, reading them, and everything an owner does with a reward.
-import { Keypair, scValToNative, type xdr } from '@stellar/stellar-sdk';
-import { toBytes, toText } from '../bytes.ts';
+import { scValToNative } from '@stellar/stellar-sdk';
+import { toText } from '../bytes.ts';
 import { CODE_BYTES } from '../picture/code.ts';
 import { act } from './act.ts';
-import { chatKeys, shown } from './keys.ts';
+import { shown } from './keys.ts';
 import type { Doing } from './line.ts';
 import { ask } from './network.ts';
-import { namesSecret } from './passkey.ts';
+import { chatKeys, namesSecret } from './passkey.ts';
 import { keyFrom, seal, secretOf, unseal } from './seal.ts';
+import { idOf, nameOf, prove, read, type State } from './sticker.ts';
 import live from './testnet.json' with { type: 'json' };
-import { bytes, message, person, symbol, units } from './values.ts';
+import { bytes, person, units } from './values.ts';
 
 export type Item = { name: string; kind: string };
-export type State = {
-  owner: string;
-  reward: bigint;
-  finder?: string;
-  claimEnds: number;
-  closing: boolean;
-  returns: number;
-  claims: number;
-};
-/** The locked parts, which pages have no use for. `ownerSeal` is the owner's half of the key for every chat. */
-type Locked = { label: Uint8Array; ownerSeal: Uint8Array };
 /** What the label holds. `code` is what a picture hides. Blank stickers and the first tags have none. */
 type Label = Item & { secret: string; code?: string };
 export type Mine = State & Label & { id: string };
 
-const keyOf = (secret: string) => Keypair.fromRawEd25519Seed(toBytes(secret));
 /** The secret behind a code read from a picture. */
 export const secretFrom = async (code: Uint8Array) => toText(await secretOf(code));
-/** A tag's name on Stellar. Anyone may see it, and it opens nothing. */
-export const nameOf = (secret: string) => toText(keyOf(secret).rawPublicKey());
-export const idOf = (secret: string) => bytes(keyOf(secret).rawPublicKey());
-
-/** Shows that whoever is doing this has the tag itself in front of them. */
-export const prove = (secret: string, action: string, who: string) =>
-  bytes(keyOf(secret).sign(message(symbol(action), person(live.veetag), person(who))));
-
-export async function read(id: xdr.ScVal): Promise<(State & Locked) | undefined> {
-  const tag = scValToNative(await ask(live.veetag, 'get', [id]));
-  if (!tag) return undefined;
-  return {
-    owner: tag.owner,
-    label: tag.label,
-    reward: tag.reward,
-    finder: tag.finder ?? undefined,
-    claimEnds: Number(tag.claim_ends),
-    closing: tag.closing,
-    returns: tag.returns,
-    claims: tag.claims,
-    ownerSeal: tag.keys.seal,
-  };
-}
-
-export const look = (secret: string) => read(idOf(secret));
-
 /**
  * Make a tag for something. Free. A blank sticker brings its own secret. Any other tag
  * gets a new one, made from a code short enough to hide in a picture.

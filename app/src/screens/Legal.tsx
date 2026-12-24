@@ -65,7 +65,8 @@ export function PrivacyPage() {
         <ul>
           <li>
             <b>Our server</b> passes on what you have already signed, and pays the network fee. It counts requests from
-            each internet address for a minute, to stop abuse, and keeps no list of people.
+            each internet address for a minute, to stop abuse, and keeps no list of people. If you try being the finder,
+            it plays the owner of that one bag, so it can read that one chat.
           </li>
           <li>
             <b>Vercel</b> hosts the site. Like any host, it sees your internet address and keeps short technical logs.

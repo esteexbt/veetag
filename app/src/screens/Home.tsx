@@ -130,6 +130,11 @@ const FirstTag = () => (
         <Plus size={19} /> Make a tag
       </Button>
     </div>
+    <div className="links">
+      <Button className="link" onClick={() => go({ name: 'try' })}>
+        See what a finder sees
+      </Button>
+    </div>
   </section>
 );
 

@@ -17,6 +17,7 @@ import { Pay } from './screens/Pay.tsx';
 import { Scan } from './screens/Scan.tsx';
 import { Stickers } from './screens/Stickers.tsx';
 import { TagPage } from './screens/TagPage.tsx';
+import { Try } from './screens/Try.tsx';
 import { Wallpaper } from './screens/Wallpaper.tsx';
 import { Welcome } from './screens/Welcome.tsx';
 import { chain } from './things.ts';
@@ -35,6 +36,8 @@ function openPage(view: View, me: string | null) {
       return <Scan me={me} />;
     case 'stickers':
       return <Stickers />;
+    case 'try':
+      return <Try me={me} />;
     case 'privacy':
       return <PrivacyPage />;
     case 'terms':

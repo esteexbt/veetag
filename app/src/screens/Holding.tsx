@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { State } from '../chain/index.ts';
-import { behind, later, writing } from '../live.ts';
+import { behind, later, lookAgain, writing } from '../live.ts';
 import { putHomeBehind } from '../nav.ts';
+import { ownerPays } from '../practice.ts';
 import { useDo } from '../problems.ts';
 import { chain, claims, dropClaim, editScan, keepClaim, now } from '../things.ts';
 import { Ask } from '../ui/Ask.tsx';
-import { Bar, Problem } from '../ui/Bits.tsx';
+import { Bar, Main, Problem } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
 import { LiveChat } from '../ui/Chat.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -20,6 +21,12 @@ async function giveUp({ me, secret, id, tag }: Props) {
   const undo = editScan(secret, { finder: undefined, claimEnds: 0 });
   dropClaim(secret);
   behind(done, { undo, busy: 'Telling them…' });
+}
+
+/** In practice there is nobody to meet, so a tap stands in for it. The rest is what really happens. */
+async function meetOwner(secret: string) {
+  await ownerPays(secret);
+  lookAgain();
 }
 
 /** How safe the finder's reward is right now. */
@@ -56,12 +63,22 @@ export function Holding(props: Props) {
         )}
         <LiveChat me={me} id={id} claim={tag.claims} owner={false} />
       </section>
-      <div className="last">
-        <Button className="link" disabled={!!busy} onClick={() => setSure(true)}>
-          {busy || "I can't return it"}
-        </Button>
-        <Problem>{problem}</Problem>
-      </div>
+      {tag.practice ? (
+        <div className="stack">
+          <Problem>{problem}</Problem>
+          <Main busy={busy} onClick={() => run(() => meetOwner(secret), 'They are checking it…')}>
+            Meet them and show the bag
+          </Main>
+          <p className="soft tiny">A practice bag. Its owner is our server, and it always turns up.</p>
+        </div>
+      ) : (
+        <div className="last">
+          <Button className="link" disabled={!!busy} onClick={() => setSure(true)}>
+            {busy || "I can't return it"}
+          </Button>
+          <Problem>{problem}</Problem>
+        </div>
+      )}
       {sure && (
         <Ask
           title="Can't return it?"

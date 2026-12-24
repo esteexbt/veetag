@@ -1,38 +1,21 @@
 // Chats between an owner and one finder. Every word is locked on the sender's phone.
-import { nativeToScVal, scValToNative } from '@stellar/stellar-sdk';
+import { scValToNative } from '@stellar/stellar-sdk';
 import { sameBytes, toBytes, toText } from '../bytes.ts';
 import { Refused } from '../errors.ts';
 import { act, carry } from './act.ts';
-import { chatKeys, type Keys, lockOf, shown } from './keys.ts';
+import { lockOf, shown } from './keys.ts';
 import type { Doing } from './line.ts';
 import { ask } from './network.ts';
+import { chat, lockTo, noteFor } from './note.ts';
+import { chatKeys } from './passkey.ts';
 import { openHalf, pad, seal, unpad, unseal } from './seal.ts';
-import { idOf, look, nameOf, prove, read } from './tags.ts';
+import { idOf, look, nameOf, prove, read } from './sticker.ts';
 import live from './testnet.json' with { type: 'json' };
-import { bytes, message, person, symbol, whole } from './values.ts';
+import { bytes, person } from './values.ts';
 
 export type Note = { fromOwner: boolean; at: number; text: string; sending?: boolean };
 /** What an owner and one finder said to each other. `open` while they can still write. */
 export type Talk = { finder: string; notes: Note[]; open: boolean; paid: bigint; paidAt: number };
-
-/** A chat as the contract keeps it. */
-type Side = { keys: { sign: Uint8Array; seal: Uint8Array }; last: bigint };
-export type Chat = {
-  claim: number;
-  finder: string;
-  owner_side: Side;
-  finder_side: Side;
-  notes: { from_owner: boolean; at: bigint; body: Uint8Array }[];
-  paid: bigint;
-  paid_at: bigint;
-};
-
-export const chat = async (id: string, claim: number): Promise<Chat | undefined> =>
-  scValToNative(await ask(live.veetag, 'chat', [bytes(toBytes(id)), whole(claim, 'u32')])) ?? undefined;
-
-/** The key to one chat, for whichever side this phone is on. */
-export const lockTo = (keys: Keys, id: string, claim: number, { owner_side, finder_side }: Chat, amOwner: boolean) =>
-  lockOf(keys, id, claim, { owner: owner_side.keys.seal, finder: finder_side.keys.seal }, amOwner);
 
 /** Say you have it. The first message goes along in the same step. */
 export async function found(secret: string, finder: string, words: string): Promise<Doing> {
@@ -53,7 +36,6 @@ export const dropClaim = (secret: string) => act([live.veetag, 'drop_claim', [id
 
 /** Send a message. No fingerprint, unless this phone is new to the chat. */
 export async function say(id: string, claim: number, me: string, words: string): Promise<Doing> {
-  const written = BigInt(Date.now());
   const tag = bytes(toBytes(id));
   const [keys, before] = await Promise.all([chatKeys(id), chat(id, claim)]);
   if (before?.finder === me && !sameBytes(before.finder_side.keys.sign, keys.sign.rawPublicKey()))
@@ -62,12 +44,7 @@ export async function say(id: string, claim: number, me: string, words: string):
   return carry(live.veetag, 'leave_note', async () => {
     const now = await chat(id, claim);
     if (!now) throw new Refused('leave_note', 7);
-    const fromOwner = now.finder !== me;
-    const { last } = fromOwner ? now.owner_side : now.finder_side;
-    const body = bytes(await seal(await lockTo(keys, id, claim, now, fromOwner), pad(words)));
-    const number = whole(written > last ? written : last + 1n, 'u64');
-    const signed = keys.sign.sign(message(symbol('note'), person(live.veetag), tag, whole(claim, 'u32'), number, body));
-    return [tag, nativeToScVal(fromOwner), number, body, bytes(signed)];
+    return noteFor(keys, id, now, now.finder !== me, words);
   });
 }
 

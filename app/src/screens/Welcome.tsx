@@ -37,9 +37,14 @@ export function Welcome() {
         <Button className="button" data-glass="0.14" disabled={!!busy} onClick={signIn}>
           I already have an account
         </Button>
-        <Button className="link" onClick={() => go({ name: 'scan' })}>
-          Found something? Scan its tag
-        </Button>
+        <div className="links">
+          <Button className="link" onClick={() => go({ name: 'scan' })}>
+            Scan a tag
+          </Button>
+          <Button className="link" onClick={() => go({ name: 'try' })}>
+            Try being the finder
+          </Button>
+        </div>
         <p className="soft tiny">
           No password needed. By starting, you agree to our <TermsLink /> and <PrivacyLink />.
         </p>

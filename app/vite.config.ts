@@ -13,6 +13,7 @@ function sponsor(): Plugin {
   > = {
     '/api/send': () => import('./api/send.ts'),
     '/api/ring': () => import('./api/ring.ts'),
+    '/api/try': () => import('./api/try.ts'),
   };
   const handle: Connect.NextHandleFunction = async (req, res, next) => {
     const service = services[req.url ?? ''];

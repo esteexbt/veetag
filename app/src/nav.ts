@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 
 /** Pages anyone can open, signed in or not. Each has its own address: /scan, /terms and so on. */
-const openPages = ['scan', 'stickers', 'privacy', 'terms'] as const;
+const openPages = ['scan', 'stickers', 'try', 'privacy', 'terms'] as const;
 type Open = (typeof openPages)[number];
 export const isOpen = (view: View) => openPages.some((name) => name === view.name) || view.name === 'finder';
 
