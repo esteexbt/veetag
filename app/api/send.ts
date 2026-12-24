@@ -23,7 +23,7 @@ const accountCode = 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c100
 const MAX_FEE = 60_000_000n; // 6 test XLM. Most calls cost a tiny part of that, but once a month one also pays a contract's rent.
 const passkeyChecker = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F';
 const TIP = '20000'; // Offer more than the minimum, so a busy network doesn't leave people waiting.
-const LANES = 8; // One account can only send one transaction at a time.
+const LANES = 24; // One account can only send one transaction at a time.
 
 /** The only things this service pays for. */
 const allowed: Record<string, string[]> = {
@@ -85,8 +85,21 @@ export const maxDuration = 60;
 const refuse = (status: number, error: string) => Response.json({ success: false, error }, { status });
 const BUSY = 'Stellar is busy. Try again.';
 
+/** Opens one lane that isn't yet, so nobody has to wait for that in the middle of something. */
+async function openNext(): Promise<void> {
+  const lanes = Array.from({ length: LANES }, (_, n) => lane(n));
+  const keys = lanes.map((key) => xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: key.xdrAccountId() })));
+  const { entries } = await server.getLedgerEntries(...keys);
+  const opened = new Set(entries.map(({ key }) => key.toXdr('base64')));
+  const next = lanes.find((_, n) => !opened.has(keys[n].toXdr('base64')));
+  if (next) await open(next);
+}
+
 /** The app calls this when it opens, so the first real request finds the service awake. */
-export const GET = () => new Response('ok');
+export async function GET(): Promise<Response> {
+  if (hasSeed) await openNext().catch(console.error);
+  return new Response('ok');
+}
 
 export async function POST(request: Request): Promise<Response> {
   if (!hasSeed) return refuse(500, NO_SEED);

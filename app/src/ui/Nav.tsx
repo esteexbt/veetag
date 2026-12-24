@@ -2,6 +2,7 @@ import { MessageCircle, ScanLine, Tag as TagIcon, Wallet } from 'lucide-preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { go, type View } from '../nav.ts';
 import { Button } from './Button.tsx';
+import { Counted } from './Count.tsx';
 import { lensMap } from './liquid.ts';
 
 // Only Chrome and Android browsers can bend live content. Others get clear glass.
@@ -15,7 +16,7 @@ const places = [
 ] as const;
 
 /** The menu. It stays put while pages move, and its marker slides to where you went. */
-type Props = { here: View['name']; hidden: boolean; news: boolean };
+type Props = { here: View['name']; hidden: boolean; news: number };
 export function Nav({ here, hidden, news }: Props) {
   const bar = useRef<HTMLElement>(null);
   const [map, setMap] = useState<{ url: string; w: number; h: number }>();
@@ -53,13 +54,13 @@ export function Nav({ here, hidden, news }: Props) {
         {places.map(({ view, name, Icon }) => (
           <Button
             key={view}
-            aria-label={name}
+            aria-label={view === 'chats' && news ? `${name}, ${news} new` : name}
             aria-current={view === here ? 'page' : undefined}
-            aria-description={news && view === 'chats' ? 'You have a new message' : undefined}
             onClick={() => go({ name: view })}
           >
-            <Icon size={24} strokeWidth={view === here ? 2.1 : 1.6} />
-            {news && view === 'chats' && <i className="dot" />}
+            <Counted count={view === 'chats' ? news : 0}>
+              <Icon size={24} strokeWidth={view === here ? 2.1 : 1.6} />
+            </Counted>
           </Button>
         ))}
       </nav>

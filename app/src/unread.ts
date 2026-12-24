@@ -26,14 +26,18 @@ export function forgetSeen() {
   changed();
 }
 
-/** `theirs` is when the other person last wrote, if theirs is the last word. */
-export type Unread = { key: string; open: boolean; theirs?: number };
-export const isNew = ({ key, open, theirs = 0 }: Unread) => open && theirs > (seen()[key] ?? 0);
+/** `theirs` is when the other person wrote each thing they said since this side last did. */
+export type Unread = { key: string; open: boolean; theirs: number[] };
+/** How many messages in a chat this phone hasn't shown yet. */
+export function newIn({ key, open, theirs }: Unread): number {
+  const last = seen()[key] ?? 0;
+  return open ? theirs.filter((at) => at > last).length : 0;
+}
 
-/** How many chats have something new, on the menu and on the app's own icon. */
+/** How many new messages there are in all, for the menu and the app's own icon. */
 export function useUnread(chats: Unread[] = []): number {
   useChanges();
-  const count = chats.filter(isNew).length;
+  const count = chats.reduce((sum, chat) => sum + newIn(chat), 0);
   if (count) navigator.setAppBadge?.(count).catch(() => {});
   else navigator.clearAppBadge?.().catch(() => {});
   return count;

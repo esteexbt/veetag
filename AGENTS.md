@@ -63,6 +63,7 @@ The app, in `app/src`. Each file has one job, said in its first lines.
 - `styles/`: in the order `index.css` lists them, which decides which rule wins
 - `things.ts`: this person's tags, money and finds, as the pages use them
 - `live.ts`: keeps what's on screen fresh, and undoes a change if Stellar says no. `kept.ts` is what it remembers, `safe.ts` is where chats are kept, locked
+- `post.ts`: messages on their way. Each goes to the other phone and to Stellar at the same moment, and waits here until it is final. `unread.ts` counts the new ones
 - `problems.ts`: what people are told when something goes wrong. A contract's error is a number that means different things in different contracts, so `errors.ts` keeps which action it came from
 - `link.ts`: what is written in a sticker's code
 - `feel.ts`: the small buzzes, on phones that allow it

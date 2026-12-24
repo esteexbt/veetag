@@ -3,17 +3,19 @@ import { scValToNative } from '@stellar/stellar-sdk';
 import { sameBytes, toBytes, toText } from '../bytes.ts';
 import { Refused } from '../errors.ts';
 import { act, carry } from './act.ts';
+import { once, saidAt, unpack } from './bundle.ts';
 import { lockOf, shown } from './keys.ts';
-import type { Doing } from './line.ts';
+import { allDone, type Doing } from './line.ts';
 import { ask } from './network.ts';
-import { chat, lockTo, noteFor } from './note.ts';
+import { type Chat, chat, lockTo, noteFor } from './note.ts';
 import { chatKeys } from './passkey.ts';
 import { openHalf, pad, seal, unpad, unseal } from './seal.ts';
 import { idOf, look, nameOf, prove, read } from './sticker.ts';
 import live from './testnet.json' with { type: 'json' };
 import { bytes, person } from './values.ts';
 
-export type Note = { fromOwner: boolean; at: number; text: string; sending?: boolean };
+/** `state` is only for messages of ours that Stellar may not have yet. */
+export type Note = { fromOwner: boolean; at: number; text: string; key?: string; state?: 'sending' | 'failed' };
 /** What an owner and one finder said to each other. `open` while they can still write. */
 export type Talk = { finder: string; notes: Note[]; open: boolean; paid: bigint; paidAt: number };
 
@@ -34,18 +36,30 @@ export async function found(secret: string, finder: string, words: string): Prom
 
 export const dropClaim = (secret: string) => act([live.veetag, 'drop_claim', [idOf(secret)]]);
 
-/** Send a message. No fingerprint, unless this phone is new to the chat. */
+/** Each chat as it was last read, so a message can go without asking for it again. */
+const lately = new Map<string, Chat>();
+const readChat = async (id: string, claim: number): Promise<Chat | undefined> => {
+  const now = await chat(id, claim);
+  if (now) lately.set(`${id} ${claim}`, now);
+  return now;
+};
+
+/** Send a note. No fingerprint, unless this phone is new to the chat. */
 export async function say(id: string, claim: number, me: string, words: string): Promise<Doing> {
-  const tag = bytes(toBytes(id));
-  const [keys, before] = await Promise.all([chatKeys(id), chat(id, claim)]);
-  if (before?.finder === me && !sameBytes(before.finder_side.keys.sign, keys.sign.rawPublicKey()))
-    await act([live.veetag, 'change_keys', [tag, shown(keys)]]);
-  // Written when its turn comes: by then anything sent before it, like the claim itself, is in.
-  return carry(live.veetag, 'leave_note', async () => {
-    const now = await chat(id, claim);
-    if (!now) throw new Refused('leave_note', 7);
-    return noteFor(keys, id, now, now.finder !== me, words);
-  });
+  const keys = await chatKeys(id);
+  let now = lately.get(`${id} ${claim}`) ?? (await readChat(id, claim));
+  if (!now) {
+    await allDone(); // The claim itself may still be on its way.
+    now = await readChat(id, claim);
+  }
+  if (!now) throw new Refused('leave_note', 7);
+  const { finder, finder_side } = now;
+  if (finder === me && !sameBytes(finder_side.keys.sign, keys.sign.rawPublicKey())) {
+    await (await act([live.veetag, 'change_keys', [bytes(toBytes(id)), shown(keys)]])).done;
+    now = (await readChat(id, claim))!;
+  }
+  const from = now;
+  return carry(live.veetag, 'leave_note', () => noteFor(keys, id, from, finder !== me, words));
 }
 
 /** Finished chats never change, so each is read once. Unlocked words stay in memory only. */
@@ -55,16 +69,18 @@ const finished = new Map<string, Talk>();
 export async function talk(id: string, claim: number, me: string): Promise<Talk | undefined> {
   const slot = `${me} ${id} ${claim}`;
   if (finished.has(slot)) return finished.get(slot);
-  const [now, tag, keys] = await Promise.all([chat(id, claim), read(bytes(toBytes(id))), chatKeys(id)]);
+  const [now, tag, keys] = await Promise.all([readChat(id, claim), read(bytes(toBytes(id))), chatKeys(id)]);
   if (!now) return undefined;
   const lock = await lockTo(keys, id, claim, now, now.finder !== me);
-  const notes = await Promise.all(
-    now.notes.map(async ({ from_owner: fromOwner, at, body }) => {
+  const opened = await Promise.all(
+    now.notes.map(async ({ from_owner: fromOwner, at, body }): Promise<Note[]> => {
       const words = await unseal(lock, body);
-      const text = words === undefined ? "This message can't be read on this phone." : unpad(words);
-      return { fromOwner, at: Number(at), text };
+      if (words === undefined)
+        return [{ fromOwner, at: Number(at), text: "This message can't be read on this phone." }];
+      return unpack(unpad(words)).map(({ key, text }) => ({ fromOwner, at: saidAt(key, Number(at)), text, key }));
     }),
   );
+  const notes = once(opened.flat());
   const open = !!tag?.finder && tag.claims === claim;
   const all = { finder: now.finder, notes, open, paid: now.paid, paidAt: Number(now.paid_at) };
   // The chat and the tag are read at the same moment, and a payment can land in between.

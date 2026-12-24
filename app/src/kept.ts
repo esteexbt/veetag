@@ -6,7 +6,7 @@ const kept = new Map<string, unknown>();
 /** Kept on the phone too, for the next visit. */
 const lasting = ['tags', 'balance'];
 /** Kept on the phone, but locked, because they are private words. */
-const isPrivate = (name: string) => name === 'chats' || name === 'history' || name.startsWith('chat ');
+const isPrivate = (name: string) => name === 'chats' || name === 'history' || /^(chat|out) /.test(name);
 const slot = (name: string) => `veetag.kept.2.${name}`;
 
 type Hear = (name: string, value: unknown) => void;

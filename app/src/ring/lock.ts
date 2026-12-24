@@ -5,7 +5,7 @@ import { toBytes } from '../bytes.ts';
 /** One device's address, as its browser gives it. */
 export type Device = { url: string; key: string; auth: string };
 
-const LENGTH = 700; // Every notification is this long, so its size says nothing.
+const LENGTH = 1400; // Every notification is this long, so its size says nothing.
 const RECORD = 4096; // The longest a push service has to take.
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' };
 const text = new TextEncoder();

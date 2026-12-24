@@ -2,14 +2,16 @@ import { ChevronRight, MessageCircle } from 'lucide-preact';
 import type { Find, Talk } from '../chain/index.ts';
 import { useLive } from '../live.ts';
 import { go, type View } from '../nav.ts';
+import { withPost } from '../post.ts';
 import { chain, claims, loadTags } from '../things.ts';
 import { Problem } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
+import { Counted } from '../ui/Count.tsx';
 import { beside } from '../ui/icons.ts';
 import { KindIcon } from '../ui/kinds.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Gap } from '../ui/Top.tsx';
-import { isNew, type Unread, useUnread } from '../unread.ts';
+import { newIn, type Unread, useUnread } from '../unread.ts';
 import { ago, money, shortDate } from '../words.ts';
 
 type Row = { key: string; name: string; kind: string; text: string; at: number; view: View } & Unread;
@@ -35,13 +37,14 @@ async function load(me: string): Promise<Row[]> {
   const found = finds.map((find): Known => ({ ...find, name: 'You found this', kind: 'other', owner: false }));
   const rows = await Promise.all(
     [...mine, ...found].map(async ({ id, claim, name, kind, owner }): Promise<Row | undefined> => {
-      const chat = await talk(id, claim, me);
+      const chat = withPost({ id, claim }, await talk(id, claim, me), owner);
       const last = chat?.notes.at(-1);
       if (!chat || !(chat.open || chat.paid || last)) return undefined; // Nobody said anything, and nothing came of it.
       const secret = scanned.get(id);
       const view: View = !owner && chat.open && secret ? { name: 'finder', secret } : { name: 'chat', id, claim };
       const at = chat.paidAt || last?.at || 0;
-      const theirs = last && last.fromOwner !== owner ? last.at : undefined;
+      const mine = chat.notes.findLastIndex(({ fromOwner }) => fromOwner === owner);
+      const theirs = chat.notes.slice(mine + 1).map(({ at }) => at);
       return { theirs, key: `${id} ${claim}`, name, kind, text: lastWords(chat, owner), at, open: chat.open, view };
     }),
   );
@@ -54,10 +57,11 @@ const Rows = ({ rows }: { rows: Row[] }) => (
   <section className="glass rows" data-glass="0.64">
     {rows.map((row) => (
       <Button className="row" key={row.key} onClick={() => go(row.view)}>
-        <span className="round">
-          <KindIcon kind={row.kind} />
-          {isNew(row) && <i className="dot" role="img" aria-label="New message" />}
-        </span>
+        <Counted count={newIn(row)}>
+          <span className="round">
+            <KindIcon kind={row.kind} />
+          </span>
+        </Counted>
         <span>
           <b>{row.name}</b>
           <small className="cut">{row.text}</small>
@@ -87,8 +91,8 @@ const Opening = () => (
   </section>
 );
 
-/** How many chats have something new. Kept fresh on every page, so the menu can say so. */
-export function useNewChats(me: string | null): number {
+/** How many new messages there are. Kept fresh on every page, so the menu can say so. */
+export function useNewMessages(me: string | null): number {
   const { value } = useLive(async () => (me ? load(me) : []), 12000, [me], me ? 'chats' : undefined);
   return useUnread(me ? value : []);
 }

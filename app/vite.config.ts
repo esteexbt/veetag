@@ -9,7 +9,7 @@ function sponsor(): Plugin {
   process.env.SPONSOR_SEED ||= randomBytes(32).toString('hex');
   const services: Record<
     string,
-    () => Promise<{ GET: () => Response; POST: (request: Request) => Promise<Response> }>
+    () => Promise<{ GET: () => Response | Promise<Response>; POST: (request: Request) => Promise<Response> }>
   > = {
     '/api/send': () => import('./api/send.ts'),
     '/api/ring': () => import('./api/ring.ts'),
@@ -24,7 +24,7 @@ function sponsor(): Plugin {
     const { origin, host = '' } = req.headers;
     const headers = { host, ...(origin && { origin }) };
     const ask = () => new Request(`http://localhost${req.url}`, { method: 'POST', body, headers });
-    const answer = req.method === 'POST' ? await POST(ask()) : GET();
+    const answer = req.method === 'POST' ? await POST(ask()) : await GET();
     res.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? 'text/plain' });
     res.end(await answer.text());
   };

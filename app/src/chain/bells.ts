@@ -5,7 +5,8 @@ import { nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { toBytes, toText } from '../bytes.ts';
 import { type Device, lockFor } from '../ring/lock.ts';
 import { carry } from './act.ts';
-import { type Find, myFinds } from './chats.ts';
+import { saidAt, type Word } from './bundle.ts';
+import { type Find, myFinds, type Note } from './chats.ts';
 import type { Keys } from './keys.ts';
 import { allDone } from './line.ts';
 import { ask } from './network.ts';
@@ -90,8 +91,11 @@ export async function bellsOf(me: string, tags: Mine[]): Promise<Where[]> {
   return [...finds.filter((_, i) => holding[i]), ...tags];
 }
 
-/** `note`: a message. `found`: they have it. `drop`: they can't return it. `paid`: go and look. */
-export type News = { kind: 'note' | 'found' | 'drop' | 'paid'; text?: string };
+/**
+ * `note`: a message. `found`: they have it. `drop`: they can't return it. `paid`: go and
+ * look. `key` and `proof` let the other phone show a message before Stellar has it.
+ */
+export type News = { kind: 'note' | 'found' | 'drop' | 'paid'; text?: string; key?: string; proof?: string };
 
 /** Ring one device. Its push service says whether it knows the address. */
 export async function ringDevice(device: Device, news: object): Promise<boolean> {
@@ -114,8 +118,58 @@ async function listeners({ id, claim }: Find, me: string, secret?: string): Prom
   return now ? devicesOn(now.finder_side.keys.sign, await lockTo(keys, id, claim, now, true)) : [];
 }
 
-/** Ring the other side. The owner's bell needs the sticker's secret, which the finder has. */
-export async function ring({ id, claim }: Find, me: string, news: News, secret?: string): Promise<void> {
-  const devices = await listeners({ id, claim }, me, secret);
-  await Promise.all(devices.map((device) => ringDevice(device, { ...news, id, claim })));
+const FRESH = 60_000;
+type Asked<T> = { at: number; answer: Promise<T> };
+const phones = new Map<string, Asked<Device[]>>();
+/** Who to ring, looked up at most once a minute. Asking when a chat opens makes the first message quick. */
+export function getReady(find: Find, me: string, secret?: string): Promise<Device[]> {
+  const slot = `${me} ${find.id} ${find.claim}`;
+  const before = phones.get(slot);
+  if (before && Date.now() - before.at < FRESH) return before.answer;
+  const answer = listeners(find, me, secret);
+  phones.set(slot, { at: Date.now(), answer });
+  // Nobody there, or no answer: look again next time.
+  answer.then((found) => found.length || phones.delete(slot)).catch(() => phones.delete(slot));
+  return answer;
+}
+
+/** Ring the other side. The owner's bell needs the sticker's secret, which the finder has. Says if any phone was reached. */
+export async function ring(find: Find, me: string, news: News, secret?: string): Promise<boolean> {
+  const devices = await getReady(find, me, secret);
+  const rang = await Promise.all(devices.map((device) => ringDevice(device, { ...news, ...find })));
+  if (rang.includes(false)) phones.delete(`${me} ${find.id} ${find.claim}`); // An address has changed.
+  return rang.includes(true);
+}
+
+const locks = new Map<string, { lock: CryptoKey; amOwner: boolean }>();
+/** The key only the two sides of this chat have. */
+async function chatLockOf({ id, claim }: Find, me: string) {
+  const slot = `${me} ${id} ${claim}`;
+  const before = locks.get(slot);
+  if (before) return before;
+  const [keys, now] = await Promise.all([chatKeys(id), chat(id, claim)]);
+  if (!now) return undefined;
+  const amOwner = now.finder !== me;
+  const made = { lock: await lockTo(keys, id, claim, now, amOwner), amOwner };
+  locks.set(slot, made);
+  return made;
+}
+const about = async (fromOwner: boolean, { key, text }: Word) =>
+  `${fromOwner} ${key} ${toText(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))))}`;
+
+/** Shows that a message came from the other side of this chat, and from nobody else who can ring. */
+export async function vouch(find: Find, me: string, word: Word): Promise<string | undefined> {
+  const mine = await chatLockOf(find, me);
+  return mine && toText(await seal(mine.lock, await about(mine.amOwner, word)));
+}
+
+/** A message straight from a notification, if it is really from the other side. */
+export async function hear(find: Find, me: string, word: Word, proof: string): Promise<Note | undefined> {
+  const mine = await chatLockOf(find, me);
+  if (!mine) return undefined;
+  if ((await unseal(mine.lock, toBytes(proof))) !== (await about(!mine.amOwner, word))) {
+    locks.delete(`${me} ${find.id} ${find.claim}`); // They may have a new phone, with new keys.
+    return undefined;
+  }
+  return { fromOwner: !mine.amOwner, at: saidAt(word.key, Math.floor(Date.now() / 1000)), ...word };
 }

@@ -20,6 +20,9 @@ async function words({ kind, id, text }) {
   if (kind === 'paid') return ['News about your reward', 'Open Veetag and check it says Paid before you hand it over.'];
 }
 
+/** An iPhone stops notifications for a site that doesn't show one every time. */
+const mustShow = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent);
+
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(clients.claim()));
 
@@ -41,24 +44,27 @@ self.addEventListener('push', (event) =>
       if (!said) return;
       const open = await clients.matchAll({ type: 'window', includeUncontrolled: true });
       const looking = open.find((page) => page.visibilityState === 'visible');
-      if (looking) return looking.postMessage({ news, title: said[0] });
+      // Every open page hears the words, so they are there when someone comes back to it.
+      for (const page of open) page.postMessage({ news, title: page === looking ? said[0] : undefined });
+      if (looking && !mustShow) return;
       await self.registration.showNotification(said[0], {
         body: said[1],
         icon: '/icon-192.png',
         badge: '/badge.png',
         tag: `${news.id}.${news.claim}`,
         renotify: true,
-        data: { id: news.id, claim: news.claim },
+        data: news,
       });
     })(),
   ),
 );
 
 self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
+  // Once the chat is on screen, the page puts the notification away. Until then it holds the message.
   event.waitUntil(
     (async () => {
-      const { id, claim } = event.notification.data ?? {};
+      const { id, claim, kind } = event.notification.data ?? {};
+      if (kind !== 'note') event.notification.close();
       const [page] = await clients.matchAll({ type: 'window', includeUncontrolled: true });
       if (!page) return clients.openWindow(id ? `/#chat=${id}.${claim}` : '/');
       await page.focus();

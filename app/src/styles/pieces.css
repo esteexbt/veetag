@@ -56,8 +56,11 @@
 .nav button { position: relative; height: 52px; border-radius: 26px; display: grid; place-items: center; padding: 0; transition: color 0.25s, scale 0.35s var(--give); }
 .nav button[aria-current] { color: var(--blue); }
 
-/* Something new. */
-.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
-.nav .dot { position: absolute; top: 11px; left: 50%; margin-left: 7px; box-shadow: 0 0 0 2px #fff; }
-.row .round { position: relative; }
-.row .dot { position: absolute; top: 1px; right: 1px; width: 12px; height: 12px; box-shadow: 0 0 0 2px #fff; }
+/* A number on an icon. The icon is cut away around it, so its line stops and carries on. */
+@property --gap { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.counted { --x: 20px; --y: 4px; --size: 15px; position: relative; display: grid; flex: none; transition: --gap 0.3s var(--settle); }
+.counted.some { --gap: calc(var(--size) / 2 + 2px); }
+.cut-out { display: grid; mask: radial-gradient(circle at var(--x) var(--y), transparent var(--gap), #000 calc(var(--gap) + 0.4px)); }
+.count { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; min-width: var(--size); height: var(--size); padding: 0 3px; border-radius: 9px; display: grid; place-items: center; background: var(--orange); color: var(--navy); font-size: 10.5px; font-weight: 700; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; animation: pop-in 0.4s var(--give); }
+.row .counted { --x: 37px; --y: 7px; --size: 18px; }
+.row .count { display: grid; font-size: 12px; font-weight: 700; line-height: 1; }

@@ -1,20 +1,21 @@
 import { ArrowUp, Lock } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Note, Talk } from '../chain/index.ts';
-import { feel } from '../feel.ts';
-import { peek, put } from '../kept.ts';
-import { behind, later, useLive } from '../live.ts';
-import { explain } from '../problems.ts';
-import { chain, claims, now, talkName } from '../things.ts';
+import { useLive } from '../live.ts';
+import { post, postAgain, usePost, warmUp, withPost } from '../post.ts';
+import { chain, talkName } from '../things.ts';
 import { saw } from '../unread.ts';
 import { ago } from '../words.ts';
-import { Problem } from './Bits.tsx';
 import { Button } from './Button.tsx';
 import { thin } from './icons.ts';
 
 type Which = { me: string; id: string; claim: number };
-export const useTalk = ({ me, id, claim }: Which) =>
-  useLive(async () => (await chain()).talk(id, claim, me), 4000, [id, claim], talkName(id, claim)).value;
+/** A chat, kept fresh, with every message that is still on its way in it. */
+export function useTalk({ me, id, claim }: Which): Talk | undefined {
+  usePost();
+  const { value } = useLive(async () => (await chain()).talk(id, claim, me), 2000, [id, claim], talkName(id, claim));
+  return withPost({ id, claim }, value, value?.finder !== me);
+}
 
 const GLIDE = { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 const NEAR = 40; // This close to the end counts as looking at the newest message.
@@ -69,39 +70,14 @@ function useShorterPage() {
   }, []);
 }
 
-/** Shows the message at once and sends it behind the page. `failed` runs if it never got there. */
-async function send({ me, id, claim }: Which, owner: boolean, text: string, failed: (error: unknown) => void) {
-  const slot = talkName(id, claim);
-  const before = peek<Talk>(slot);
-  if (!before) return;
-  const note: Note = { fromOwner: owner, at: now(), text, sending: true };
-  put(slot, { ...before, notes: [...before.notes, note] });
-  const undo = (error: unknown) => {
-    const still = peek<Talk>(slot)!;
-    put(slot, { ...still, notes: still.notes.filter((one) => one !== note) });
-    failed(error);
-    return true;
-  };
-  try {
-    const { nameOf, ring, say } = await chain();
-    const { sent, done } = await say(id, claim, me, text);
-    behind(done, { undo });
-    const secret = claims().find((mine) => nameOf(mine.secret) === id)?.secret;
-    // Stellar has taken it, so ring now. They may put the phone away before it's final.
-    later(sent, () => ring({ id, claim }, me, { kind: 'note', text }, secret));
-  } catch (error) {
-    undo(error);
-  }
-}
-
 /** The box to write in. */
-function Write({ ready, onSend }: { ready: boolean; onSend: (text: string, back: () => void) => void }) {
+function Write({ ready, onSend }: { ready: boolean; onSend: (text: string) => void }) {
   const [text, setText] = useState('');
   const submit = () => {
     const message = text.trim();
     if (!message || !ready) return;
     setText('');
-    onSend(message, () => setText((typed) => typed || message));
+    onSend(message);
   };
   // With a real keyboard, Enter sends and Shift+Enter starts a new line. Not while picking
   // a word in Chinese or Japanese.
@@ -134,9 +110,19 @@ function Write({ ready, onSend }: { ready: boolean; onSend: (text: string, back:
   );
 }
 
+/** The small line under a message: when, or how it is getting on. */
+function Below({ note, last, again }: { note: Note; last: boolean; again: () => void }) {
+  if (note.state === 'failed')
+    return (
+      <Button className="again" onClick={again}>
+        Not sent. Tap to try again
+      </Button>
+    );
+  return last && <small>{note.state ? 'Sending…' : ago(note.at)}</small>;
+}
+
 /** Private messages between the owner and one finder. Finished chats can be read, not added to. */
 export function Chat({ talk, owner, ...which }: Which & { talk?: Talk; owner: boolean }) {
-  const [problem, setProblem] = useState('');
   const notes = talk?.notes;
   const open = !talk || talk.open;
   const { box, onScroll } = useNewest(notes, owner);
@@ -151,14 +137,9 @@ export function Chat({ talk, owner, ...which }: Which & { talk?: Talk; owner: bo
     document.addEventListener('visibilitychange', look);
     return () => document.removeEventListener('visibilitychange', look);
   }, [newest]);
-  const onSend = (text: string, back: () => void) => {
-    setProblem('');
-    send(which, owner, text, (error) => {
-      back();
-      setProblem(explain(error));
-      feel('bad');
-    });
-  };
+  useEffect(() => {
+    if (open) warmUp(which, which.me).catch(console.error);
+  }, [which.id, which.claim, open]);
   return (
     <>
       <p className="private">
@@ -174,15 +155,17 @@ export function Chat({ talk, owner, ...which }: Which & { talk?: Talk; owner: bo
           const mine = note.fromOwner === owner;
           const last = notes[i + 1]?.fromOwner !== note.fromOwner; // The last one before the other side speaks.
           return (
-            <div key={`${note.at}${i}`} className={`said${mine ? ' mine' : ''}${i >= old.current! ? ' new' : ''}`}>
+            <div
+              key={note.key || `${note.at}${i}`}
+              className={`said${mine ? ' mine' : ''}${i >= old.current! ? ' new' : ''}`}
+            >
               <p className="bubble">{note.text}</p>
-              {last && <small>{note.sending ? 'Sending…' : ago(note.at)}</small>}
+              <Below note={note} last={last} again={() => postAgain({ id: which.id, claim: which.claim }, which.me)} />
             </div>
           );
         })}
       </div>
-      <Problem>{problem}</Problem>
-      {open && <Write ready={!!talk} onSend={onSend} />}
+      {open && <Write ready={!!talk} onSend={(text) => post({ id: which.id, claim: which.claim }, which.me, text)} />}
     </>
   );
 }

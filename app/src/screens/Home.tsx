@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import type { Mine } from '../chain/index.ts';
 import { useLive } from '../live.ts';
 import { go } from '../nav.ts';
+import { withPost } from '../post.ts';
 import { chain, type List, now, useTags, WINDOW } from '../things.ts';
 import { Problem } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -55,7 +56,7 @@ function FoundCard({ tag }: Of) {
   const { id, claims, owner } = tag;
   const { value: note } = useLive(
     async () => {
-      const talk = await (await chain()).talk(id, claims, owner);
+      const talk = withPost({ id, claim: claims }, await (await chain()).talk(id, claims, owner), true);
       return talk?.notes.findLast(({ fromOwner }) => !fromOwner)?.text ?? '';
     },
     6000,

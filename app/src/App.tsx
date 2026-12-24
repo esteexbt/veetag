@@ -3,12 +3,13 @@ import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { lookAgain } from './live.ts';
 import { go, here, isTab, type Page, usePages, type View } from './nav.ts';
 import { notify } from './notice.ts';
+import { type Letter, receive } from './post.ts';
 import { explain } from './problems.ts';
 import { endOffer, keepBell, offered, turnOn, useBell } from './ring/bell.ts';
 import { Account } from './screens/Account.tsx';
 import { Add } from './screens/Add.tsx';
 import { ChatPage } from './screens/ChatPage.tsx';
-import { Chats, useNewChats } from './screens/Chats.tsx';
+import { Chats, useNewMessages } from './screens/Chats.tsx';
 import { Found } from './screens/Found.tsx';
 import { Home } from './screens/Home.tsx';
 import { PrivacyPage, TermsPage } from './screens/Legal.tsx';
@@ -105,7 +106,13 @@ function useWarmUp(me: string | null) {
 }
 
 /** What the service worker says: news that arrived, or a notification someone tapped. */
-type Heard = { title?: string; news?: { id: string }; open?: { id: string; claim: number } };
+type Heard = { title?: string; news?: Letter; open?: { id: string; claim: number } };
+
+/** Messages in notifications nobody has opened yet. Stellar may not have the newest one. */
+async function showWhatRang(me: string) {
+  const worker = await navigator.serviceWorker?.getRegistration();
+  for (const { data } of (await worker?.getNotifications()) ?? []) if (data?.kind === 'note') await receive(data, me);
+}
 
 /** News while Veetag is open shows up here, not as a notification. */
 function useNews(me: string | null) {
@@ -118,10 +125,12 @@ function useNews(me: string | null) {
       const now = here();
       const reading = (id: string) => now.name === 'chat' && now.id === id;
       if (open && !reading(open.id)) go({ name: 'chat', ...open });
+      if (news?.kind === 'note') receive(news, me).catch(console.error);
       if (news && title && !reading(news.id) && now.name !== 'finder') notify(title, 'good');
       lookAgain();
     };
     navigator.serviceWorker?.addEventListener('message', hear);
+    showWhatRang(me).catch(console.error);
     return () => {
       clearTimeout(wait);
       document.removeEventListener('visibilitychange', check);
@@ -140,7 +149,7 @@ export function App() {
   const { id, view, me, top } = pages.at(-1)!;
   useWarmUp(me);
   useNews(me);
-  const news = useNewChats(me) > 0;
+  const news = useNewMessages(me);
   useLayoutEffect(() => scrollTo(0, top), [id]); // After the backdrop has measured the gap.
   const corner = hasCorner(view, me);
   return (

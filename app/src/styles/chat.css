@@ -26,3 +26,4 @@
 .write .round { width: 54px; height: 54px; background: var(--navy); color: #fff; }
 .write .round:disabled { opacity: 0.45; }
 .eye { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: #0e1b3d; }
+.said .again { display: block; margin: 6px 6px 0 auto; padding: 2px 0; font-size: 12px; font-weight: 500; color: var(--danger); }

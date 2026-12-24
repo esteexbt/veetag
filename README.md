@@ -94,6 +94,7 @@ There is no third way out. We can't move the money, and neither can anyone else.
 You agree where to meet inside Veetag, so nobody has to share a phone number.
 
 - **Only you two can read it.** Messages are end-to-end encrypted on your phones. Veetag, Stellar and anyone else who scans the sticker see scrambled bytes.
+- **It arrives almost at once.** With notifications on, a message goes straight to the other phone, still encrypted, while Stellar saves it behind. Lose your network and it waits on your phone and goes when you're back.
 - **One fingerprint, then just type.** Your phone gets a separate key for each chat. It can write messages and nothing else, so you're never asked for your passkey to say "on my way".
 - **It's still there afterwards.** Look back at the day your bag came home, on every phone your passkey reaches.
 - **You'll hear about it.** "Your black backpack has been found" arrives as a real notification, even with Veetag closed. So does every reply. The item's name is filled in on your own phone, and we can't read what a notification says.
@@ -189,7 +190,7 @@ cargo test
 npm --prefix app test
 ```
 
-There are 49 contract tests and 41 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
+There are 49 contract tests and 46 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
 
 `npm --prefix app run check` checks every type and runs the linter.
 
