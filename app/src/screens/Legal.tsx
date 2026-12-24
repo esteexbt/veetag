@@ -59,6 +59,10 @@ export function PrivacyPage() {
             Where to send your notifications. Only the other side of a chat can open that, and anyone holding your
             sticker can open yours as an owner.
           </li>
+          <li>
+            Where to tell you about money. Only our server can open that one. It needs it to ring you when a payment
+            lands, and it keeps no copy.
+          </li>
         </ul>
 
         <h2>What passes through others</h2>

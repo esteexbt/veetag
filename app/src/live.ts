@@ -61,7 +61,7 @@ export async function behind(done: Promise<unknown>, { undo, busy, good, sent }:
 }
 
 /** One more thing to do once it is final. If it never is, `behind` has already said so. */
-export const later = (done: Promise<unknown>, work: () => unknown) => void done.then(work).catch(console.error);
+export const later = <T>(done: Promise<T>, work: (result: T) => unknown) => void done.then(work).catch(console.error);
 
 /** Load something, keep it fresh every few seconds, and pause while the phone is away. */
 export function useLive<T>(load: () => Promise<T>, every: number, keys: unknown[], name?: string) {

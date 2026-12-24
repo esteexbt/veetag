@@ -1,29 +1,26 @@
 // Notifications. Each side of a chat hangs a bell on Stellar with its phone's address
 // on it. The owner's can be read by whoever holds the sticker, the finder's only by
 // the owner. Hanging one needs no fingerprint: the chat key signs it.
-import { nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { xdr } from '@stellar/stellar-sdk';
 import { toBytes, toText } from '../bytes.ts';
 import { type Device, lockFor } from '../ring/lock.ts';
+import { purseWords } from '../ring/purse.ts';
 import { carry } from './act.ts';
+import { type Change, devicesOn, noticeFor } from './bell.ts';
 import { saidAt, type Word } from './bundle.ts';
 import { type Find, myFinds, type Note } from './chats.ts';
 import type { Keys } from './keys.ts';
 import { allDone } from './line.ts';
-import { ask } from './network.ts';
 import { chat, lockTo } from './note.ts';
 import { chatKeys } from './passkey.ts';
 import { keyFrom, seal, unseal } from './seal.ts';
 import { nameOf, read } from './sticker.ts';
 import type { Mine } from './tags.ts';
 import live from './testnet.json' with { type: 'json' };
-import { bytes, message, person, symbol, whole } from './values.ts';
+import { bytes } from './values.ts';
 
 /** A tag this person owns, or a thing they found. */
 export type Where = { secret: string } | Find;
-/** `gone` is an old address to take off. `again` hangs the bell even if nothing changed, as bells only last 60 days. */
-export type Change = { device?: Device; gone?: string; again?: boolean };
-
-const ROOM = 1900; // How many letters fit on one bell.
 const ownerLock = (secret: string) => keyFrom(toBytes(secret), 'bell');
 
 /** This phone's own bell: the key it is hung with, and what locks it. */
@@ -34,30 +31,30 @@ async function myBell(where: Where): Promise<{ keys: Keys; lock: CryptoKey } | u
   return now && { keys, lock: await lockTo(keys, id, claim, now, false) };
 }
 
-async function devicesOn(bell: Uint8Array, lock: CryptoKey): Promise<Device[]> {
-  const written: Uint8Array = scValToNative(await ask(live.doorbell, 'read', [bytes(bell)]));
-  const list = written.length ? await unseal(lock, written) : undefined;
-  return list ? JSON.parse(list) : [];
+/**
+ * The bell for money, which our server rings once it has seen the payment on Stellar. Only it
+ * can write on that one, so it is shown a signature from a chat of theirs, and hands back
+ * what to hang.
+ */
+async function purseNotice(me: string, place: Where, change: Change): Promise<xdr.ScVal | undefined> {
+  const [id, claim] = 'secret' in place ? [nameOf(place.secret)] : [place.id, place.claim];
+  const { sign } = await chatKeys(id);
+  const words = JSON.stringify({ me, id, claim, at: Date.now(), ...change });
+  const { notice } = await askPurse({ step: 'hang', words, proof: toText(sign.sign(purseWords(words))) });
+  return notice ? xdr.ScVal.fromXdr(notice, 'base64') : undefined;
 }
-
-/** What has to be written on one bell, or nothing if it already says the right thing. */
-async function noticeFor(where: Where, { device, gone, again }: Change) {
-  const mine = await myBell(where);
-  if (!mine) return undefined;
-  const bell = mine.keys.sign.rawPublicKey();
-  const before = await devicesOn(bell, mine.lock);
-  const others = before.filter(({ url }) => url !== device?.url && url !== gone);
-  const after = device ? [device, ...others] : others;
-  while (JSON.stringify(after).length > ROOM) after.pop(); // The newest few phones.
-  if (!again && JSON.stringify(after) === JSON.stringify(before)) return undefined;
-  const address = bytes(after.length ? await seal(mine.lock, JSON.stringify(after)) : new Uint8Array());
-  const number = whole(BigInt(Date.now()), 'u64');
-  const proof = mine.keys.sign.sign(message(symbol('bell'), person(live.doorbell), bytes(bell), number, address));
-  return nativeToScVal(
-    { address, bell: bytes(bell), number, proof: bytes(proof) },
-    { type: { address: ['symbol'], bell: ['symbol'], number: ['symbol'], proof: ['symbol'] } },
-  );
+async function askPurse(body: object): Promise<{ notice?: string }> {
+  const answer = await fetch('/api/purse', {
+    method: 'POST',
+    keepalive: true, // Goes out even if they close Veetag right after.
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!answer.ok) throw new Error((await answer.json()).error);
+  return answer.json();
 }
+/** Money is on its way to someone. Our server waits until it lands, and tells them. */
+export const tellThem = (hash: string) => askPurse({ step: 'tell', hash });
 
 const AT_ONCE = 10; // How many bells fit in one transaction, with room to spare.
 
@@ -67,8 +64,15 @@ const AT_ONCE = 10; // How many bells fit in one transaction, with room to spare
  * once Stellar has taken it all, and from then on the app can be closed. `done` is when
  * the other side can ring it.
  */
-export async function hang(places: Where[], change: Change): Promise<{ done: Promise<unknown> }> {
-  const notices = (await Promise.all(places.map((where) => noticeFor(where, change)))).filter((one) => !!one);
+export async function hang(me: string, places: Where[], change: Change): Promise<{ done: Promise<unknown> }> {
+  const forChat = async (where: Where) => {
+    const mine = await myBell(where);
+    return mine && noticeFor(mine.keys.sign, mine.lock, change);
+  };
+  const mine = places.find((where) => 'secret' in where) ?? places[0]; // Any of them shows who this is.
+  const forMoney = mine && purseNotice(me, mine, change).catch(console.error);
+  const written = await Promise.all([forMoney, ...places.map(forChat)]);
+  const notices = written.filter((one) => !!one);
   const batches = Array.from({ length: Math.ceil(notices.length / AT_ONCE) }, (_, i) =>
     notices.slice(i * AT_ONCE, (i + 1) * AT_ONCE),
   );
@@ -92,10 +96,10 @@ export async function bellsOf(me: string, tags: Mine[]): Promise<Where[]> {
 }
 
 /**
- * `note`: a message. `found`: they have it. `drop`: they can't return it. `paid`: go and
- * look. `key` and `proof` let the other phone show a message before Stellar has it.
+ * `note`: a message. `found`: they have it. `drop`: they can't return it. Money isn't here:
+ * only our server can say that some has arrived, in api/purse.ts. `key` and `proof` let the other phone show a message before Stellar has it.
  */
-export type News = { kind: 'note' | 'found' | 'drop' | 'paid'; text?: string; key?: string; proof?: string };
+export type News = { kind: 'note' | 'found' | 'drop'; text?: string; key?: string; proof?: string };
 
 /** Ring one device. Its push service says whether it knows the address. */
 export async function ringDevice(device: Device, news: object): Promise<boolean> {

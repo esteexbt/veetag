@@ -24,7 +24,7 @@ export function Add({ me, blank }: { me: string; blank?: string }) {
     addTag(tag);
     go({ name: 'tag', secret: tag.secret, fresh: blank ? 'stuck' : 'new' }, true);
     behind(done, { undo: () => edit(tag.secret, null), busy: 'Saving…', good: 'Saved', sent });
-    later(done, () => hangHere(tag));
+    later(done, () => hangHere(me, tag));
   };
   return (
     <Screen>

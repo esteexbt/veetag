@@ -1,7 +1,7 @@
 import { ClipboardPaste, X } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { Told } from '../errors.ts';
-import { behind } from '../live.ts';
+import { behind, later } from '../live.ts';
 import { useDo } from '../problems.ts';
 import { chain, spend } from '../things.ts';
 import { Main, Problem } from '../ui/Bits.tsx';
@@ -17,7 +17,9 @@ async function send(me: string, to: string, units: bigint) {
   const address = addressIn(to);
   if (!address) throw new Told("That isn't a Stellar address. It starts with G or C and has 56 letters and numbers.");
   if (address === me) throw new Told('That is your own address.');
-  const { done } = await (await chain()).sendMoney(me, address, units);
+  const { sendMoney, tellThem } = await chain();
+  const { sent, done } = await sendMoney(me, address, units);
+  later(sent, tellThem);
   behind(done, { undo: spend(units), busy: 'Sending…', good: 'Sent' });
 }
 

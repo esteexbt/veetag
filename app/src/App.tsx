@@ -106,7 +106,11 @@ function useWarmUp(me: string | null) {
 }
 
 /** What the service worker says: news that arrived, or a notification someone tapped. */
-type Heard = { title?: string; news?: Letter; open?: { id: string; claim: number } };
+type Heard = {
+  title?: string;
+  news?: Letter | { kind: 'reward' | 'money' };
+  open?: { id: string; claim: number } | 'money';
+};
 
 /** Messages in notifications nobody has opened yet. Stellar may not have the newest one. */
 async function showWhatRang(me: string) {
@@ -124,9 +128,11 @@ function useNews(me: string | null) {
     const hear = ({ data: { title, news, open } }: MessageEvent<Heard>) => {
       const now = here();
       const reading = (id: string) => now.name === 'chat' && now.id === id;
-      if (open && !reading(open.id)) go({ name: 'chat', ...open });
+      if (open === 'money') go({ name: 'money' });
+      else if (open && !reading(open.id)) go({ name: 'chat', ...open });
       if (news?.kind === 'note') receive(news, me).catch(console.error);
-      if (news && title && !reading(news.id) && now.name !== 'finder') notify(title, 'good');
+      const isOnScreen = now.name === 'finder' || (news && 'id' in news && reading(news.id));
+      if (title && !isOnScreen) notify(title, 'good');
       lookAgain();
     };
     navigator.serviceWorker?.addEventListener('message', hear);

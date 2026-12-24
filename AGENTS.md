@@ -81,7 +81,7 @@ Everything else in `app`:
 - `src/picture/hide.ts` hides a tag in a picture and `read.ts` finds it again. `snap.ts` takes the pretend photos each one is tried in
 - `src/ring/bell.ts`: turns notifications on and off on this phone. `lock.ts` locks one for another phone
 - `public/sw.js`: shows notifications when the app is closed, and nothing else
-- `api/send.ts`: pays fees, only for Veetag's own signed actions. `api/ring.ts` carries locked notifications. `api/try.ts` is the owner in the practice story at `/try`, and signs only with accounts of its own. `api/_guard.ts` is what all three check first
+- `api/send.ts`: pays fees, only for Veetag's own signed actions. `api/ring.ts` carries locked notifications. `api/try.ts` is the owner in the practice story at `/try`, and signs only with accounts of its own. `api/purse.ts` waits for a payment to land and tells whoever got it. `api/_guard.ts` is what they all check first, and `api/_push.ts` hands a notification to Google or Apple
 - `src/screens/Legal.tsx`: the privacy policy and the terms. Change them in the same commit as anything they describe
 
 The scripts in `live`:
@@ -104,7 +104,7 @@ The scripts in `live`:
 9. The app writes what is signed. It never signs something a server suggested.
 10. A picture that was printed keeps working. Nothing marked KEEP in `app/src/picture` may change, nor `secretOf` in `seal.ts`.
 11. People's pictures never leave their phone.
-12. A notification never says Paid. It sends people to the app, which asks Stellar.
+12. A notification shows an amount only if our server saw the payment on Stellar and signed it for that phone. Never let one phone tell another it has been paid.
 13. A blank sticker's secret is made on the page that prints it, and is never sent or saved.
 
 If you change a rule, change its test first. Before finishing, run `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and `npm test` in `live`.

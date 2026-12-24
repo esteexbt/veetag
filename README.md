@@ -103,7 +103,8 @@ You agree where to meet inside Veetag, so nobody has to share a phone number.
 - **It arrives almost at once.** With notifications on, a message goes straight to the other phone, still encrypted, while Stellar saves it behind. Lose your network and it waits on your phone and goes when you're back.
 - **One fingerprint, then just type.** Your phone gets a separate key for each chat. It can write messages and nothing else, so you're never asked for your passkey to say "on my way".
 - **It's still there afterwards.** Look back at the day your bag came home, on every phone your passkey reaches.
-- **You'll hear about it.** "Your black backpack has been found" arrives as a real notification, even with Veetag closed. So does every reply. The item's name is filled in on your own phone, and we can't read what a notification says.
+- **You'll hear about it.** "Your black backpack has been found" arrives as a real notification, even with Veetag closed. So does every reply, every reward and any money someone sends you. The item's name is filled in on your own phone, and we can't read what people write to each other.
+- **A payment notification nobody can fake.** "You got a $10.00 reward" only appears once our server has seen the money land on Stellar and signed for it, for your phone alone. Someone at the handover can't send you a false one.
 
 There are no ads, no trackers and no email to hand over. The [privacy policy](https://myveetag.vercel.app/privacy) says exactly what is kept, what is public, and what nobody can erase. The [terms](https://myveetag.vercel.app/terms) are just as short.
 
@@ -196,7 +197,7 @@ cargo test
 npm --prefix app test
 ```
 
-There are 49 contract tests and 47 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
+There are 49 contract tests and 51 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
 
 `npm --prefix app run check` checks every type and runs the linter.
 
@@ -245,7 +246,9 @@ Two things to know. Keeping old chats readable means someone who got into your p
 
 We tried it on 37 pictures, from photos to cartoons to a blank white square, each in 11 kinds of simulated photo: dark, blurred, tilted, far away, badly printed and so on. 740 of 740 were read, and none as the wrong tag. The one it struggles with is a thumb covering a whole edge, which it reads about half the time (35 of 74). These are simulations. We haven't measured it across many real printers and phones yet.
 
-**How a notification stays private.** Your phone's address for notifications is kept on Stellar in a small contract of its own, [`doorbell`](contracts/doorbell/src/lib.rs), locked so that only the other side of that chat can read it. Their phone writes the notification and locks it for yours, using the web's own standard for this. Our server, [`app/api/ring.ts`](app/api/ring.ts), and Google, Mozilla or Apple only carry it. When you switch notifications on, Veetag rings your own phone first, so On means it really works. A notification never says you've been paid. It asks you to open Veetag, which checks Stellar first.
+**How a notification stays private.** Your phone's address for notifications is kept on Stellar in a small contract of its own, [`doorbell`](contracts/doorbell/src/lib.rs), locked so that only the other side of that chat can read it. Their phone writes the notification and locks it for yours, using the web's own standard for this. Our server, [`app/api/ring.ts`](app/api/ring.ts), and Google, Mozilla or Apple only carry it. When you switch notifications on, Veetag rings your own phone first, so On means it really works.
+
+**How a payment notification proves itself.** The payer's phone only gives our server the transaction's hash. [`app/api/purse.ts`](app/api/purse.ts) waits for it on Stellar, reads who was paid and how much, and signs that for one phone. The phone checks the signature before it shows an amount, so a made-up one reads "We couldn't check this one" instead. For this, our server can read which phone belongs to a wallet, from a locked note on Stellar. It keeps no list of its own. Money sent from another wallet app shows up in your history, but nobody tells us about it, so it doesn't ring.
 
 **How the app stays quick.** Stellar confirms every five seconds, and the app doesn't make people sit through it. It writes out what is being signed on the phone, takes one fingerprint, and moves on. Signed actions go out in order behind the page, and if one fails, the screen goes back to how it was and says so. "Paid" is the exception: it only ever shows once the payment is final.
 

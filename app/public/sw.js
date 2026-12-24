@@ -16,9 +16,26 @@ async function words({ kind, id, text }) {
       `${mine?.name ?? 'Your item'}: they can't return it`,
       'Your reward is still locked for the next person who finds it.',
     ];
-  // The page checks Stellar before it says Paid. A notification can't, so it doesn't.
-  if (kind === 'paid') return ['News about your reward', 'Open Veetag and check it says Paid before you hand it over.'];
 }
+
+const NOT_SURE = ['Something about money', "We couldn't check this one. Open Veetag to see what you really have."];
+/**
+ * An amount of money. Someone at a handover could try to fake one of these, so it only
+ * shows if our server signed it for this very phone, and that only signs what it has seen
+ * land on Stellar.
+ */
+async function moneyWords({ kind, amount, hash, proof }) {
+  const phone = await registration.pushManager.getSubscription();
+  if (!phone) return NOT_SURE;
+  const curve = { name: 'ECDSA', namedCurve: 'P-256' };
+  const key = await crypto.subtle.importKey('raw', phone.options.applicationServerKey, curve, false, ['verify']);
+  const signed = new TextEncoder().encode(`veetag ${kind} ${amount} ${hash} ${phone.endpoint}`);
+  const letters = Uint8Array.from(atob(proof.replaceAll('-', '+').replaceAll('_', '/')), (one) => one.charCodeAt(0));
+  if (!(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, letters, signed))) return NOT_SURE;
+  if (kind === 'reward') return [`You got a ${amount} reward`, "Thank you for returning it. It's in your Veetag."];
+  return [`You got ${amount}`, "Someone sent it to you. It's in your Veetag."];
+}
+const isMoney = ({ kind }) => kind === 'reward' || kind === 'money';
 
 /** An iPhone stops notifications for a site that doesn't show one every time. */
 const mustShow = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent);
@@ -40,7 +57,7 @@ self.addEventListener('push', (event) =>
           tag: 'test',
         });
       }
-      const said = await words(news);
+      const said = await (isMoney(news) ? moneyWords(news) : words(news));
       if (!said) return;
       const open = await clients.matchAll({ type: 'window', includeUncontrolled: true });
       const looking = open.find((page) => page.visibilityState === 'visible');
@@ -51,7 +68,7 @@ self.addEventListener('push', (event) =>
         body: said[1],
         icon: '/icon-192.png',
         badge: '/badge.png',
-        tag: `${news.id}.${news.claim}`,
+        tag: news.hash ?? `${news.id}.${news.claim}`,
         renotify: true,
         data: news,
       });
@@ -64,11 +81,13 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     (async () => {
       const { id, claim, kind } = event.notification.data ?? {};
+      const isAboutMoney = isMoney({ kind });
       if (kind !== 'note') event.notification.close();
       const [page] = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-      if (!page) return clients.openWindow(id ? `/#chat=${id}.${claim}` : '/');
+      if (!page) return clients.openWindow(isAboutMoney ? '/#money' : id ? `/#chat=${id}.${claim}` : '/');
       await page.focus();
-      if (id) page.postMessage({ open: { id, claim } });
+      if (isAboutMoney) page.postMessage({ open: 'money' });
+      else if (id) page.postMessage({ open: { id, claim } });
     })(),
   );
 });

@@ -1,13 +1,13 @@
 // Everything the pages can do on Stellar. It loads after the first screen is up.
 export {
   bellsOf,
-  type Change,
   getReady,
   hang,
   hear,
   type News,
   ring,
   ringDevice,
+  tellThem,
   vouch,
   type Where,
 } from './bells.ts';

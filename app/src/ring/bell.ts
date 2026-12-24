@@ -75,7 +75,7 @@ async function hangEverywhere(me: string, device: Device) {
   const again = !old || Date.now() - Number(localStorage.getItem(WHEN)) > WEEK;
   const { bellsOf, hang } = await chain();
   const gone = old && old !== device.url ? old : undefined; // Browsers change a phone's address now and then.
-  const { done } = await hang(await bellsOf(me, await myTags(me)), { device, gone, again });
+  const { done } = await hang(me, await bellsOf(me, await myTags(me)), { device, gone, again });
   localStorage.setItem(HUNG, device.url);
   if (again) localStorage.setItem(WHEN, String(Date.now()));
   changed();
@@ -125,7 +125,7 @@ export async function turnOff(me?: string) {
   await (await registration?.pushManager.getSubscription())?.unsubscribe();
   if (!me || !url) return;
   const { bellsOf, hang } = await chain();
-  await hang(await bellsOf(me, await myTags(me)), { gone: url });
+  await hang(me, await bellsOf(me, await myTags(me)), { gone: url });
 }
 
 let checked = 0;
@@ -142,8 +142,8 @@ export async function keepBell(me: string) {
 }
 
 /** Hang this phone's bell on something new, if notifications are on. */
-export async function hangHere(where: Where) {
-  if (state() === 'on') await (await chain()).hang([where], { device: await address() });
+export async function hangHere(me: string, where: Where) {
+  if (state() === 'on') await (await chain()).hang(me, [where], { device: await address() });
 }
 
 // One question, asked once, right when it matters.

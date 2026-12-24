@@ -25,10 +25,10 @@ export function Pay({ me, secret }: { me: string; secret: string }) {
       </Screen>
     );
 
-  const pay = async ({ id, reward: amount, finder, claims, returns }: Mine) => {
+  const pay = async ({ reward: amount, finder, returns }: Mine) => {
     const tags = await chain();
-    const { done } = await tags.pay(secret, finder!);
-    later(done, () => tags.ring({ id, claim: claims }, me, { kind: 'paid' }));
+    const { sent, done } = await tags.pay(secret, finder!);
+    later(sent, tags.tellThem);
     setPaying({ amount, final: false });
     const putBack = edit(secret, { reward: 0n, finder: undefined, closing: false, returns: returns + 1 });
     const undo = () => {

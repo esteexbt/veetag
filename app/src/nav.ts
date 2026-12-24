@@ -33,8 +33,9 @@ const scrolls: number[] = []; // Where each earlier page was scrolled to.
 function first(): View {
   const secret = location.hash.slice(1);
   if (location.pathname === '/t' && secret) return { name: 'finder', secret };
-  const [, id, claim] = /^chat=([\w-]{43})\.(\d+)$/.exec(secret) ?? []; // A tapped notification.
+  const [, id, claim] = /^chat=([\w-]{43})\.(\d+)$/.exec(secret) ?? []; // A tapped notification, like the next one.
   if (id) return { name: 'chat', id, claim: Number(claim) };
+  if (secret === 'money') return { name: 'money' };
   return { name: openPages.find((name) => location.pathname === `/${name}`) ?? 'home' };
 }
 const HOME: Place = { view: { name: 'home' }, depth: 0 };

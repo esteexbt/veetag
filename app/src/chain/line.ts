@@ -3,8 +3,8 @@
 import { refusal } from '../errors.ts';
 import { server } from './network.ts';
 
-/** Signed, and on its way. `sent` is when Stellar has taken it, `done` is when it is final. */
-export type Doing = { sent: Promise<unknown>; done: Promise<unknown> };
+/** Signed, and on its way. `sent` is when Stellar has taken it, with its hash, `done` is when it is final. */
+export type Doing = { sent: Promise<string>; done: Promise<unknown> };
 
 const LOOK = 0.3; // Seconds between looks.
 

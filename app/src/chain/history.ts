@@ -1,6 +1,6 @@
 // Where a person's money went, read from Stellar itself. It remembers a week, so what has
 // been read before is kept on the phone and only the new part is asked for.
-import { type rpc, scValToNative, type xdr } from '@stellar/stellar-sdk';
+import { type rpc, StrKey, scValToNative, type xdr } from '@stellar/stellar-sdk';
 import { toText } from '../bytes.ts';
 import { server } from './network.ts';
 import live from './testnet.json' with { type: 'json' };
@@ -46,12 +46,30 @@ const ledgerOf = (cursor: string) => Number(BigInt(cursor.split('-')[0]) >> 32n)
 /** What Veetag's own contract said in a transaction: what was done, and to which tag. */
 async function aboutTag(hash: string): Promise<{ what?: string; id?: string }> {
   const tx = await server.getTransaction(hash);
-  const events: xdr.ContractEvent[] = 'events' in tx ? tx.events.contractEventsXdr.flat() : [];
-  for (const event of events) {
-    const [what, tag] = event.body.v0.topics.map((topic) => scValToNative(topic));
+  return 'events' in tx ? tagIn(tx.events.contractEventsXdr.flat()) : {};
+}
+const topicsOf = (event: xdr.ContractEvent) => event.body.v0.topics.map((topic) => scValToNative(topic));
+const isFrom = (event: xdr.ContractEvent, contract: string) =>
+  !!event.contractId && StrKey.encodeContract(event.contractId.value) === contract;
+function tagIn(events: xdr.ContractEvent[]): { what?: string; id?: string } {
+  for (const event of events.filter((one) => isFrom(one, live.veetag))) {
+    const [what, tag] = topicsOf(event);
     if (tag instanceof Uint8Array) return { what, id: toText(tag) };
   }
   return {};
+}
+
+/** Money one person got from another in a transaction. What people do with their own money isn't news to them. */
+export function paymentsIn(events: xdr.ContractEvent[]): { kind: 'reward' | 'money'; to: string; amount: bigint }[] {
+  const isReward = tagIn(events).what === 'paid';
+  return events
+    .filter((event) => isFrom(event, live.token))
+    .flatMap((event) => {
+      const [name, from, to] = topicsOf(event);
+      const isOwn = to === live.veetag || from === to || (from === live.veetag && !isReward);
+      if (name !== 'transfer' || isOwn) return [];
+      return [{ kind: isReward ? 'reward' : 'money', to, amount: BigInt(scValToNative(event.body.v0.data)) }];
+    });
 }
 
 async function moveFrom(event: rpc.Api.EventResponse, me: string): Promise<Move | undefined> {
