@@ -18,7 +18,7 @@ Veetag is one sticker that gives an honest finder both things they need: a way t
 
 That is the real app, and you can be Bola right now.
 
-**[Try being the finder](https://myveetag.vercel.app/try).** We'll lose a bag just for you, with $10 of test money locked on it. Scan it, tell the owner where you are, read their answer, and watch your phone say Paid. It takes about a minute, and one phone or computer is enough.
+**[Try being the finder](https://myveetag.vercel.app/try).** We'll lose a bag just for you, with $10 of test money locked on it. Scan it, tell the owner where you are, read their answer, and watch your phone say Paid. It takes about a minute, and one phone or computer is enough. Better still, open it on a computer and scan it with your phone: the computer follows along from the owner's side.
 
 Our server plays the owner. Everything it does is a real action on Stellar's test network, and the money really lands in your wallet.
 
@@ -196,7 +196,7 @@ cargo test
 npm --prefix app test
 ```
 
-There are 49 contract tests and 46 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
+There are 49 contract tests and 47 app tests, and none of them needs the network. The contract tests include the cheating attempts. One of them plays random moves by an owner and three finders, up to 40 at a time over 128 games, and checks after each one that no money appeared, vanished or got stuck. The app's tests cover the promises about private chats, picture tags and notifications, what the fee service refuses to pay for, and what people are told when something goes wrong.
 
 `npm --prefix app run check` checks every type and runs the linter.
 

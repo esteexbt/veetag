@@ -39,7 +39,7 @@ export const useScan = (secret: string) =>
       const { look, nameOf } = await chain();
       return { id: nameOf(secret), tag: await look(secret) };
     },
-    4000,
+    2000,
     [secret],
     scanName(secret),
   );

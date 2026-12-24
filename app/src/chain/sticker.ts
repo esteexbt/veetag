@@ -34,7 +34,12 @@ export const prove = (secret: string, action: string, who: string) =>
 
 export async function read(id: xdr.ScVal): Promise<(State & Locked) | undefined> {
   const tag = scValToNative(await ask(live.veetag, 'get', [id]));
-  if (!tag) return undefined;
+  return tag ? stateIn(tag) : undefined;
+}
+
+/** A tag the way the contract keeps it, in our words. */
+// biome-ignore lint/suspicious/noExplicitAny: it comes from Stellar as plain values.
+export function stateIn(tag: any): State & Locked {
   return {
     owner: tag.owner,
     label: tag.label,

@@ -1,7 +1,7 @@
 // Trying Veetag from the finder's side, with a bag our own server has "lost". Everything
 // that happens to it is real, on the test network. Only the bag isn't.
 import { Told } from './errors.ts';
-import { chain } from './things.ts';
+import { chain, now } from './things.ts';
 
 const KEPT = 'veetag.practice';
 
@@ -21,7 +21,8 @@ export async function myBag(me: string | null): Promise<string> {
   const before = localStorage.getItem(KEPT);
   const { look } = await chain();
   const tag = before ? await look(before) : undefined;
-  if (before && tag && tag.reward > 0n && (!tag.finder || tag.finder === me)) return before;
+  const isFree = !tag?.finder || tag.finder === me || tag.claimEnds < now();
+  if (before && tag && tag.reward > 0n && isFree) return before;
   const { secret } = await askOwner('lose');
   localStorage.setItem(KEPT, secret!);
   askOwner('stock').catch(console.error); // For whoever comes next.

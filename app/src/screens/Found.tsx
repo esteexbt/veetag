@@ -1,7 +1,8 @@
+import type { State } from '../chain/index.ts';
 import { peek } from '../kept.ts';
 import { go, goHome } from '../nav.ts';
 import { claims, dropClaim, type List, now, useScan } from '../things.ts';
-import { Bar } from '../ui/Bits.tsx';
+import { Bar, Main } from '../ui/Bits.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { day } from '../words.ts';
@@ -44,7 +45,7 @@ export function Found({ me, secret }: { me: string | null; secret: string }) {
     );
   }
   if (me && tag.finder === me) return <Holding me={me} secret={secret} id={id} tag={tag} />;
-  if (tag.finder && tag.claimEnds > now()) return <Taken me={me} until={tag.claimEnds} />;
+  if (tag.finder && tag.claimEnds > now()) return <Taken me={me} tag={tag} />;
   return <Tell me={me} secret={secret} id={id} tag={tag} />;
 }
 
@@ -66,12 +67,21 @@ const Yours = ({ secret }: { secret: string }) => (
   </Screen>
 );
 
-const Taken = ({ me, until }: { me: string | null; until: number }) => (
+const Taken = ({ me, tag }: { me: string | null; tag: State }) => (
   <Screen>
     <Bar home={!!me} />
     <h1>Someone has already said they have this</h1>
     <section className="glass" data-glass="0.64">
-      <p>If you're the one holding it, scan again after {day(until)}. That's when their claim runs out.</p>
+      <p>
+        {tag.practice
+          ? 'This was a bag for trying Veetag, and another visitor got to it first. There are more.'
+          : `If you're the one holding it, scan again after ${day(tag.claimEnds)}. That's when their claim runs out.`}
+      </p>
     </section>
+    {tag.practice && (
+      <div className="stack">
+        <Main onClick={() => go({ name: 'try' }, true)}>Find another bag</Main>
+      </div>
+    )}
   </Screen>
 );

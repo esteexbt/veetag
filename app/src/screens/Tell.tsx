@@ -33,7 +33,7 @@ async function tellOwner({ secret, id, tag }: Props, me: string, text: string) {
   behind(done, { undo, busy: 'Telling them…', good: 'They know' });
   later(sent, () => ring({ id, claim }, me, { kind: 'found', text }, secret));
   later(done, () => hangHere({ id, claim }));
-  if (tag.practice) later(done, () => ownerAnswers(secret));
+  if (tag.practice) later(sent, () => ownerAnswers(secret));
   else offerBell('Get a notification when the owner replies.');
 }
 
